@@ -127,6 +127,9 @@ async function fetchAdminRole() {
 function refreshSidebarBadges() {
   if (typeof dlvRefreshBadge === 'function') dlvRefreshBadge();
   if (window._adminRole !== 'writer' && typeof loadTenderRequests === 'function') loadTenderRequests();
+  // Preload the Users count on login (owner/manager only, matching who can see
+  // the tab) so the badge shows the real number instead of 0 until first click.
+  if ((window._adminRole === 'owner' || window._adminRole === 'manager') && typeof loadUsers === 'function') loadUsers();
 }
 
 // Owner sees everything. Manager: no Knowledge Base. Admin: no KB, no Staff tab.
