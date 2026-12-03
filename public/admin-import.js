@@ -210,6 +210,38 @@ function tiReleaseQuietly(id) {
   } catch (e) {}
 }
 
+// ── Fit ranking ──
+// Scores a pending tender so the best float to the top of the queue. Three
+// signals, all from data we already hold: value (bigger = more worth bidding),
+// care fit (core care work scores high, transport-type filler sinks), and time
+// left to bid (enough runway is good, a few days or very far off is not).
+var TI_FIT_STRONG = ['home care','domiciliary','homecare','supported living','supported accommodation','residential care','care home','nursing','reablement','extra care','learning disabilit','dementia','mental health','sensory','disabled children','disabled people','short breaks','respite','palliative','end of life','safeguarding','autism','substance misuse','drug and alcohol','carers','advocacy','day care','personal care','social care','home to school'];
+var TI_FIT_WEAK = ['taxi','passenger assistant','mpv','minibus',' escort','interpreting','translation','pest control','grounds maintenance','catering'];
+function tiScore(t) {
+  var text = ((t.title || '') + ' ' + (t.description || '')).toLowerCase();
+  var num = parseInt(String(t.value || '').replace(/[^0-9]/g, ''), 10) || 0;
+  var vp = num >= 2000000 ? 4 : num >= 500000 ? 3 : num >= 100000 ? 2 : num > 0 ? 1 : 0;
+  var strong = TI_FIT_STRONG.some(function(k){ return text.indexOf(k) !== -1; });
+  var fp = 0;
+  if (strong) fp += 3;
+  if (t.is_cqc) fp += 1;
+  if (!strong && TI_FIT_WEAK.some(function(k){ return text.indexOf(k) !== -1; })) fp -= 3;
+  var rp = 0;
+  if (t.deadline) {
+    var days = Math.round((new Date(t.deadline).getTime() - Date.now()) / 86400000);
+    rp = days < 5 ? -1 : days <= 60 ? 2 : days <= 120 ? 1 : 0;
+  }
+  return vp + fp + rp;
+}
+function tiFitTier(s) { return s >= 7 ? 'top' : s >= 4 ? 'good' : 'low'; }
+function tiFitBadge(t) {
+  var m = { top:  { bg:'#E1F5EE', fg:'#0F6E56', dot:'#1D9E75', label:'Top pick' },
+            good: { bg:'#E1F5EE', fg:'#0F6E56', dot:'#5DCAA5', label:'Good fit' },
+            low:  { bg:'#F1EFE8', fg:'#5F5E5A', dot:'#B4B2A9', label:'Low fit' } };
+  var c = m[tiFitTier(tiScore(t))];
+  return '<span style="display:inline-flex;align-items:center;gap:5px;background:' + c.bg + ';color:' + c.fg + ';font-size:0.7rem;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;"><span style="width:7px;height:7px;border-radius:50%;background:' + c.dot + ';"></span>' + c.label + '</span>';
+}
+
 function tiRender() {
   var search = (document.getElementById('ti-search') ? document.getElementById('ti-search').value : '').toLowerCase();
   var cat    = '';
@@ -233,6 +265,12 @@ function tiRender() {
     }
     return true;
   });
+
+  // Best match first on the review-oriented views, so strong, high-value, still
+  // biddable tenders rise to the top of the pile instead of newest-first.
+  if (tiCurrentFilter === 'pending_review' || tiCurrentFilter === 'all') {
+    filtered.sort(function(a, b) { return tiScore(b) - tiScore(a); });
+  }
 
   var list  = document.getElementById('ti-list');
   var empty = document.getElementById('ti-empty');
@@ -307,6 +345,7 @@ function tiRender() {
           '</div>' +
         '</div>' +
         '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0;">' +
+          (t.status === 'pending_review' ? tiFitBadge(t) : '') +
           statusPill +
           '<div style="display:flex;gap:6px;">' + actions + '</div>' +
         '</div>' +
