@@ -51,6 +51,11 @@
   // Tenders awaiting approval are not shown on the public site
   function isApproved(t) { return t.status !== 'pending_review' && t.status !== 'rejected'; }
 
+  // New-provider-friendly tenders: admin flags these as not needing a CQC rating.
+  // Used for the "No CQC rating needed" badge and filter chip (one list now, no
+  // separate duplicate section).
+  function isNonCqc(t) { return !!(t.is_non_cqc || t.non_cqc); }
+
   /* ── NAVIGATION ── */
   function showHome() {
     document.getElementById('home-view').style.display = '';
@@ -123,7 +128,9 @@
     var saved=isSaved(rawId);
     return '<div class="tc-card" onclick=\'openModal('+json+')\'>'
       +'<button class="tc-save'+(saved?' is-saved':'')+'" onclick="toggleSave(\''+sid+'\',event)">'+CT_ICONS.bm+'<span class="tc-save-label">'+(saved?'Saved':'Save')+'</span></button>'
-      +'<div class="tc-head-row"><span class="tc-badge">'+(t.status||'Open')+'</span><span class="tc-org">'+org+reg+'</span></div>'
+      +'<div class="tc-head-row"><span class="tc-badge">'+(t.status||'Open')+'</span>'
+      +(isNonCqc(t)?'<span style="display:inline-flex;align-items:center;gap:4px;font-size:0.68rem;font-weight:600;padding:2px 9px;border-radius:999px;background:#E1F5EE;color:#0F6E56;border:1px solid #9FE1CB;white-space:nowrap;">No CQC rating needed</span>':'')
+      +'<span class="tc-org">'+org+reg+'</span></div>'
       +'<h3 class="tc-title">'+(t.title||'')+'</h3>'
       +tags
       +'<div class="tc-meta">'+meta+'</div>'
@@ -139,7 +146,8 @@
     const el     = document.getElementById(type+'-tenders-list');
 
     let items = list.filter(t=>t.status!=='Draft');
-    if(filter!=='all') items=items.filter(t=>(t.category||'').toLowerCase()===filter.toLowerCase());
+    if(filter==='nocqc') items=items.filter(isNonCqc);
+    else if(filter!=='all') items=items.filter(t=>(t.category||'').toLowerCase()===filter.toLowerCase());
     if(search) items=items.filter(t=>
       (t.title||'').toLowerCase().includes(search)||
       (t.org||t.organisation||'').toLowerCase().includes(search)||
@@ -152,32 +160,6 @@
     }
 
     el.innerHTML=items.map(careCardHTML).join('');
-  }
-
-  /* ── RENDER NON-CQC ── */
-  function renderNonCQC() {
-    // Check both field names (is_non_cqc from Supabase, non_cqc from sample data)
-    // Also include care tenders where no CQC rating is required in eligibility
-    const CQC_KEYWORDS = ['cqc rating','good or outstanding','cqc rated','cqc inspection','rated by cqc','cqc registered and rated'];
-    function requiresCqcRating(t) {
-      return (t.eligibility||[]).join(' ').toLowerCase().split(' ').some(w =>
-        CQC_KEYWORDS.some(k => (t.eligibility||[]).join(' ').toLowerCase().includes(k))
-      );
-    }
-    const list = allCareTenders.filter(t => {
-      if (t.status === 'Draft') return false;
-      // Explicitly flagged as non-CQC
-      if (t.is_non_cqc || t.non_cqc) return true;
-      // Auto-detect: care tender with no CQC rating requirement in eligibility
-      if (!requiresCqcRating(t)) return true;
-      return false;
-    });
-    const el=document.getElementById('non-cqc-list');
-    if(!list.length){
-      el.innerHTML=`<p style="color:var(--muted);font-size:0.88rem;padding:0.5rem 0;">No pre-CQC listings at the moment check back soon.</p>`;
-      return;
-    }
-    el.innerHTML=list.map(careCardHTML).join('');
   }
 
   /* ── MODAL ── */
@@ -353,7 +335,8 @@
 
       renderTenders('care');
       // commercial-hidden-for-launch: renderTenders('commercial');
-      renderNonCQC();
+      // Non-CQC tenders now live in the main list (badge + filter chip), so there
+      // is no separate section to render.
       initTicker(allCareTenders);
       initBentoFeed(allCareTenders);
     } catch(e) {
