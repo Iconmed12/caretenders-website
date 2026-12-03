@@ -48,7 +48,7 @@ function tiRenderBreakdown() {
   tiAllTenders.forEach(function(t){
     var k = tiSubcat(t);
     if (!counts[k]) counts[k] = { live: 0, pending: 0, expiring: 0 };
-    if (t.status === 'rejected') return;
+    if (t.status === 'rejected' || t.status === 'expired') return;
     if (t.status === 'pending_review') counts[k].pending++;
     else counts[k].live++;
     if (t.deadline) {
@@ -216,9 +216,11 @@ function tiRender() {
   var year   = document.getElementById('ti-year-filter') ? document.getElementById('ti-year-filter').value : '';
 
   var filtered = tiAllTenders.filter(function(t) {
-    if (tiCurrentFilter === 'live') {
-      if (t.status === 'pending_review' || t.status === 'rejected') return false;
-    } else if (tiCurrentFilter !== 'all' && t.status !== tiCurrentFilter) return false;
+    if (tiCurrentFilter === 'all') {
+      if (t.status === 'expired') return false; // archive: shown under the Expired tab only
+    } else if (tiCurrentFilter === 'live') {
+      if (t.status === 'pending_review' || t.status === 'rejected' || t.status === 'expired') return false;
+    } else if (t.status !== tiCurrentFilter) return false;
     if (cat && t.category !== cat) return false;
     if (year) {
       if (!t.deadline) return false;
@@ -289,6 +291,7 @@ function tiRender() {
     }
     var statusPill = t.status === 'pending_review' ? '<span style="background:#fefce8;color:#92400e;font-size:0.7rem;font-weight:600;padding:3px 10px;border-radius:999px;">Pending</span>'
                    : t.status === 'rejected' ? '<span style="background:#fef2f2;color:#dc2626;font-size:0.7rem;font-weight:600;padding:3px 10px;border-radius:999px;">Rejected</span>'
+                   : t.status === 'expired' ? '<span style="background:#f3f4f6;color:#6b7280;font-size:0.7rem;font-weight:600;padding:3px 10px;border-radius:999px;">Expired</span>'
                    : '<span style="background:#e8f7ee;color:#166534;font-size:0.7rem;font-weight:600;padding:3px 10px;border-radius:999px;">Live</span>';
     var link = t.source_url ? '<a href="' + t.source_url + '" target="_blank" style="background:#f3f4f6;color:#374151;font-size:0.7rem;font-weight:600;padding:2px 8px;border-radius:999px;text-decoration:none;">' + (t.source === 'find_a_tender' ? 'View on FAT ↗' : 'View on CF ↗') + '</a>' : '';
 
