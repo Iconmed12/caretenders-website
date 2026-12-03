@@ -21,7 +21,7 @@ exports.handler = async (event) => {
 
   try {
     const SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY;
-    const res = await fetch(SB_URL + '/rest/v1/tenders?source=in.(contracts_finder,find_a_tender)&select=*&order=created_at.desc&limit=200',
+    const res = await fetch(SB_URL + '/rest/v1/tenders?source=in.(contracts_finder,find_a_tender)&select=*&order=created_at.desc&limit=1000',
       { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } });
     const rows = await res.json();
     return { statusCode: 200, headers: cors, body: JSON.stringify(Array.isArray(rows) ? rows : []) };

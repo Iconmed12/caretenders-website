@@ -11,11 +11,13 @@ exports.handler = async (event) => {
   const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
 
   try {
-    // Fetch all non-expired, non-pending tenders that have a deadline in the past
-    // Statuses that are "live" and should be checked: live, open, needs_docs, closing, urgent
+    // Fetch tenders with a deadline in the past that are still in an active state.
+    // Includes pending_review on purpose: a pending tender whose deadline has passed
+    // can never go live (nobody approved it in time), so it must drop out of the
+    // pending pile instead of sitting there dead. It moves to 'expired' like the rest.
     const res = await fetch(
       `${sbUrl}/rest/v1/tenders?select=id,title,deadline,status` +
-      `&status=in.(live,open,needs_docs,closing,urgent)` +
+      `&status=in.(live,open,needs_docs,closing,urgent,pending_review)` +
       `&deadline=lt.${today}`,
       { headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey } }
     );

@@ -19,7 +19,7 @@ exports.handler = async (event) => {
   // Deep sweep: page far (40) and look back ~60 days across ALL stages, so
   // currently-open frameworks and re-issued/amended ones are caught. The daily
   // cron stays light. Overridable from the request body.
-  var pages = 40, days = 60, deep = true;
+  var pages = 40, days = 90, deep = true;
   try { var b = JSON.parse(event.body || '{}'); if (b.pages) pages = b.pages; if (b.days) days = b.days; if (b.deep === false) deep = false; } catch (e) {}
 
   try {

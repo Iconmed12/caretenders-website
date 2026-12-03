@@ -257,7 +257,7 @@ exports.handler = async (event) => {
     // (the open-deadline check below drops closed/awarded notices). Dedup guards
     // stop the same notice being imported twice across its releases.
     var fatNextUrl = 'https://www.find-tender.service.gov.uk/api/1.0/ocdsReleasePackages' +
-      '?updatedFrom=' + getIsoDaysAgo(Math.min(days, 60)) +
+      '?updatedFrom=' + getIsoDaysAgo(Math.min(days, 90)) +
       (deep ? '' : '&stages=tender') +
       '&limit=100';
 
