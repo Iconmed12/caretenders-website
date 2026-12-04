@@ -1,10 +1,11 @@
-// Shared bits for pay-on-account review charges: placeholder prices + the Stripe
-// calls to charge a member's saved card off-session (server-side, no Apple/Google
-// cut). Prices are PLACEHOLDERS - change REVIEW_PRICES when the real ones are set.
+// Shared bits for pay-on-account review charges: prices + the Stripe calls to
+// charge a member's saved card off-session (server-side, no Apple/Google cut).
+// Prices match the add-on prices bought during a generation (see cana-checkout
+// / plan-checkout): Professional Response Review £250, Full Tender Review £750.
 
-// Pence. PLACEHOLDER values.
-const REVIEW_PRICES = { response: 15000, full: 30000 };
-const REVIEW_LABEL = { response: 'Response Review', full: 'Full Tender Review' };
+// Pence. Kept in step with the review add-on prices site-wide.
+const REVIEW_PRICES = { response: 25000, full: 75000 };
+const REVIEW_LABEL = { response: 'Professional Response Review', full: 'Full Tender Review' };
 
 function priceFor(type) { return REVIEW_PRICES[type] || 0; }
 function labelFor(type) { return REVIEW_LABEL[type] || 'Review'; }
