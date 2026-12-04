@@ -126,6 +126,7 @@ async function fetchAdminRole() {
 // is noticed without opening those pages. Writers only see the delivery desk.
 function refreshSidebarBadges() {
   if (typeof dlvRefreshBadge === 'function') dlvRefreshBadge();
+  if (window._adminRole !== 'writer' && typeof baRefreshBadge === 'function') baRefreshBadge();
   if (window._adminRole !== 'writer' && typeof loadTenderRequests === 'function') loadTenderRequests();
   // Preload the Users count on login (owner/manager only, matching who can see
   // the tab) so the badge shows the real number instead of 0 until first click.
@@ -276,11 +277,14 @@ function showPage(page, btn) {
   if (page === 'delivery' && typeof loadDelivery === 'function') {
     setTimeout(loadDelivery, 100);
   }
+  if (page === 'business' && typeof loadBusinessAccounts === 'function') {
+    setTimeout(loadBusinessAccounts, 100);
+  }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   btn.classList.add('active');
-  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', delivery:'Delivery', staff:'Staff', users:'Users', settings:'Settings' };
+  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', delivery:'Delivery', business:'Business accounts', staff:'Staff', users:'Users', settings:'Settings' };
   document.getElementById('topbarTitle').textContent = titles[page] || page;
   ['aiUploadBtn','addTenderBtn','aiCommercialBtn','addCommercialBtn','aiNonCqcBtn','addNonCqcBtn'].forEach(function(id) {
     var el = document.getElementById(id); if(el) el.style.display = 'none';
