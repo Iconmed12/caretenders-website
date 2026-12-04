@@ -14,6 +14,7 @@
   :root {
     --navy:#0B1929; --navy-mid:#112236; --teal:#00C9E0; --teal-dk:#0099AA;
     --amber:#F5A623; --white:#ffffff; --offwhite:#F4F6F9; --muted:#6B8FA3;
+    --ink:#33475b; --green:#1a7a3f;
     --border:rgba(11,25,41,0.09);
   }
   html { scroll-behavior: smooth; }
@@ -45,10 +46,10 @@
   .hero p { font-size:1rem; color:var(--muted); max-width:520px; margin:0 auto; line-height:1.78; }
 
   /* STATS */
-  .stats-strip { background:var(--offwhite); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:1.4rem 2rem; display:flex; justify-content:center; gap:4rem; flex-wrap:wrap; }
-  .stat { text-align:center; }
-  .stat-num { font-size:1.5rem; font-weight:700; color:var(--navy); display:block; }
-  .stat-label { font-size:0.74rem; color:var(--muted); margin-top:2px; letter-spacing:0.04em; }
+  .stats-strip { background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:2rem; display:flex; justify-content:center; gap:1.2rem; flex-wrap:wrap; }
+  .stat { text-align:center; background:var(--offwhite); border:1px solid var(--border); border-radius:14px; padding:1.1rem 2rem; min-width:170px; }
+  .stat-num { font-size:1.7rem; font-weight:800; color:var(--navy); display:block; letter-spacing:-0.02em; }
+  .stat-label { font-size:0.72rem; color:var(--muted); margin-top:4px; letter-spacing:0.04em; }
 
   /* CASE STUDIES GRID */
   .cases-section { max-width:1060px; margin:0 auto; padding:4rem 2rem 6rem; }
@@ -56,22 +57,27 @@
 
   .cases-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:1.5rem; }
 
-  .case-card { background:var(--white); border:1.5px solid var(--border); border-radius:16px; overflow:hidden; transition:transform 0.2s, box-shadow 0.2s; cursor:pointer; }
-  .case-card:hover { transform:translateY(-4px); box-shadow:0 12px 40px rgba(0,0,0,0.1); }
+  .case-card { background:var(--white); border:1px solid var(--border); border-radius:18px; overflow:hidden; transition:transform 0.2s, box-shadow 0.2s; cursor:pointer; display:flex; flex-direction:column; box-shadow:0 10px 30px rgba(11,25,41,0.06); }
+  .case-card:hover { transform:translateY(-4px); box-shadow:0 16px 44px rgba(11,25,41,0.13); }
 
-  .case-card-top { padding:1.75rem 1.75rem 1.25rem; position:relative; }
-  .case-won-badge { display:inline-flex; align-items:center; gap:5px; background:#e8f7ee; color:#1a7a3f; font-size:0.7rem; font-weight:600; padding:3px 10px; border-radius:999px; margin-bottom:1rem; }
+  .case-head { background:var(--navy); padding:1.5rem 1.6rem 1.4rem; position:relative; overflow:hidden; }
+  .case-head::after { content:''; position:absolute; top:-45px; right:-45px; width:160px; height:160px; background:radial-gradient(circle,rgba(0,201,224,0.22),transparent 70%); pointer-events:none; }
+  .case-chips { display:flex; gap:7px; margin-bottom:1rem; position:relative; }
+  .case-won-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(26,201,120,0.18); color:#5ef0a8; font-size:0.68rem; font-weight:700; padding:4px 11px; border-radius:999px; }
   .case-won-badge::before { content:'✓'; font-weight:800; }
-  .case-ai-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(0,201,224,0.08); color:var(--teal-dk); font-size:0.7rem; font-weight:600; padding:3px 10px; border-radius:999px; margin-bottom:1rem; margin-left:6px; }
+  .case-ai-badge { display:inline-flex; align-items:center; background:rgba(0,201,224,0.16); color:#7fe6f2; font-size:0.68rem; font-weight:700; padding:4px 11px; border-radius:999px; }
 
-  .case-org { font-size:0.75rem; font-weight:500; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:5px; }
-  .case-title { font-size:1.05rem; font-weight:600; color:var(--navy); line-height:1.3; margin-bottom:0.75rem; }
-  .case-desc { font-size:0.86rem; color:#4a6070; line-height:1.65; }
+  .case-org { font-size:0.68rem; font-weight:600; color:var(--teal); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:5px; position:relative; }
+  .case-title { font-size:1.1rem; font-weight:800; color:#fff; line-height:1.3; position:relative; }
+  .case-body { padding:1.3rem 1.6rem 0.4rem; flex:1; }
+  .case-desc { font-size:0.84rem; color:var(--ink); line-height:1.65; }
 
-  .case-card-bottom { padding:1.25rem 1.75rem 1.5rem; border-top:1px solid var(--border); display:grid; grid-template-columns:1fr 1fr 1fr; gap:1rem; }
-  .case-stat-label { font-size:0.68rem; font-weight:500; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:3px; }
-  .case-stat-value { font-size:0.95rem; font-weight:600; color:var(--navy); }
-  .case-stat-value.green { color:#1a7a3f; }
+  .case-card-bottom { padding:1.2rem 1.6rem 1.5rem; display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .case-tile { background:var(--offwhite); border-radius:11px; padding:11px 10px; text-align:center; }
+  .case-stat-label { font-size:0.62rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px; }
+  .case-stat-value { font-size:1.02rem; font-weight:800; color:var(--navy); }
+  .case-tile.won { background:rgba(26,122,63,0.1); }
+  .case-stat-value.green { color:var(--green); }
   .case-stat-value.teal  { color:var(--teal-dk); }
 
   .case-quote-block { max-width:1060px; margin:0 auto 4rem; padding:0 2rem; }
@@ -152,163 +158,91 @@
 
     <!-- Case 1 -->
     <div class="case-card">
-      <div class="case-card-top">
-        <div>
-          <span class="case-won-badge">Tender Won</span>
-          <span class="case-ai-badge">Cana</span>
-        </div>
+      <div class="case-head">
+        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
         <div class="case-org">Birmingham City Council · West Midlands</div>
         <div class="case-title">Domiciliary Care Framework Older Adults</div>
-        <div class="case-desc">A small domiciliary care provider with 12 staff had never won a local authority contract. They had tried twice before with no success. Using Cana, their bid was written in 52 minutes. The system loaded the exact questions from Birmingham's framework, asked the provider about their team, training, and approach to care and produced answers that directly addressed the council's quality criteria. They were awarded a place on the framework and received their first call-off within 6 weeks.</div>
       </div>
+      <div class="case-body"><div class="case-desc">A small domiciliary care provider with 12 staff had never won a local authority contract. They had tried twice before with no success. Using Cana, their bid was written in 52 minutes. The system loaded the exact questions from Birmingham's framework, asked the provider about their team, training, and approach to care and produced answers that directly addressed the council's quality criteria. They were awarded a place on the framework and received their first call-off within 6 weeks.</div></div>
       <div class="case-card-bottom">
-        <div>
-          <div class="case-stat-label">Contract value</div>
-          <div class="case-stat-value">£1.2M</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Time to complete</div>
-          <div class="case-stat-value teal">52 mins</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Result</div>
-          <div class="case-stat-value green">Won ✓</div>
-        </div>
+        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£1.2M</div></div>
+        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">52 mins</div></div>
+        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
       </div>
     </div>
 
     <!-- Case 2 -->
     <div class="case-card">
-      <div class="case-card-top">
-        <div>
-          <span class="case-won-badge">Tender Won</span>
-          <span class="case-ai-badge">Cana</span>
-        </div>
+      <div class="case-head">
+        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
         <div class="case-org">Lancashire County Council · North West</div>
         <div class="case-title">Supported Living Services Learning Disabilities</div>
-        <div class="case-desc">A supported living provider expanding into Lancashire had strong experience but no in-house bid writer. Cana was given the ITT questions and the provider's company information. It produced a complete quality response covering methodology, staffing, safeguarding, and social value all framed around Lancashire's specific commissioning priorities. The provider was awarded a 3-year contract, their largest to date.</div>
       </div>
+      <div class="case-body"><div class="case-desc">A supported living provider expanding into Lancashire had strong experience but no in-house bid writer. Cana was given the ITT questions and the provider's company information. It produced a complete quality response covering methodology, staffing, safeguarding, and social value all framed around Lancashire's specific commissioning priorities. The provider was awarded a 3-year contract, their largest to date.</div></div>
       <div class="case-card-bottom">
-        <div>
-          <div class="case-stat-label">Contract value</div>
-          <div class="case-stat-value">£850K</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Time to complete</div>
-          <div class="case-stat-value teal">41 mins</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Result</div>
-          <div class="case-stat-value green">Won ✓</div>
-        </div>
+        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£850K</div></div>
+        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">41 mins</div></div>
+        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
       </div>
     </div>
 
     <!-- Case 3 -->
     <div class="case-card">
-      <div class="case-card-top">
-        <div>
-          <span class="case-won-badge">Tender Won</span>
-          <span class="case-ai-badge">Cana</span>
-        </div>
+      <div class="case-head">
+        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
         <div class="case-org">Thurrock Council · Essex</div>
         <div class="case-title">Commercial Cleaning Services Corporate Office Estate</div>
-        <div class="case-desc">A commercial cleaning company with strong local experience but no history of public sector bidding used Cana to enter the market. The system produced a method statement, TUPE response, and all quality questions tailored to Thurrock's specific requirements around CRB checks, COSHH compliance, and infection control. They won the contract on their first attempt, beating two established competitors.</div>
       </div>
+      <div class="case-body"><div class="case-desc">A commercial cleaning company with strong local experience but no history of public sector bidding used Cana to enter the market. The system produced a method statement, TUPE response, and all quality questions tailored to Thurrock's specific requirements around CRB checks, COSHH compliance, and infection control. They won the contract on their first attempt, beating two established competitors.</div></div>
       <div class="case-card-bottom">
-        <div>
-          <div class="case-stat-label">Contract value</div>
-          <div class="case-stat-value">£210K</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Time to complete</div>
-          <div class="case-stat-value teal">38 mins</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Result</div>
-          <div class="case-stat-value green">Won ✓</div>
-        </div>
+        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£210K</div></div>
+        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">38 mins</div></div>
+        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
       </div>
     </div>
 
     <!-- Case 4 -->
     <div class="case-card">
-      <div class="case-card-top">
-        <div>
-          <span class="case-won-badge">Tender Won</span>
-          <span class="case-ai-badge">Cana</span>
-        </div>
+      <div class="case-head">
+        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
         <div class="case-org">Stockport MBC · Greater Manchester</div>
         <div class="case-title">Entry-Level Homecare Framework New Provider</div>
-        <div class="case-desc">A newly registered care provider CQC registered but not yet rated used Cana to apply for a lower-barrier homecare framework designed for emerging providers. Cana understood the tender's appetite for new entrants and framed the responses around potential, training standards, and a credible growth plan rather than an extensive track record. The provider was admitted to the framework and began delivering care within 8 weeks of submission.</div>
       </div>
+      <div class="case-body"><div class="case-desc">A newly registered care provider CQC registered but not yet rated used Cana to apply for a lower-barrier homecare framework designed for emerging providers. Cana understood the tender's appetite for new entrants and framed the responses around potential, training standards, and a credible growth plan rather than an extensive track record. The provider was admitted to the framework and began delivering care within 8 weeks of submission.</div></div>
       <div class="case-card-bottom">
-        <div>
-          <div class="case-stat-label">Contract value</div>
-          <div class="case-stat-value">£120K</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Time to complete</div>
-          <div class="case-stat-value teal">55 mins</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Result</div>
-          <div class="case-stat-value green">Won ✓</div>
-        </div>
+        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£120K</div></div>
+        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">55 mins</div></div>
+        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
       </div>
     </div>
 
     <!-- Case 5 -->
     <div class="case-card">
-      <div class="case-card-top">
-        <div>
-          <span class="case-won-badge">Tender Won</span>
-          <span class="case-ai-badge">Cana</span>
-        </div>
+      <div class="case-head">
+        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
         <div class="case-org">STAR Procurement · North West</div>
-        <div class="case-title">Construction & Refurbishment Works Framework</div>
-        <div class="case-desc">A small construction firm bidding for their first public sector framework used Cana to complete a complex multi-document submission including methodology, social value, and a fully costed pricing schedule. Cana loaded the STAR Procurement questions automatically and built responses around the company's project history, Real Living Wage commitment, and local employment record. They scored above the threshold on all quality questions and secured a place on the framework.</div>
+        <div class="case-title">Construction and Refurbishment Works Framework</div>
       </div>
+      <div class="case-body"><div class="case-desc">A small construction firm bidding for their first public sector framework used Cana to complete a complex multi-document submission including methodology, social value, and a fully costed pricing schedule. Cana loaded the STAR Procurement questions automatically and built responses around the company's project history, Real Living Wage commitment, and local employment record. They scored above the threshold on all quality questions and secured a place on the framework.</div></div>
       <div class="case-card-bottom">
-        <div>
-          <div class="case-stat-label">Contract value</div>
-          <div class="case-stat-value">£70K/yr</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Time to complete</div>
-          <div class="case-stat-value teal">63 mins</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Result</div>
-          <div class="case-stat-value green">Won ✓</div>
-        </div>
+        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£70K/yr</div></div>
+        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">63 mins</div></div>
+        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
       </div>
     </div>
 
     <!-- Case 6 -->
     <div class="case-card">
-      <div class="case-card-top">
-        <div>
-          <span class="case-won-badge">Tender Won</span>
-          <span class="case-ai-badge">Cana</span>
-        </div>
+      <div class="case-head">
+        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
         <div class="case-org">NHS Integrated Care Board · East Midlands</div>
         <div class="case-title">Mental Health Support Services Community Outreach</div>
-        <div class="case-desc">A mental health charity with excellent frontline experience but limited administrative capacity used Cana to compete against much larger organisations for an NHS community outreach contract. The system tailored every response to the ICB's commissioning framework, incorporating NHS terminology, outcome measurement approaches, and safeguarding standards. They won on quality score alone, outperforming two national providers.</div>
       </div>
+      <div class="case-body"><div class="case-desc">A mental health charity with excellent frontline experience but limited administrative capacity used Cana to compete against much larger organisations for an NHS community outreach contract. The system tailored every response to the ICB's commissioning framework, incorporating NHS terminology, outcome measurement approaches, and safeguarding standards. They won on quality score alone, outperforming two national providers.</div></div>
       <div class="case-card-bottom">
-        <div>
-          <div class="case-stat-label">Contract value</div>
-          <div class="case-stat-value">£340K</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Time to complete</div>
-          <div class="case-stat-value teal">49 mins</div>
-        </div>
-        <div>
-          <div class="case-stat-label">Result</div>
-          <div class="case-stat-value green">Won ✓</div>
-        </div>
+        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£340K</div></div>
+        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">49 mins</div></div>
+        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
       </div>
     </div>
 
