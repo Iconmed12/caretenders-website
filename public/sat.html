@@ -1,13 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>S.A.T (Send a Tender) | Cana Bids</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
   :root { --navy:#0b1929; --navy2:#13253a; --teal:#00c9e0; --teal-dk:#0891a3; --ink:#1a2433; --muted:#63707f; --line:#e7ebf1; --soft:#f4f8fa; --good:#16a37b; --white:#fff; }
@@ -30,16 +29,60 @@
   .userchip .un { font-size:13px; font-weight:700; color:#fff; line-height:1.2; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .nav-signout { font-size:12px; color:rgba(255,255,255,.5); background:none; border:none; cursor:pointer; font-family:inherit; text-align:left; padding:2px 4px; }
   .nav-signout:hover { color:#fff; }
-  .main { padding:26px 30px; min-width:0; max-width:900px; }
-  .top h1 { font-size:24px; font-weight:800; color:var(--navy); letter-spacing:-.02em; }
-  .top p { font-size:13.5px; color:var(--muted); margin-top:4px; margin-bottom:22px; }
-  #tr-card .tr-input{width:100%;padding:10px 13px;border:1.5px solid #dbe0e8;border-radius:10px;font-size:0.85rem;box-sizing:border-box;font-family:inherit;color:var(--navy);background:#fbfcfe;transition:border-color .15s,box-shadow .15s,background .15s;}
-  #tr-card .tr-input::placeholder{color:#9aa3b2;}
-  #tr-card .tr-input:hover{border-color:#c3cad6;}
-  #tr-card .tr-input:focus{outline:none;border-color:#00C9E0;box-shadow:0 0 0 3px rgba(0,201,224,0.16);background:#fff;}
-  #tr-send{background:#00C9E0;border:none;color:var(--navy);font-weight:700;padding:12px 24px;border-radius:10px;font-size:0.95rem;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:filter .15s;font-family:inherit;}
-  #tr-send:hover{filter:brightness(0.94);}
-  #tr-send:disabled{opacity:.6;cursor:default;}
+
+  .main { padding:26px 30px 60px; min-width:0; max-width:920px; }
+
+  .sat-hero { background:var(--navy); border-radius:16px; padding:26px 28px; margin-bottom:20px; }
+  .sat-hero-badge { display:inline-block; font-size:12px; font-weight:700; letter-spacing:0.05em; color:var(--teal); text-transform:uppercase; margin-bottom:10px; }
+  .sat-hero h1 { font-size:22px; font-weight:800; color:#fff; letter-spacing:-0.02em; line-height:1.25; }
+  .sat-hero h1 em { font-style:normal; color:var(--teal); }
+  .sat-hero p { font-size:14px; color:rgba(255,255,255,0.62); margin-top:9px; max-width:60ch; }
+
+  .sat-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:20px; }
+  .sat-stat { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  .sat-stat .si { color:var(--teal-dk); margin-bottom:12px; display:flex; }
+  .sat-stat .sv { font-size:26px; font-weight:800; color:var(--navy); line-height:1; letter-spacing:-0.02em; }
+  .sat-stat .sl { font-size:13px; color:var(--muted); margin-top:7px; }
+
+  .sat-card { background:var(--white); border:1px solid var(--line); border-radius:14px; padding:22px 24px; margin-bottom:20px; }
+  .sat-card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:4px; }
+  .sat-card-head h2 { font-size:16px; font-weight:700; color:var(--navy); }
+  .sat-remain { font-size:13px; font-weight:600; color:var(--teal-dk); }
+  .sat-card-sub { font-size:13.5px; color:var(--muted); margin-bottom:10px; }
+  .sat-label { display:block; font-size:12.5px; font-weight:600; color:var(--navy); margin:16px 0 6px; }
+  .sat-input { width:100%; padding:11px 13px; border:1.5px solid var(--line); border-radius:9px; font-size:0.85rem; font-family:inherit; color:var(--navy); background:#fbfcfe; outline:none; transition:border-color .15s, box-shadow .15s; }
+  .sat-input::placeholder { color:#9aa3b2; }
+  .sat-input:focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,201,224,0.14); background:#fff; }
+  .sat-textarea { min-height:92px; resize:vertical; }
+  .sat-actions { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:20px; }
+  .sat-btn { background:var(--navy); color:#fff; border:none; border-radius:10px; padding:12px 20px; font-size:0.9rem; font-weight:700; font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:8px; transition:background .15s; }
+  .sat-btn:hover { background:#1a3550; }
+  .sat-btn:disabled { opacity:0.55; cursor:default; }
+  .sat-link-purchase { font-size:13px; font-weight:600; color:var(--teal-dk); }
+  .sat-link-purchase:hover { text-decoration:underline; }
+  .sat-msg { font-size:0.84rem; margin-top:12px; }
+
+  .sat-sec-label { font-size:13px; font-weight:700; color:var(--navy); margin:4px 2px 14px; }
+  .sat-how { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin:0 2px 24px; }
+  .sat-step .sn { font-size:14px; font-weight:800; color:var(--teal-dk); margin-bottom:8px; }
+  .sat-step h3 { font-size:14.5px; font-weight:700; color:var(--navy); margin-bottom:4px; }
+  .sat-step p { font-size:13px; color:var(--muted); line-height:1.5; }
+
+  .sat-viewall { font-size:13px; font-weight:600; color:var(--teal-dk); }
+  .tr-head, .tr-row { display:grid; grid-template-columns:1fr 120px 172px; gap:14px; align-items:center; }
+  .tr-head { padding:4px 0 10px; border-bottom:1px solid var(--line); }
+  .tr-head span { font-size:11.5px; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:#9aa3b2; }
+  .tr-row { padding:14px 0; border-bottom:1px solid #f2f4f7; }
+  .tr-row:last-child { border-bottom:none; }
+  .tr-ref { font-size:0.9rem; font-weight:600; color:var(--navy); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tr-ref small { display:block; font-size:12px; font-weight:400; color:var(--muted); margin-top:2px; }
+  .tr-when { font-size:0.85rem; color:var(--muted); }
+  .tr-status-cell { display:flex; align-items:center; justify-content:flex-end; gap:10px; }
+  .tr-chip { display:inline-flex; align-items:center; gap:6px; font-size:0.73rem; font-weight:600; padding:4px 11px; border-radius:999px; white-space:nowrap; }
+  .tr-gen { background:var(--teal); color:var(--navy); border:none; border-radius:8px; padding:7px 14px; font-size:0.8rem; font-weight:700; font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; }
+  .tr-gen:hover { filter:brightness(0.95); }
+  .tr-empty { font-size:0.86rem; color:var(--muted); padding:16px 0; }
+
   #loading-screen { position:fixed; inset:0; background:var(--soft); display:flex; align-items:center; justify-content:center; z-index:999; }
   .spinner { width:36px; height:36px; border:3px solid var(--line); border-top-color:var(--teal); border-radius:50%; animation:spin .7s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
@@ -50,7 +93,17 @@
     .nav a { padding:8px 12px; font-size:13px; }
     .side-foot { margin-top:8px; flex-direction:row; align-items:center; justify-content:space-between; }
     .org { display:none; }
-    .main { padding:20px 16px; }
+    .main { padding:20px 16px 48px; }
+  }
+  @media (max-width:640px) {
+    .sat-stats { grid-template-columns:1fr; }
+    .sat-how { grid-template-columns:1fr; gap:14px; }
+    .tr-head { display:none; }
+    .tr-row { grid-template-columns:1fr; gap:6px; padding:16px 0; }
+    .tr-status-cell { justify-content:flex-start; }
+    .sat-actions { flex-direction:column; align-items:stretch; }
+    .sat-btn { justify-content:center; }
+    .sat-link-purchase { text-align:center; }
   }
 </style>
   <link rel="manifest" href="/manifest.json">
@@ -90,22 +143,65 @@
   </aside>
 
   <main class="main">
-    <div class="top">
-      <h1>S.A.T · Send a Tender</h1>
-      <p>Seen a tender elsewhere that is not on Cana? Send us the link and we will add it to your dashboard, then email you when it is ready to generate.</p>
+
+    <div class="sat-hero">
+      <div class="sat-hero-badge">S.A.T · Send a Tender</div>
+      <h1>Found it <em>elsewhere</em>? Send it to Cana.</h1>
+      <p>Any procurement portal. Any opportunity. One place to generate your tenders.</p>
     </div>
 
-    <div id="tr-card" style="background:var(--white);border:1px solid var(--line);border-radius:14px;padding:22px 24px;">
-      <div id="tr-form">
-        <input id="tr-link" type="url" class="tr-input" placeholder="Paste the tender link" style="margin-bottom:12px;" />
-        <textarea id="tr-note" class="tr-input" placeholder="Anything we should know? (optional)" style="min-height:74px;resize:vertical;margin-bottom:14px;"></textarea>
-        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
-          <button id="tr-send" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Send it to us</button>
-          <span id="tr-msg" style="font-size:0.86rem;"></span>
-        </div>
+    <div class="sat-stats">
+      <div class="sat-stat">
+        <div class="si"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+        <div class="sv" id="sat-allow">—</div>
+        <div class="sl">Monthly allowance</div>
       </div>
-      <div id="tr-mine" style="margin-top:20px;"></div>
+      <div class="sat-stat">
+        <div class="si"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
+        <div class="sv" id="sat-used">—</div>
+        <div class="sl">Requests used</div>
+      </div>
+      <div class="sat-stat">
+        <div class="si"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg></div>
+        <div class="sv" id="sat-remaining">—</div>
+        <div class="sl">Remaining</div>
+      </div>
     </div>
+
+    <div class="sat-card" id="tr-card">
+      <div class="sat-card-head">
+        <h2>Submit a new tender</h2>
+        <span class="sat-remain" id="tr-remain-line"></span>
+      </div>
+      <p class="sat-card-sub">We will prepare the opportunity and notify you by email when it is ready to generate.</p>
+      <div id="tr-form">
+        <label class="sat-label" for="tr-link">Tender URL</label>
+        <input id="tr-link" type="url" class="sat-input" placeholder="https://" />
+        <label class="sat-label" for="tr-note">Additional information (optional)</label>
+        <textarea id="tr-note" class="sat-input sat-textarea" placeholder="Specific lots, requirements or instructions..."></textarea>
+        <div class="sat-actions">
+          <button id="tr-send" type="button" class="sat-btn">Submit tender request <span style="font-size:1.05rem;line-height:1;">&rarr;</span></button>
+          <a class="sat-link-purchase" id="tr-purchase" href="/plans.html">Purchase additional requests</a>
+        </div>
+        <div id="tr-msg" class="sat-msg"></div>
+      </div>
+    </div>
+
+    <div class="sat-sec-label">How it works</div>
+    <div class="sat-how">
+      <div class="sat-step"><div class="sn">01</div><h3>Send the link</h3><p>Find a tender on any procurement portal and paste the link.</p></div>
+      <div class="sat-step"><div class="sn">02</div><h3>We prepare it</h3><p>Cana loads the tender questions and documents for you.</p></div>
+      <div class="sat-step"><div class="sn">03</div><h3>Generate</h3><p>Receive a notification, then start your bid in one click.</p></div>
+    </div>
+
+    <div class="sat-card">
+      <div class="sat-card-head">
+        <h2>Your tender requests</h2>
+        <a class="sat-viewall" href="#" id="tr-viewall" style="display:none">View all</a>
+      </div>
+      <div id="tr-mine"></div>
+    </div>
+
   </main>
 </div>
 

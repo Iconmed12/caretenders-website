@@ -8,8 +8,8 @@ const { memberInfo, enterpriseScope } = require('./_membership');
 
 const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
 
-// Monthly S.A.T. allowance by plan. Gold unlimited, Pro 1, Access none.
-var SAT_LIMITS = { gold: Infinity, pro: 1, access: 0 };
+// Monthly S.A.T. allowance by plan. Gold 3 per month, Pro 1, Access none.
+var SAT_LIMITS = { gold: 3, pro: 1, access: 0 };
 function satLimitFor(plan) { return (plan && SAT_LIMITS[plan] != null) ? SAT_LIMITS[plan] : 0; }
 function monthStartISO() { var d = new Date(); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); }
 
