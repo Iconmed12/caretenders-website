@@ -2,30 +2,18 @@
 // verified Supabase token, NOT from the request body, so a caller can only ever
 // see their own history (previously any email could be queried without auth).
 
-const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
+const { requireMember } = require('./_require-member');
 
-async function verifyUser(event) {
-  try {
-    var hdrs = (event && event.headers) || {};
-    var auth = hdrs.authorization || hdrs.Authorization || '';
-    var token = auth.indexOf('Bearer ') === 0 ? auth.slice(7).trim() : '';
-    if (!token) return null;
-    var anon = process.env.SUPABASE_ANON_KEY;
-    var res = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + token } });
-    if (!res.ok) return null;
-    var u = await res.json();
-    if (!u || !u.email) return null;
-    return { email: (u.email || '').toLowerCase() };
-  } catch (e) { return null; }
-}
+const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
 
 exports.handler = async (event) => {
   const cors = { 'Content-Type':'application/json','Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'POST, OPTIONS' };
   if (event.httpMethod === 'OPTIONS') return { statusCode:200, headers:cors, body:'' };
 
   try {
-    var user = await verifyUser(event);
-    if (!user) return { statusCode:401, headers:cors, body: JSON.stringify({ error:'Please sign in.' }) };
+    var gate = await requireMember(event, cors);
+    if (gate.denied) return gate.denied;
+    var user = gate.user;
 
     const sbKey = (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY);
     const email = user.email;

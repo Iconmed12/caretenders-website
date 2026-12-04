@@ -2,6 +2,7 @@
 // the app "Reviews" screen and the website invoices page. Bearer auth, read-only.
 
 const charges = require('./_charges');
+const { requireMember } = require('./_require-member');
 
 const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
 const cors = {
@@ -11,23 +12,11 @@ const cors = {
   'Access-Control-Allow-Methods': 'GET, OPTIONS',
 };
 
-async function verifyUser(event) {
-  const hdrs = (event && event.headers) || {};
-  const auth = hdrs.authorization || hdrs.Authorization || '';
-  const token = auth.indexOf('Bearer ') === 0 ? auth.slice(7).trim() : '';
-  if (!token) return null;
-  const anon = process.env.SUPABASE_ANON_KEY;
-  const res = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + token } });
-  if (!res.ok) return null;
-  const u = await res.json();
-  if (!u || !u.id) return null;
-  return { id: u.id };
-}
-
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
-  const user = await verifyUser(event);
-  if (!user) return { statusCode: 401, headers: cors, body: JSON.stringify({ error: 'Please sign in.' }) };
+  const gate = await requireMember(event, cors);
+  if (gate.denied) return gate.denied;
+  const user = gate.user;
 
   const svc = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   try {
