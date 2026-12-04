@@ -1,6 +1,7 @@
-// Returns the signed-in member's included-review allowance for this month, per
-// type, shared across their company circle. The app uses it to show how many
-// response / full tender reviews are left before Generate.
+// Returns the signed-in member's included-review allowance for this calendar
+// year, per type, shared across their company circle. The app and the web
+// generate screen use it to show how many response / full tender reviews are
+// left before Generate.
 
 const { memberInfo, enterpriseScope } = require('./_membership');
 const { limitsFor, countReviewUsage } = require('./_reviews');

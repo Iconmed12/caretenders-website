@@ -537,7 +537,83 @@
 
     renderMemberLots();
     showState('member');
+    // Show how many included reviews are left this year, and set the free/paid
+    // behaviour of the review options.
+    window.onCanaTierChange = updateMemberGenerateUI;
+    renderMemberAllowance();
   }
+
+  // Fetch the member's included-review allowance (shared across their company,
+  // per calendar year) and set each review option to show either "N included"
+  // or its price. On any failure the options keep their default prices.
+  async function renderMemberAllowance() {
+    window._reviewRemaining = window._reviewRemaining || { response: 0, full: 0 };
+    var respRight = document.getElementById('opt-response-right');
+    var respNote  = document.getElementById('opt-response-note');
+    var fullRight = document.getElementById('opt-full-right');
+    var fullNote  = document.getElementById('opt-full-note');
+    var fullDesc  = document.getElementById('opt-full-desc');
+    try {
+      var token = window._authToken || '';
+      if (!token) {
+        try {
+          var raw = JSON.parse(localStorage.getItem('sb-igpjfpncfuawikoyzfcd-auth-token') || '{}');
+          token = raw.access_token || (raw.currentSession && raw.currentSession.access_token) || '';
+        } catch (e) {}
+      }
+      var res = await fetch('/.netlify/functions/review-allowance', { headers: { Authorization: 'Bearer ' + token } });
+      if (!res.ok) { updateMemberGenerateUI(window._canaTier || 'none'); return; }
+      var a = await res.json();
+      var r = (a.response && a.response.remaining) || 0;
+      var rLimit = (a.response && a.response.limit) || 0;
+      var f = (a.full && a.full.remaining) || 0;
+      var fLimit = (a.full && a.full.limit) || 0;
+      var sharedTag = a.shared ? ', shared across your team' : '';
+      window._reviewRemaining = { response: r, full: f };
+
+      if (respRight) {
+        respRight.textContent = r > 0 ? (r + ' included') : '£250';
+        respRight.style.color = r > 0 ? 'var(--teal-dk)' : '';
+      }
+      if (respNote) respNote.textContent = r > 0
+        ? (r + ' of ' + rLimit + ' included this year' + sharedTag + ' · 48-hour turnaround')
+        : 'Your included response reviews are used for this year · £250, 48-hour turnaround';
+
+      if (fullRight) {
+        fullRight.textContent = f > 0 ? (f + ' included') : '£750';
+        fullRight.style.color = f > 0 ? 'var(--teal-dk)' : '';
+      }
+      // An included full review is a comprehensive review only; completion of the
+      // PSQ and documents stays the paid £750 service.
+      if (fullDesc) fullDesc.textContent = f > 0
+        ? 'A bid specialist comprehensively reviews your PSQ and tender responses against the scoring criteria.'
+        : 'Comprehensive review of your tender responses, alongside completion of your PSQ and supporting tender documentation. Pricing remains your responsibility.';
+      if (fullNote) fullNote.textContent = f > 0
+        ? (f + ' of ' + fLimit + ' included this year' + sharedTag)
+        : 'Your included full tender review is used for this year · £750';
+    } catch (e) { /* leave defaults (prices) on any error */ }
+    updateMemberGenerateUI(window._canaTier || 'none');
+  }
+
+  // Keep the Generate button + footer honest about whether the selected review
+  // is included (free) or will be charged because the allowance is used up.
+  function updateMemberGenerateUI(tier) {
+    var note = document.getElementById('member-generate-note');
+    var btn = document.getElementById('member-generate-btn');
+    var includedType = tier === 'review' ? 'response' : (tier === 'review_docs' ? 'full' : null);
+    var rem = window._reviewRemaining || {};
+    var isIncluded = includedType && (rem[includedType] || 0) > 0;
+    var price = tier === 'review_docs' ? '750' : '250';
+    if (!includedType || isIncluded) {
+      if (note) note.textContent = 'Included in your Cana membership. No additional payment required.';
+      if (btn) btn.textContent = 'Generate my tender';
+    } else {
+      var label = tier === 'review_docs' ? 'full tender review' : 'response reviews';
+      if (note) note.textContent = 'You have used your included ' + label + ' this year. This review will be charged at £' + price + '.';
+      if (btn) btn.textContent = 'Generate and pay £' + price;
+    }
+  }
+  window.updateMemberGenerateUI = updateMemberGenerateUI;
 
   // Build companyDetails from saved profile, used by both SQ and generation
   function memberCompanyDetails() {
@@ -642,19 +718,72 @@
     }
   };
 
+  // Kick off the background generation for a member job and poll for it.
+  async function startMemberGeneration(data, companyDetails) {
+    showProcessingScreen(data.jobId, data.email);
+    try {
+      await fetch('/.netlify/functions/generate-cana-background', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          jobId: data.jobId,
+          tenderId: data.tenderId || tenderId,
+          sessionId: 'member_' + data.jobId,
+          includeSq: data.includeSq,
+          wantsReview: data.wantsReview !== false,
+          tier: data.tier || 'none',
+          reviewScope: data.reviewScope || null,
+          reviewSource: data.reviewSource || null,
+          companyDetails: data.companyDetails || companyDetails
+        })
+      });
+    } catch(e) { console.error('Background trigger:', e.message); }
+    pollJobStatus(data.jobId);
+  }
+
   // Called by the SQ confirm button (same path as non-member) -- fires generation
   window.memberStartGeneration = async function() {
     var btn = document.getElementById('sq-confirm-btn');
     if (btn) { btn.disabled = true; }
     try {
       var companyDetails = window._companyDetails || memberCompanyDetails();
+      var tier = window._canaTier || 'none';
+      var includedType = tier === 'review' ? 'response' : (tier === 'review_docs' ? 'full' : null);
 
-      // Paid add-on chosen: take payment FIRST. Nothing is generated and no
-      // email goes out until Stripe confirms. Generation happens on return.
-      if (window._wantsExpertReview) {
-        if (await startMemberAddonPayment(companyDetails)) return;
+      if (includedType) {
+        // A review was chosen. Try the plan-INCLUDED (free) path first; the
+        // server is the source of truth on how many are left this year. If the
+        // allowance is used up it returns 429, and we fall back to payment.
+        var incRes = await fetch('/.netlify/functions/member-start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tenderId: tenderId,
+            includeSq: false,
+            companyDetails: companyDetails,
+            accessToken: window._authToken || '',
+            wantsReview: false,
+            includedReview: includedType
+          })
+        });
+        var incData = await incRes.json();
+        if (incRes.status === 429 && incData.limitReached) {
+          // Allowance used up: take payment FIRST. Nothing is generated and no
+          // email goes out until Stripe confirms; generation happens on return.
+          if (await startMemberAddonPayment(companyDetails)) return;
+          if (btn) { btn.disabled = false; }
+          return;
+        }
+        if (!incRes.ok || !incData.member) throw new Error(incData.error || 'Membership could not be verified');
+        // Included review granted free. Reflect it in the cached allowance.
+        if (window._reviewRemaining && window._reviewRemaining[includedType] != null) {
+          window._reviewRemaining[includedType] = Math.max(0, window._reviewRemaining[includedType] - 1);
+        }
+        await startMemberGeneration(incData, companyDetails);
+        return;
       }
 
+      // No review: the base bid is included in membership, generate now.
       var res = await fetch('/.netlify/functions/member-start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -668,26 +797,7 @@
       });
       var data = await res.json();
       if (!res.ok || !data.member) throw new Error(data.error || 'Membership could not be verified');
-
-      // No add-on: the base bid is included in membership, generate now.
-      showProcessingScreen(data.jobId, data.email);
-      try {
-        await fetch('/.netlify/functions/generate-cana-background', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            jobId: data.jobId,
-            tenderId: data.tenderId || tenderId,
-            sessionId: 'member_' + data.jobId,
-            includeSq: data.includeSq,
-            wantsReview: false,
-            tier: 'none',
-            companyDetails: data.companyDetails || companyDetails
-          })
-        });
-      } catch(e) { console.error('Background trigger:', e.message); }
-
-      pollJobStatus(data.jobId);
+      await startMemberGeneration(data, companyDetails);
     } catch (e) {
       alert('Could not start: ' + e.message);
       if (btn) { btn.disabled = false; }

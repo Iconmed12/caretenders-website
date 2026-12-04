@@ -1,17 +1,20 @@
 // Shared logic for plan-included expert reviews. An included review is a FREE
-// (no Stripe) human review that a member's plan covers, capped per month and
-// shared across the whole company circle. Full Tender Review (the £750
-// review_docs product) is NOT included and stays paid-only.
+// (no Stripe) human review that a member's plan covers, capped per calendar
+// year and shared across the whole company circle. An included Full Tender
+// Review is a comprehensive review of the PSQ and responses; completion of the
+// PSQ and supporting documents stays the paid-only £750 product.
 //
-// Allowances (per calendar month, shared across the company):
+// Allowances (per calendar year, shared across the company):
 //   access: none
 //   pro:    2 response reviews
-//   gold:   2 response reviews + 2 full tender reviews
+//   gold:   2 response reviews + 1 full tender review
+// When a member uses up an allowance, that review type is charged (response
+// £250, full £750) until the allowance resets on 1 January.
 
 const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
 
 const REVIEW_LIMITS = {
-  gold: { response: 2, full: 2 },
+  gold: { response: 2, full: 1 },
   pro: { response: 2, full: 0 },
   access: { response: 0, full: 0 },
 };
@@ -20,9 +23,10 @@ function limitsFor(plan) {
   return REVIEW_LIMITS[plan] || REVIEW_LIMITS.access;
 }
 
-function monthStartISO() {
+// Start of the current allowance period. Included reviews reset on 1 January.
+function yearStartISO() {
   var d = new Date();
-  d.setUTCDate(1);
+  d.setUTCMonth(0, 1);
   d.setUTCHours(0, 0, 0, 0);
   return d.toISOString();
 }
@@ -38,7 +42,7 @@ async function countReviewUsage(scopeEmails, userId, type, sbKey) {
   }
   var url = SB_URL + '/rest/v1/review_usage?' + filter +
     '&review_type=eq.' + encodeURIComponent(type) +
-    '&created_at=gte.' + encodeURIComponent(monthStartISO()) + '&select=id';
+    '&created_at=gte.' + encodeURIComponent(yearStartISO()) + '&select=id';
   try {
     var res = await fetch(url, { headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey } });
     return res.ok ? (await res.json()).length : 0;
@@ -57,4 +61,4 @@ async function recordReviewUsage(row, sbKey) {
   } catch (e) { return false; }
 }
 
-module.exports = { REVIEW_LIMITS, limitsFor, monthStartISO, countReviewUsage, recordReviewUsage };
+module.exports = { REVIEW_LIMITS, limitsFor, yearStartISO, countReviewUsage, recordReviewUsage };

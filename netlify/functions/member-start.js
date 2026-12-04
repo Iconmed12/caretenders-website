@@ -95,9 +95,10 @@ exports.handler = async (event) => {
       verifiedTier = (sess.metadata.tier === 'review_docs') ? 'review_docs' : 'review';
       reviewSource = 'paid';
     } else if (includedReview === 'response' || includedReview === 'full') {
-      // Plan-included expert review: FREE, capped per month, shared across the
-      // company. No Stripe. Document completion is never included, so this only
-      // ever flags an expert review (tier 'review').
+      // Plan-included expert review: FREE, capped per calendar year, shared
+      // across the company. No Stripe. Document completion is never included,
+      // so this only ever flags an expert review (tier 'review'); an included
+      // full review just widens the scope to the whole bid.
       var plan = (mem.sub && mem.sub.plan) || null;
       var limit = (limitsFor(plan)[includedReview]) || 0;
       if (limit <= 0) {
@@ -107,7 +108,7 @@ exports.handler = async (event) => {
       var scopeEmails = scope && scope.emails && scope.emails.length ? scope.emails : null;
       var used = await countReviewUsage(scopeEmails, userData.id, includedReview, svcKey);
       if (used >= limit) {
-        return { statusCode: 429, headers: cors, body: JSON.stringify({ error: 'You have used your included ' + (includedReview === 'full' ? 'full tender reviews' : 'response reviews') + ' for this month. You can add more on getcana.co.uk.', limitReached: true }) };
+        return { statusCode: 429, headers: cors, body: JSON.stringify({ error: 'You have used your included ' + (includedReview === 'full' ? 'full tender review' : 'response reviews') + ' for this year.', limitReached: true }) };
       }
       await recordReviewUsage({ email: email, user_id: userData.id, tender_id: tenderId, review_type: includedReview }, svcKey);
       verifiedTier = 'review';

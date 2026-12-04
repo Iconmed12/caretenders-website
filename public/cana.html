@@ -183,11 +183,11 @@
         </label>
         <label style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:0.9rem 1rem;cursor:pointer;">
           <input type="radio" name="member-tier" value="review" onchange="setCanaTier('review')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#0B1929;">
-          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Professional Response Review</strong> <span style="float:right;font-weight:700;">£250</span><br>A bid specialist reviews and refines your responses against the tender requirements and evaluation criteria.<br><span style="color:var(--muted);">48-hour turnaround</span></span>
+          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Professional Response Review</strong> <span style="float:right;font-weight:700;" id="opt-response-right">£250</span><br>A bid specialist reviews and refines your responses against the tender requirements and evaluation criteria.<br><span style="color:var(--muted);" id="opt-response-note">48-hour turnaround</span></span>
         </label>
         <label style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:0.9rem 1rem;cursor:pointer;">
           <input type="radio" name="member-tier" value="review_docs" onchange="setCanaTier('review_docs')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#0B1929;">
-          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Full Tender Review</strong> <span style="float:right;font-weight:700;">£750</span><br>Comprehensive review of your tender responses, alongside completion of your PSQ and supporting tender documentation. Pricing remains your responsibility.</span>
+          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Full Tender Review</strong> <span style="float:right;font-weight:700;" id="opt-full-right">£750</span><br><span id="opt-full-desc">Comprehensive review of your tender responses, alongside completion of your PSQ and supporting tender documentation. Pricing remains your responsibility.</span><br><span style="color:var(--muted);" id="opt-full-note"></span></span>
         </label>
       </div>
 
@@ -198,7 +198,7 @@
       <button class="generate-btn" onclick="memberGenerate()" id="member-generate-btn">
         Generate my tender
       </button>
-      <div style="text-align:center;font-size:0.78rem;color:var(--muted);margin-top:0.75rem;">Included in your Cana membership. No additional payment required.</div>
+      <div style="text-align:center;font-size:0.78rem;color:var(--muted);margin-top:0.75rem;" id="member-generate-note">Included in your Cana membership. No additional payment required.</div>
     </div>
   </div>
 
