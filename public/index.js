@@ -258,12 +258,12 @@
     const applyBtn=document.getElementById('modal-apply-btn');
     applyBtn.href='/cana.html?tender=' + (t.id||'');
     var priceLabel = isMember ? 'Included' : 'From £480';
-    applyBtn.innerHTML = '<span>Write with Cana</span><span style="background:rgba(11,25,41,0.12);border-radius:5px;padding:2px 10px;font-size:0.8rem;">' + priceLabel + '</span>';
+    applyBtn.innerHTML = '<span>Write with Cana</span><span style="font-size:1.05rem;line-height:1;">&rarr;</span>';
 
     var priceBadge = document.getElementById('modal-price-badge');
     if (priceBadge) priceBadge.textContent = priceLabel;
     var upsell = document.getElementById('modal-upsell');
-    if (upsell) upsell.style.display = isMember ? 'none' : '';
+    if (upsell) upsell.style.display = isMember ? 'none' : 'flex';
 
     // Source link removed from the customer view: customers should not be sent
     // to the original government notice (they could bypass Cana). The admin has
