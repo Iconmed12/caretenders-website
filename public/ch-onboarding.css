@@ -48,7 +48,7 @@ nav { background:var(--navy); padding:0 2rem; display:flex; align-items:center; 
 
 /* LOOKUP */
 .lookup-row { display:flex; gap:0.75rem; margin-bottom:1.25rem; }
-.lookup-input { flex:1; padding:12px 14px; border:1.5px solid var(--border); border-radius:9px; font-size:0.95rem; font-family:'Libre Franklin',sans-serif; color:var(--navy); outline:none; transition:border-color 0.2s; }
+.lookup-input { flex:1; padding:10px 13px; border:1.5px solid var(--border); border-radius:9px; font-size:0.85rem; font-family:'Libre Franklin',sans-serif; color:var(--navy); outline:none; transition:border-color 0.2s; }
 .lookup-input:focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,201,224,0.08); }
 .lookup-input.error { border-color:var(--error); }
 .btn-lookup { background:var(--teal); color:var(--navy); border:none; border-radius:9px; padding:12px 20px; font-size:0.9rem; font-weight:700; font-family:'Libre Franklin',sans-serif; cursor:pointer; white-space:nowrap; transition:background 0.2s; flex-shrink:0; }
