@@ -7,6 +7,7 @@
   var allDocs = [];
   var selectedFile = null;
   var currentFilter = 'all';
+  var currentSearch = '';
 
   var DOC_CATEGORIES = {
     public_liability:'insurance', employers_liability:'insurance', professional_indemnity:'insurance',
@@ -64,15 +65,50 @@
     return (bytes/(1024*1024)).toFixed(1) + ' MB';
   }
 
-  function renderDocs() {
-    var grid = document.getElementById('doc-grid');
-    var filtered = currentFilter === 'all' ? allDocs : allDocs.filter(function(d){
-      return DOC_CATEGORIES[d.doc_type] === currentFilter;
-    });
+  var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  // Turn a stored DD/MM/YYYY string into "8 May 2026". Falls back to the raw
+  // string if it is not in that format.
+  function formatDMY(dmy) {
+    if (!dmy) return '';
+    var p = dmy.split('/');
+    if (p.length !== 3) return dmy;
+    var d = parseInt(p[0],10), m = parseInt(p[1],10), y = p[2];
+    if (!d || !m || !MONTHS[m-1]) return dmy;
+    return d + ' ' + MONTHS[m-1] + ' ' + y;
+  }
 
-    // Update stats
+  // Short status label for the table's Status column (the date itself lives in
+  // its own column). Keeps the colour class from getExpiryStatus.
+  function shortStatus(status, docType) {
+    var isReview = REVIEW_DATE_TYPES && REVIEW_DATE_TYPES.includes(docType);
+    if (status.cls === 'none') return isReview ? 'No review date' : 'No expiry';
+    if (status.cls === 'expired') {
+      if (status.days != null && status.days >= 0) return isReview ? 'Review soon' : 'Expiring soon';
+      return isReview ? 'Review overdue' : 'Expired';
+    }
+    if (status.cls === 'soon') return isReview ? 'Review soon' : 'Expiring soon';
+    return isReview ? 'In review cycle' : 'Valid';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  // SVG icons for the per-row action buttons.
+  var ACT_ICONS = {
+    view: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>',
+    download: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+    edit: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+    del: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+  };
+
+  function renderDocs() {
+    // Stats + per-category counts over the whole vault.
     var total = allDocs.length;
     var expiring = 0, expired = 0, valid = 0;
+    var catCounts = { all: total, insurance:0, regulatory:0, policies:0, financial:0, experience:0, accreditations:0, other:0 };
     allDocs.forEach(function(d){
       // Pass docType and review_date too, so review-type docs (policies, case
       // studies, references) are counted and can trigger the alert banner.
@@ -80,61 +116,108 @@
       if (s.cls === 'expired') expired++;
       else if (s.cls === 'soon') expiring++;
       else if (s.cls === 'valid') valid++;
+      var cat = DOC_CATEGORIES[d.doc_type] || 'other';
+      if (catCounts[cat] != null) catCounts[cat]++;
     });
     document.getElementById('stat-total').textContent = total;
     document.getElementById('stat-valid').textContent = valid;
     document.getElementById('stat-expiring').textContent = expiring;
     document.getElementById('stat-expired').textContent = expired;
 
-    // Expiry alert banner
+    Object.keys(catCounts).forEach(function(cat){
+      var el = document.getElementById('count-' + cat);
+      if (el) el.textContent = catCounts[cat];
+    });
+
+    // Attention banner: red when anything is expired/overdue, amber when only
+    // expiring soon, hidden when everything is in order.
     var alert = document.getElementById('expiry-alert');
-    if (expiring > 0 || expired > 0) {
+    var needAttn = expired + expiring;
+    if (needAttn > 0) {
+      var title = needAttn + ' document' + (needAttn > 1 ? 's require' : ' requires') + ' attention';
       var msgs = [];
-      if (expired > 0) msgs.push(expired + ' document' + (expired>1?'s are':' is') + ' expired');
-      if (expiring > 0) msgs.push(expiring + ' document' + (expiring>1?'s are':' is') + ' expiring within 30 days');
-      document.getElementById('expiry-alert-text').textContent = msgs.join('. ') + '. Please re-upload to avoid submitting outdated documents.';
+      if (expired > 0) msgs.push(expired + ' document' + (expired>1?'s are':' is') + ' expired or overdue');
+      if (expiring > 0) msgs.push(expiring + ' document' + (expiring>1?'s are':' is') + ' expiring soon');
+      document.getElementById('expiry-alert-title').textContent = title;
+      document.getElementById('expiry-alert-text').textContent = msgs.join(' and ') + '. Update before submission to avoid using outdated documents.';
       alert.classList.add('show');
+      alert.classList.toggle('warn', expired === 0); // amber if nothing is actually expired
     } else {
       alert.classList.remove('show');
     }
 
+    // Filter by category + search.
+    var q = currentSearch.trim().toLowerCase();
+    var filtered = allDocs.filter(function(d){
+      if (currentFilter !== 'all' && (DOC_CATEGORIES[d.doc_type] || 'other') !== currentFilter) return false;
+      if (q) {
+        var hay = ((d.doc_label || '') + ' ' + (DOC_LABELS[d.doc_type] || '') + ' ' + (d.file_name || '') + ' ' + (CAT_LABELS[DOC_CATEGORIES[d.doc_type]] || '')).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    document.getElementById('doc-count').textContent = '(' + filtered.length + ')';
+
+    var tbody = document.getElementById('doc-tbody');
+    var empty = document.getElementById('empty-state');
+    var table = document.querySelector('.doc-table');
+
     if (!filtered.length) {
-      grid.innerHTML = '<div class="empty-state"><div class="empty-icon">🗂️</div><h3>' +
-        (currentFilter==='all' ? 'Your vault is empty' : 'No '+CAT_LABELS[currentFilter]+' documents') +
-        '</h3><p>' + (currentFilter==='all' ? 'Upload your first document using the button above.' : 'Upload a document and select the '+CAT_LABELS[currentFilter]+' category.') + '</p></div>';
+      tbody.innerHTML = '';
+      table.style.display = 'none';
+      empty.style.display = 'block';
+      var eh = empty.querySelector('h3'), ep = empty.querySelector('p');
+      if (!allDocs.length) {
+        eh.textContent = 'Your vault is empty';
+        ep.textContent = 'Upload your first document using the button above. PDFs and images accepted.';
+      } else if (q) {
+        eh.textContent = 'No matching documents';
+        ep.textContent = 'No documents match "' + currentSearch.trim() + '". Try a different search.';
+      } else {
+        eh.textContent = 'No ' + (CAT_LABELS[currentFilter] || '') + ' documents';
+        ep.textContent = 'Upload a document and select the ' + (CAT_LABELS[currentFilter] || '') + ' category.';
+      }
       return;
     }
 
-    grid.innerHTML = filtered.map(function(doc) {
+    table.style.display = '';
+    empty.style.display = 'none';
+
+    tbody.innerHTML = filtered.map(function(doc) {
       var status = getExpiryStatus(doc.expiry_date, doc.doc_type, doc.review_date);
       var isImage = doc.file_name && /\.(jpg|jpeg|png|gif|webp)$/i.test(doc.file_name);
-      var cardCls = status.cls === 'expired' ? 'expired' : status.cls === 'soon' ? 'expiring' : '';
-      var thumb = isImage
-        ? '<img src="' + (doc._signedUrl||'') + '" alt="" onerror="this.parentElement.innerHTML=\'<div class=doc-thumb-pdf><span>🖼️</span></div>\'">'
-        : '<div class="doc-thumb-pdf"><span>📄</span></div>';
-      var uploadedDate = new Date(doc.uploaded_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
-      return '<div class="doc-card ' + cardCls + '" onclick="viewDoc(\'' + doc.id + '\')">' +
-        '<div class="doc-thumb">' + thumb +
-          '<span class="expiry-badge ' + status.cls + '">' + status.label + '</span>' +
-        '</div>' +
-        '<div class="doc-info">' +
-          '<div class="doc-category">' + (CAT_LABELS[DOC_CATEGORIES[doc.doc_type]]||'Document') + '</div>' +
-          '<div class="doc-name">' + (doc.doc_label || DOC_LABELS[doc.doc_type] || doc.file_name) + '</div>' +
-          '<div class="doc-date">' + (
-            status.cls !== 'none'
-              ? (REVIEW_DATE_TYPES.includes(doc.doc_type) ? '🔄 Review: ' : '📅 Expires: ') + (doc.review_date || doc.expiry_date)
-              : ''
-          ) + '</div>' +
-          '<div class="doc-meta">Uploaded ' + uploadedDate + '</div>' +
-        '</div>' +
-        '<div class="doc-actions" onclick="event.stopPropagation()">' +
-          '<button class="doc-btn" onclick="viewDoc(\'' + doc.id + '\')">👁 View</button>' +
-          '<button class="doc-btn" onclick="downloadDoc(\'' + doc.id + '\')">⬇ Save</button>' +
-          '<button class="doc-btn" onclick="editDoc(\'' + doc.id + '\')">✏️ Edit</button>' +
-          '<button class="doc-btn danger" onclick="deleteDoc(\'' + doc.id + '\')">🗑</button>' +
-        '</div>' +
-      '</div>';
+      var name = esc(doc.doc_label || DOC_LABELS[doc.doc_type] || doc.file_name);
+      var cat = CAT_LABELS[DOC_CATEGORIES[doc.doc_type]] || 'Other';
+      var keyDate = doc.review_date || doc.expiry_date;
+      var dateCell = keyDate
+        ? '<span class="doc-date-cell">' + esc(formatDMY(keyDate)) + '</span>'
+        : '<span class="doc-date-cell muted">Not set</span>';
+      var uploaded = doc.uploaded_at
+        ? new Date(doc.uploaded_at).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })
+        : '';
+      return '<tr>' +
+        '<td><div class="doc-cell">' +
+          '<span class="doc-fileico">' + (isImage ? '🖼️' : '📄') + '</span>' +
+          '<span class="doc-cell-name">' + name + '</span>' +
+        '</div></td>' +
+        '<td><span class="cat-pill">' + esc(cat) + '</span></td>' +
+        '<td><span class="doc-status ' + status.cls + '">' + esc(shortStatus(status, doc.doc_type)) + '</span></td>' +
+        '<td>' + dateCell + '</td>' +
+        '<td><span class="doc-date-cell muted">' + esc(uploaded) + '</span></td>' +
+        '<td><div class="doc-acts">' +
+          '<button class="doc-act" title="View" onclick="viewDoc(\'' + doc.id + '\')">' + ACT_ICONS.view + '</button>' +
+          '<button class="doc-act" title="Download" onclick="downloadDoc(\'' + doc.id + '\')">' + ACT_ICONS.download + '</button>' +
+          '<button class="doc-act" title="Edit" onclick="editDoc(\'' + doc.id + '\')">' + ACT_ICONS.edit + '</button>' +
+          '<button class="doc-act danger" title="Delete" onclick="deleteDoc(\'' + doc.id + '\')">' + ACT_ICONS.del + '</button>' +
+        '</div></td>' +
+      '</tr>';
     }).join('');
+  }
+
+  function searchDocs(val) {
+    currentSearch = val || '';
+    renderDocs();
   }
 
   async function loadDocs() {
