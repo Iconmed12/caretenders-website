@@ -886,7 +886,7 @@ exports.handler = async (event) => {
       var subjectPrefix, banner;
       if (orderTier === 'review_docs') {
         subjectPrefix = 'REVIEW + DOC COMPLETION: ';
-        banner = '<div style="background:#fee2e2;border:2px solid #dc2626;border-radius:8px;padding:14px 16px;margin-bottom:16px;color:#991b1b;font-weight:700;">REVIEW + DOCUMENT COMPLETION PURCHASED (£1,000 add-on). The client has paid for us to: (1) review and sharpen their responses, AND (2) complete their SQ and all other required tender documents, EXCLUDING pricing. Documents are attached. Please action within agreed turnaround.</div>';
+        banner = '<div style="background:#fee2e2;border:2px solid #dc2626;border-radius:8px;padding:14px 16px;margin-bottom:16px;color:#991b1b;font-weight:700;">FULL TENDER REVIEW PURCHASED (£750 add-on). The client has paid for us to: (1) review and sharpen their responses, AND (2) complete their SQ and all other required tender documents, EXCLUDING pricing. Documents are attached. Please action within agreed turnaround.</div>';
       } else if (orderTier === 'review') {
         if (reviewSource === 'included') {
           // Free with the member's plan (no payment). Scope tells the team how
@@ -921,7 +921,7 @@ exports.handler = async (event) => {
     if (orderTier === 'review' || orderTier === 'review_docs') {
       try {
         var rcType = (reviewScope === 'full' || orderTier === 'review_docs') ? 'full' : 'response';
-        var rcAmount = orderTier === 'review_docs' ? 100000 : (reviewSource === 'included' ? 0 : 30000);
+        var rcAmount = orderTier === 'review_docs' ? 75000 : (reviewSource === 'included' ? 0 : 25000);
         await fetch(sbUrl + '/rest/v1/review_charges', {
           method: 'POST',
           headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },

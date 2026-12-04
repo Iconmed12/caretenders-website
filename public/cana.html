@@ -177,17 +177,17 @@
 
       <!-- Expert help options (members) -->
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1rem;">
-        <label style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:0.8rem 1rem;cursor:pointer;">
+        <label style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:0.9rem 1rem;cursor:pointer;">
           <input type="radio" name="member-tier" value="none" checked onchange="setCanaTier('none')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#0B1929;">
-          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Just my responses</strong> <span style="float:right;color:var(--muted);">Included</span><br>Cana writes every answer, ready to submit.</span>
+          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Tender Generation</strong> <span style="float:right;color:var(--muted);">Included</span><br>Complete, tailored tender responses generated using your company information. Review and submit at your convenience.</span>
         </label>
-        <label style="display:flex;align-items:flex-start;gap:10px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;padding:0.8rem 1rem;cursor:pointer;">
+        <label style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:0.9rem 1rem;cursor:pointer;">
           <input type="radio" name="member-tier" value="review" onchange="setCanaTier('review')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#0B1929;">
-          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Add expert review</strong> <span style="float:right;">+ £350</span><br>A specialist checks and sharpens your responses against the scoring criteria. Within 48 hours.</span>
+          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Professional Response Review</strong> <span style="float:right;font-weight:700;">£250</span><br>A bid specialist reviews and refines your responses against the tender requirements and evaluation criteria.<br><span style="color:var(--muted);">48-hour turnaround</span></span>
         </label>
-        <label style="display:flex;align-items:flex-start;gap:10px;background:#fffbeb;border:1.5px solid #fde68a;border-radius:10px;padding:0.8rem 1rem;cursor:pointer;">
+        <label style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:0.9rem 1rem;cursor:pointer;">
           <input type="radio" name="member-tier" value="review_docs" onchange="setCanaTier('review_docs')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#0B1929;">
-          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Expert review + document completion</strong> <span style="float:right;">+ £1,000</span><br>We review your responses and complete your SQ and all other required tender documents (excluding pricing, which stays with you).</span>
+          <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Full Tender Review</strong> <span style="float:right;font-weight:700;">£750</span><br>Comprehensive review of your tender responses, alongside completion of your PSQ and supporting tender documentation. Pricing remains your responsibility.</span>
         </label>
       </div>
 
@@ -196,9 +196,9 @@
 
       <!-- Generate button -->
       <button class="generate-btn" onclick="memberGenerate()" id="member-generate-btn">
-        Generate my tender responses
+        Generate my tender
       </button>
-      <div style="text-align:center;font-size:0.78rem;color:var(--muted);margin-top:0.75rem;">Included in your membership, no payment needed</div>
+      <div style="text-align:center;font-size:0.78rem;color:var(--muted);margin-top:0.75rem;">Included in your Cana membership. No additional payment required.</div>
     </div>
   </div>
 
@@ -364,15 +364,15 @@
       <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1rem;text-align:left;">
         <label class="cana-tier-opt" style="display:flex;align-items:flex-start;gap:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:0.8rem 1rem;cursor:pointer;">
           <input type="radio" name="cana-tier" value="none" checked onchange="setCanaTier('none')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#00C9E0;">
-          <span style="flex:1;font-size:0.82rem;color:rgba(255,255,255,0.9);line-height:1.5;"><strong style="color:#fff;">Just my responses</strong> <span style="float:right;color:#fff;">Included</span><br>Cana writes every answer, ready to submit.</span>
+          <span style="flex:1;font-size:0.82rem;color:rgba(255,255,255,0.9);line-height:1.5;"><strong style="color:#fff;">Tender Generation</strong> <span style="float:right;color:#fff;">Included</span><br>Complete, tailored tender responses generated using your company information. Review and submit at your convenience.</span>
         </label>
         <label class="cana-tier-opt" style="display:flex;align-items:flex-start;gap:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:0.8rem 1rem;cursor:pointer;">
           <input type="radio" name="cana-tier" value="review" onchange="setCanaTier('review')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#00C9E0;">
-          <span style="flex:1;font-size:0.82rem;color:rgba(255,255,255,0.9);line-height:1.5;"><strong style="color:#fff;">Add expert review</strong> <span style="float:right;color:#fff;">+ £350</span><br>A specialist checks and sharpens your responses against the scoring criteria. Within 48 hours.</span>
+          <span style="flex:1;font-size:0.82rem;color:rgba(255,255,255,0.9);line-height:1.5;"><strong style="color:#fff;">Professional Response Review</strong> <span style="float:right;color:#fff;font-weight:700;">£250</span><br>A bid specialist reviews and refines your responses against the tender requirements and evaluation criteria.<br><span style="color:rgba(255,255,255,0.6);">48-hour turnaround</span></span>
         </label>
         <label class="cana-tier-opt" style="display:flex;align-items:flex-start;gap:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.18);border-radius:10px;padding:0.8rem 1rem;cursor:pointer;">
           <input type="radio" name="cana-tier" value="review_docs" onchange="setCanaTier('review_docs')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#00C9E0;">
-          <span style="flex:1;font-size:0.82rem;color:rgba(255,255,255,0.9);line-height:1.5;"><strong style="color:#fff;">Expert review + document completion</strong> <span style="float:right;color:#fff;">+ £1,000</span><br>We review your responses and complete your SQ and all other required tender documents (excluding pricing, which stays with you).</span>
+          <span style="flex:1;font-size:0.82rem;color:rgba(255,255,255,0.9);line-height:1.5;"><strong style="color:#fff;">Full Tender Review</strong> <span style="float:right;color:#fff;font-weight:700;">£750</span><br>Comprehensive review of your tender responses, alongside completion of your PSQ and supporting tender documentation. Pricing remains your responsibility.</span>
         </label>
       </div>
       <button onclick="handlePayNow()" class="paywall-btn" id="paywall-btn">💳 Pay £480 and unlock full bid</button>

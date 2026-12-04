@@ -59,7 +59,7 @@ exports.handler = async (event) => {
       params.append('mode', 'payment');
       params.append('line_items[0][price_data][currency]', 'gbp');
       params.append('line_items[0][price_data][product_data][name]', (tier === 'review_docs' ? 'Expert Review + document completion: ' : 'Expert Review: ') + (tenderTitle || 'Tender').substring(0, 60));
-      params.append('line_items[0][price_data][unit_amount]', px(tier === 'review_docs' ? 100000 : 35000)); // £1000 / £350
+      params.append('line_items[0][price_data][unit_amount]', px(tier === 'review_docs' ? 75000 : 25000)); // £750 / £250
       params.append('line_items[0][quantity]', '1');
       // {CHECKOUT_SESSION_ID} is filled in by Stripe on success, so the return
       // page carries the real session id and the server can verify the payment.

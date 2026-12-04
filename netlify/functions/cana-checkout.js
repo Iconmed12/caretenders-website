@@ -22,8 +22,8 @@ exports.handler = async (event) => {
     let chosenTier = tier || (wantsReview ? 'review' : 'none');
     if (['none','review','review_docs'].indexOf(chosenTier) === -1) chosenTier = 'none';
 
-    // Prices in pence: base bid 48000 (£480), Expert Review add-on 35000 (£350),
-    // Review + document completion add-on 100000 (£1000).
+    // Prices in pence: base bid 48000 (£480), Professional Response Review add-on
+    // 25000 (£250), Full Tender Review add-on 75000 (£750).
     // PRE-LAUNCH SAFETY: with a LIVE key everything is forced to £1 so no real
     // money can move before launch. TEST keys charge the real prices so the full
     // journey can be tested with Stripe test cards.
@@ -61,7 +61,7 @@ exports.handler = async (event) => {
     if (chosenTier !== 'none') {
       params.append('line_items[1][price_data][currency]', 'gbp');
       params.append('line_items[1][price_data][product_data][name]', addonName);
-      params.append('line_items[1][price_data][unit_amount]', px(chosenTier === 'review_docs' ? 100000 : 35000));
+      params.append('line_items[1][price_data][unit_amount]', px(chosenTier === 'review_docs' ? 75000 : 25000));
       params.append('line_items[1][quantity]', '1');
     }
 

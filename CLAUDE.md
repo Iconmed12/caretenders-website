@@ -9,7 +9,7 @@ Show the change or design before building it. The founder reviews first and push
 Hard rules
 NO EM DASHES anywhere: not in code, comments, UI text, strings, or emails. Use commas, colons, or hyphens. Strict rule across the whole project.
 Branding is "Cana", never "Cana AI". Flag any leftover "Cana AI".
-Stripe must stay in £1 TEST mode until the founder explicitly says go live. Go-live amounts in pence: base bid 48000, expert review add-on 30000, review plus document completion add-on 100000. Do not change without explicit instruction.
+Stripe must stay in £1 TEST mode until the founder explicitly says go live. Go-live amounts in pence: base bid 48000, Professional Response Review add-on 25000 (£250), Full Tender Review add-on 75000 (£750). (Updated 2026-12-04 from the old £350/£1,000; founder set £250/£750.) Do not change without explicit instruction.
 No VAT in pricing for now (entity not VAT registered). An unused addVat function is kept for later.
 Key code notes
 Site auto-deploys from main. Netlify only builds previews from main, not branches, so merge to main to see changes live. After editing JS, run node --check before pushing. There is a checker at scripts/check-refs.js that should report PASS. If a JS file passes ~1000 lines, consider splitting it.

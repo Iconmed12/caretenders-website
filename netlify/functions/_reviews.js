@@ -1,6 +1,6 @@
 // Shared logic for plan-included expert reviews. An included review is a FREE
 // (no Stripe) human review that a member's plan covers, capped per month and
-// shared across the whole company circle. Document completion (the £1,000
+// shared across the whole company circle. Full Tender Review (the £750
 // review_docs product) is NOT included and stays paid-only.
 //
 // Allowances (per calendar month, shared across the company):
