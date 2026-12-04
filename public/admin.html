@@ -74,6 +74,7 @@
 <button class="nav-item" onclick="showPage('requests',this)"><i class="ti ti-inbox"></i> F.A.T <span class="nav-badge" id="sbRequests">0</span></button>
 <button class="nav-item" onclick="showPage('orders',this)"><i class="ti ti-receipt"></i> Orders <span class="nav-badge" id="sbOrders">0</span></button>
 <button class="nav-item" id="navDelivery" onclick="showPage('delivery',this)"><i class="ti ti-clipboard-check"></i> Delivery <span class="nav-badge" id="sbDelivery">0</span></button>
+<button class="nav-item" id="navMemberships" onclick="showPage('memberships',this)"><i class="ti ti-id-badge-2"></i> Memberships <span class="nav-badge" id="sbMemberships">0</span></button>
 <button class="nav-item" id="navBusiness" onclick="showPage('business',this)"><i class="ti ti-building-bank"></i> Business accounts <span class="nav-badge" id="sbBusiness">0</span></button>
 <button class="nav-item" id="navKnowledge" onclick="showPage('knowledge',this)"><i class="ti ti-brain"></i> Knowledge Base</button>
       <button class="nav-item" id="navUsers" style="display:none" onclick="showPage('users',this)"><i class="ti ti-user-circle"></i> Users <span class="nav-badge" id="sbUsers">0</span></button>
@@ -604,6 +605,30 @@
   <div id="dlv-empty" style="display:none;text-align:center;padding:3rem;color:var(--text-muted);font-size:0.9rem;">No review work right now.</div>
 </div>
 
+<div class="page" id="page-memberships">
+  <div class="stats-grid">
+    <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value" id="mbStatPending">0</div><div class="stat-sub warn"><i class="ti ti-clock" style="font-size:13px"></i> Awaiting your decision</div></div>
+    <div class="stat-card"><div class="stat-label">Invite sent</div><div class="stat-value" id="mbStatApproved">0</div><div class="stat-sub"><i class="ti ti-mail-forward" style="font-size:13px"></i> Approved, not yet activated</div></div>
+    <div class="stat-card"><div class="stat-label">Activated</div><div class="stat-value" id="mbStatActivated">0</div><div class="stat-sub up"><i class="ti ti-circle-check" style="font-size:13px"></i> Live members</div></div>
+  </div>
+
+  <div class="table-card" id="mbPendingCard" style="margin-bottom:2rem;display:none">
+    <div class="table-header"><h2>Pending applications</h2></div>
+    <table>
+      <thead><tr><th>Company</th><th>Contact</th><th>Phone</th><th>Applied</th><th>Decision</th></tr></thead>
+      <tbody id="mbPendingBody"></tbody>
+    </table>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header"><h2>Approved and activated</h2><div class="table-search"><i class="ti ti-search" style="font-size:15px;color:var(--text-light)"></i><input type="text" placeholder="Search..." oninput="mbFilter(this.value)"></div></div>
+    <table>
+      <thead><tr><th>Company</th><th>Status</th><th>Contact</th><th>Approved</th><th>Actions</th></tr></thead>
+      <tbody id="mbOtherBody"></tbody>
+    </table>
+  </div>
+</div>
+
 <div class="page" id="page-business">
   <style>
     .ba-limit-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -811,5 +836,6 @@
 <script src="/admin-users.js"></script>
 <script src="/admin-delivery-desk.js"></script>
 <script src="/admin-business.js"></script>
+<script src="/admin-memberships.js"></script>
 </body>
 </html>

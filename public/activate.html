@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activate your account | Cana Bids</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --navy:#0B1929; --teal:#00C9E0; --teal-dk:#0099AA; --white:#fff; --offwhite:#F4F6F9; --muted:#6B8FA3; --border:rgba(11,25,41,0.09); --error:#E53E3E; --success:#38A169; }
+  body { font-family:'Inter',sans-serif; background:var(--offwhite); color:var(--navy); min-height:100vh; display:flex; flex-direction:column; }
+  nav { background:var(--navy); padding:0 2rem; display:flex; align-items:center; height:62px; }
+  .nav-logo { display:flex; align-items:center; gap:9px; text-decoration:none; }
+  .page { flex:1; display:flex; align-items:center; justify-content:center; padding:3rem 1.5rem; }
+  .auth-card { background:var(--white); border-radius:16px; border:1px solid var(--border); box-shadow:0 4px 32px rgba(11,25,41,0.07); width:100%; max-width:460px; padding:2.5rem; }
+  .auth-card-header { text-align:center; margin-bottom:1.75rem; }
+  .auth-badge { display:inline-flex; gap:7px; background:rgba(0,201,224,0.08); border:1px solid rgba(0,201,224,0.2); border-radius:999px; padding:5px 14px; font-size:0.74rem; color:var(--teal-dk); font-weight:600; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:1rem; }
+  .auth-card-header h1 { letter-spacing:-0.02em; font-size:1.6rem; color:var(--navy); margin-bottom:0.5rem; }
+  .auth-card-header p { font-size:0.88rem; color:var(--muted); line-height:1.6; }
+  .auth-card-header .email-highlight { color:var(--navy); font-weight:600; }
+  .form-group { display:flex; flex-direction:column; gap:6px; margin-bottom:1.1rem; }
+  .form-label { font-size:0.82rem; font-weight:600; color:var(--navy); }
+  .pw-wrap { position:relative; }
+  .form-input { padding:10px 13px; border:1.5px solid var(--border); border-radius:9px; font-size:0.85rem; font-family:'Inter',sans-serif; color:var(--navy); outline:none; transition:border-color 0.2s; background:var(--white); width:100%; padding-right:44px; }
+  .form-input:focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,201,224,0.08); }
+  .form-input.error { border-color:var(--error); }
+  .pw-eye { position:absolute; top:0; right:0; height:100%; width:42px; display:flex; align-items:center; justify-content:center; background:none; border:0; cursor:pointer; color:var(--muted); }
+  .pw-eye svg { width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  .field-error { font-size:0.78rem; color:var(--error); display:none; }
+  .field-error.show { display:block; }
+  .btn-primary { width:100%; background:var(--navy); color:var(--white); border:none; border-radius:10px; padding:14px 24px; font-size:0.95rem; font-weight:700; font-family:'Inter',sans-serif; cursor:pointer; transition:background 0.2s; margin-top:0.5rem; }
+  .btn-primary:hover { background:#1a3550; }
+  .btn-primary:disabled { opacity:0.6; cursor:not-allowed; }
+  .alert { border-radius:9px; padding:12px 16px; font-size:0.87rem; margin-bottom:1.25rem; display:none; line-height:1.5; }
+  .alert.show { display:block; }
+  .alert-error { background:rgba(229,62,62,0.08); border:1px solid rgba(229,62,62,0.25); color:#c53030; }
+  .state { display:none; }
+  .state.show { display:block; }
+  .center { text-align:center; }
+  .center .icon { width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 1.25rem; font-size:1.6rem; }
+  .icon.ok { background:rgba(56,161,105,0.1); }
+  .icon.bad { background:rgba(229,62,62,0.1); }
+  .center h2 { font-size:1.4rem; margin-bottom:0.6rem; }
+  .center p { font-size:0.9rem; color:var(--muted); line-height:1.7; }
+  .center a.link { color:var(--teal-dk); font-weight:600; text-decoration:none; }
+  .muted-note { font-size:0.78rem; color:var(--muted); margin-top:0.75rem; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">
+    <span style="display:inline-flex;align-items:center;gap:9px;line-height:1"><svg viewBox="0 0 64 64" style="height:42px;width:42px;flex:none" aria-hidden="true"><path d="M46 17 A22 22 0 1 0 46 47" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M24 33 l6 6 L44 22" fill="none" stroke="#00C9E0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-weight:700;font-size:1.5rem;letter-spacing:-0.02em;color:#fff">Cana<span style="color:#00C9E0;margin-left:0.3em">Bids</span></span></span>
+  </a>
+</nav>
+
+<div class="page">
+  <div class="auth-card">
+
+    <div class="state center show" id="loading-state">
+      <p style="color:var(--muted)">Checking your activation link...</p>
+    </div>
+
+    <div class="state" id="form-state">
+      <div class="auth-card-header">
+        <div class="auth-badge">Cana Gold Membership</div>
+        <h1>Activate your account</h1>
+        <p>Set a password for <span class="email-highlight" id="acct-email"></span> to finish setting up your membership.</p>
+      </div>
+      <div class="alert alert-error" id="form-error"></div>
+      <div class="form-group">
+        <label class="form-label" for="password">Create a password</label>
+        <div class="pw-wrap">
+          <input class="form-input" type="password" id="password" autocomplete="new-password" placeholder="At least 8 characters">
+          <button type="button" class="pw-eye" aria-label="Show password" onclick="togglePw('password',this)"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.9"/></svg></button>
+        </div>
+        <div class="field-error" id="password-error">Password must be at least 8 characters.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password2">Confirm password</label>
+        <div class="pw-wrap">
+          <input class="form-input" type="password" id="password2" autocomplete="new-password" placeholder="Re-enter your password">
+          <button type="button" class="pw-eye" aria-label="Show password" onclick="togglePw('password2',this)"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.9"/></svg></button>
+        </div>
+        <div class="field-error" id="password2-error">Passwords do not match.</div>
+      </div>
+      <button class="btn-primary" id="activate-btn" onclick="doActivate()">Activate my account</button>
+    </div>
+
+    <div class="state center" id="bad-state">
+      <div class="icon bad">!</div>
+      <h2 id="bad-title">This link is not valid</h2>
+      <p id="bad-msg">Please check the link in your email, or ask us to re-send it.</p>
+      <p style="margin-top:1rem"><a class="link" href="/become-member.html">Apply for membership</a> &nbsp;·&nbsp; <a class="link" href="mailto:hello@getcana.co.uk">Contact us</a></p>
+    </div>
+
+    <div class="state center" id="exists-state">
+      <div class="icon ok">✓</div>
+      <h2>Membership activated</h2>
+      <p>You already have a Cana account for <span class="email-highlight" id="exists-email"></span>, so we have attached your membership to it. Sign in with your existing password.</p>
+      <p style="margin-top:1rem"><a class="link" href="/login.html">Go to Member Login</a></p>
+      <p class="muted-note">Forgotten your password? You can reset it from the login page.</p>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlncGpmcG5jZnVhd2lrb3l6ZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1OTE5NDEsImV4cCI6MjA5NjE2Nzk0MX0.7s3EEk5pJzwJm8jrY4c6XNN2hga2LB1AEWb_vsxNakA';
+  const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  const token = new URLSearchParams(window.location.search).get('token') || '';
+  let activeEmail = '';
+
+  function show(id) {
+    ['loading-state','form-state','bad-state','exists-state'].forEach(function(s){ document.getElementById(s).classList.remove('show'); });
+    document.getElementById(id).classList.add('show');
+  }
+  function bad(title, msg) {
+    if (title) document.getElementById('bad-title').textContent = title;
+    if (msg) document.getElementById('bad-msg').textContent = msg;
+    show('bad-state');
+  }
+  function togglePw(id, btn) {
+    var i = document.getElementById(id); if (!i) return;
+    i.type = i.type === 'password' ? 'text' : 'password';
+  }
+
+  async function init() {
+    if (!token) { bad('This link is not valid', 'No activation token was found in the link.'); return; }
+    try {
+      var res = await fetch('/.netlify/functions/membership-activate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'check', token: token })
+      });
+      var d = await res.json();
+      if (!d.ok) {
+        if (d.state === 'expired') bad('This link has expired', 'Activation links are valid for a few days. Please ask us to re-send yours.');
+        else if (d.state === 'used') bad('This link has already been used', 'Your account may already be active. Try signing in instead.');
+        else bad('This link is not valid', 'Please check the link in your email, or ask us to re-send it.');
+        return;
+      }
+      activeEmail = d.email || '';
+      document.getElementById('acct-email').textContent = activeEmail;
+      show('form-state');
+    } catch (e) {
+      bad('Something went wrong', 'We could not check your link just now. Please try again shortly.');
+    }
+  }
+
+  async function doActivate() {
+    var pw = document.getElementById('password').value;
+    var pw2 = document.getElementById('password2').value;
+    document.getElementById('password-error').classList.remove('show');
+    document.getElementById('password2-error').classList.remove('show');
+    document.getElementById('form-error').classList.remove('show');
+    var bad2 = false;
+    if (pw.length < 8) { document.getElementById('password-error').classList.add('show'); document.getElementById('password').classList.add('error'); bad2 = true; }
+    if (pw2 !== pw) { document.getElementById('password2-error').classList.add('show'); document.getElementById('password2').classList.add('error'); bad2 = true; }
+    if (bad2) return;
+
+    var btn = document.getElementById('activate-btn');
+    btn.disabled = true; var old = btn.textContent; btn.textContent = 'Activating...';
+    try {
+      var res = await fetch('/.netlify/functions/membership-activate', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'activate', token: token, password: pw })
+      });
+      var d = await res.json();
+      if (!res.ok) throw new Error((d && d.error) || 'Could not activate your account.');
+
+      if (d.existed) {
+        document.getElementById('exists-email').textContent = d.email || activeEmail;
+        show('exists-state');
+        return;
+      }
+
+      // Sign in with the password they just set, then into onboarding.
+      var signin = await sb.auth.signInWithPassword({ email: d.email || activeEmail, password: pw });
+      if (signin.error) { window.location.href = '/login.html'; return; }
+      window.location.href = '/ch-onboarding.html';
+    } catch (e) {
+      var fe = document.getElementById('form-error');
+      fe.textContent = e.message; fe.classList.add('show');
+      btn.disabled = false; btn.textContent = old;
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
