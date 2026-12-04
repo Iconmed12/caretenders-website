@@ -14,6 +14,7 @@ create table if not exists membership_applications (
   contact_name         text not null,
   email                text not null,                     -- the authorised contact / future member login
   phone                text,
+  job_title            text,
   company_number       text,
   agreement_accepted_at timestamptz,
   status               text not null default 'pending',   -- pending | approved | declined | activated
@@ -26,6 +27,9 @@ create table if not exists membership_applications (
   created_at           timestamptz default now(),
   updated_at           timestamptz default now()
 );
+
+-- Safe to run on an existing table (adds the column only if missing).
+alter table membership_applications add column if not exists job_title text;
 
 alter table membership_applications enable row level security;
 

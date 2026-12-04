@@ -29,6 +29,7 @@ exports.handler = async (event) => {
     var email = clean(body.email, 160).toLowerCase();
     var phone = clean(body.phone, 40);
     var companyNumber = clean(body.company_number, 40);
+    var jobTitle = clean(body.job_title, 120);
     var agreed = body.agreement_accepted === true;
 
     if (!companyName) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your company name.' }) };
@@ -45,6 +46,7 @@ exports.handler = async (event) => {
       email: email,
       phone: phone || null,
       company_number: companyNumber || null,
+      job_title: jobTitle || null,
       agreement_accepted_at: now,
       status: 'pending',
       applied_at: now,
