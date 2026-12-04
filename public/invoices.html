@@ -72,6 +72,57 @@
   .rev-fill{height:100%;background:var(--teal);border-radius:7px}
   .rev-fill.out{background:var(--amber)}
   .rev-meta{font-size:.76rem;color:var(--muted);margin-top:8px}
+  /* Corporate billing / Business Account */
+  .ba-card{background:#fff;border:1px solid var(--border);border-radius:16px;padding:1.5rem 1.6rem}
+  .ba-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+  .ba-title{font-size:1.1rem;font-weight:800}
+  .ba-sub{font-size:.8rem;color:var(--muted);margin-top:2px}
+  .ba-status{font-size:.72rem;font-weight:700;padding:4px 11px;border-radius:999px;white-space:nowrap}
+  .ba-status.active{background:rgba(22,163,123,.12);color:var(--good)}
+  .ba-status.pending{background:rgba(183,121,31,.12);color:var(--amber)}
+  .ba-status.suspend{background:rgba(214,69,69,.12);color:var(--red)}
+  .ba-figs{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:1.4rem}
+  .ba-fig .t{font-size:.72rem;color:var(--muted);font-weight:600}
+  .ba-fig .n{font-size:1.5rem;font-weight:800;margin-top:4px}
+  .ba-fig .n.avail{color:var(--good)}
+  .ba-fig .n.zero{color:var(--red)}
+  .ba-track{height:8px;background:#eef2f5;border-radius:8px;margin-top:1.2rem;overflow:hidden}
+  .ba-fill{height:100%;background:var(--teal);border-radius:8px}
+  .ba-fill.hot{background:var(--amber)}
+  .ba-pct{font-size:.78rem;color:var(--muted);margin-top:8px}
+  .ba-div{border-top:1px solid var(--border);margin:1.4rem 0}
+  .ba-sec{font-size:.95rem;font-weight:700;margin-bottom:.7rem}
+  .ba-foot{display:flex;justify-content:space-between;align-items:center;margin-top:1.5rem;gap:1rem;flex-wrap:wrap}
+  .ba-out .t{font-size:.72rem;color:var(--muted);font-weight:600}
+  .ba-out .n{font-size:1.4rem;font-weight:800;margin-top:2px}
+  .ba-settle,.ba-apply{background:var(--navy);color:#fff;border:none;border-radius:10px;padding:12px 22px;font-weight:700;font-family:inherit;font-size:.9rem;cursor:pointer}
+  .ba-benefits{list-style:none;margin:1rem 0 1.2rem;display:flex;flex-direction:column;gap:9px}
+  .ba-benefits li{font-size:.86rem;color:var(--navy);display:flex;gap:9px;align-items:flex-start}
+  .ba-benefits li .tk{color:var(--teal-dk);font-weight:800}
+  .ba-note{font-size:.76rem;color:var(--muted);margin-top:.9rem;line-height:1.5}
+  .restrict{background:rgba(214,69,69,.06);border:1px solid rgba(214,69,69,.25);border-radius:12px;padding:1rem 1.2rem;margin:1.1rem 0;display:flex;gap:.7rem;align-items:flex-start}
+  .restrict .ic{color:var(--red);font-weight:800}
+  .restrict h4{font-size:.9rem;color:#b42318;margin-bottom:2px}
+  .restrict p{font-size:.82rem;color:#b42318;opacity:.9;line-height:1.5}
+  /* Apply modal */
+  .modalov{position:fixed;inset:0;background:rgba(11,25,41,.6);display:none;align-items:center;justify-content:center;z-index:200;padding:1rem}
+  .modalov.show{display:flex}
+  .modalbox{background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+  .modalbox .mh{padding:1.3rem 1.5rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+  .modalbox .mh h3{font-size:1.1rem;font-weight:800}
+  .modalbox .mx{background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--muted);line-height:1}
+  .modalbox .mb{padding:1.3rem 1.5rem}
+  .fld{margin-bottom:1rem}
+  .fld label{display:block;font-size:.82rem;font-weight:700;margin-bottom:5px}
+  .fld input{width:100%;padding:11px 13px;border:1.5px solid var(--border);border-radius:9px;font-family:inherit;font-size:.88rem;outline:none}
+  .fld input:focus{border-color:var(--teal)}
+  .terms-box{background:var(--offwhite);border:1px solid var(--border);border-radius:10px;padding:1rem;font-size:.78rem;color:#44566a;line-height:1.6;max-height:190px;overflow-y:auto;margin-bottom:.9rem}
+  .terms-box h5{font-size:.8rem;color:var(--navy);margin:0 0 .4rem}
+  .terms-check{display:flex;gap:9px;align-items:flex-start;font-size:.83rem;line-height:1.5;cursor:pointer}
+  .mf{padding:1.1rem 1.5rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:.7rem}
+  .btn-ghost{background:transparent;border:1.5px solid var(--border);border-radius:9px;padding:11px 18px;font-weight:700;font-family:inherit;font-size:.88rem;cursor:pointer}
+  .btn-ghost:hover{border-color:var(--navy)}
+  .apply-err{display:none;background:rgba(214,69,69,.08);border:1px solid rgba(214,69,69,.2);border-radius:8px;padding:9px 12px;font-size:.82rem;color:#c53030;margin-bottom:.9rem}
 </style>
 <meta name="theme-color" content="#0B1929">
 </head>
@@ -119,9 +170,14 @@
   </div>
 
   <div id="reviews-wrap" style="display:none">
-    <div class="sec-label">Your reviews this month</div>
+    <div class="sec-label">Your included reviews</div>
     <div class="rev-grid" id="rev-grid"></div>
     <p class="note" id="rev-note"></p>
+  </div>
+
+  <div id="corp-wrap" style="display:none">
+    <div class="sec-label">Corporate billing</div>
+    <div id="corp"></div>
   </div>
 
   <div class="bal">
@@ -140,13 +196,46 @@
   </main>
 </div>
 
+<!-- Apply for a Business Account -->
+<div class="modalov" id="apply-modal">
+  <div class="modalbox">
+    <div class="mh"><h3>Apply for a Business Account</h3><button class="mx" onclick="closeApply()">&times;</button></div>
+    <div class="mb">
+      <div class="apply-err" id="apply-err"></div>
+      <p style="font-size:.86rem;color:var(--muted);line-height:1.6;margin-bottom:1.1rem">Request an approved spending limit of up to <strong>&pound;1,500</strong> so you can use additional professional services without paying by card each time. We verify your company and confirm your limit before it goes live.</p>
+      <div class="fld">
+        <label for="auth-name">Authorised purchasing contact</label>
+        <input type="text" id="auth-name" placeholder="Full name">
+      </div>
+      <div class="fld">
+        <label for="auth-email">Contact email</label>
+        <input type="email" id="auth-email" placeholder="name@company.co.uk">
+      </div>
+      <div class="terms-box" id="terms-box">
+        <h5>Corporate Billing Terms (summary)</h5>
+        <p>This is a plain-English summary for now; the full terms will be provided before launch.</p>
+        <p style="margin-top:.5rem">1. Your included membership allowances are always used first. Only additional professional services (extra reviews and S.A.T. requests) are charged to your Business Account.<br>
+        2. Cana approves your spending limit (up to &pound;1,500). You may use services up to your available balance.<br>
+        3. We issue a statement monthly, or as soon as you reach your spending limit, whichever comes first. Payment is due within 14 days.<br>
+        4. If your available balance is insufficient or an invoice is overdue, further chargeable services are paused until you settle. Your unlimited tender generation and included membership benefits remain available.<br>
+        5. Cana may vary your limit or withdraw the facility. You may settle your balance in full at any time.</p>
+      </div>
+      <label class="terms-check"><input type="checkbox" id="terms-accept" style="margin-top:3px"> <span>I am authorised to accept these terms for my company and agree to the Corporate Billing Terms.</span></label>
+    </div>
+    <div class="mf">
+      <button class="btn-ghost" onclick="closeApply()">Cancel</button>
+      <button class="ba-apply" id="apply-submit" onclick="submitApply()">Submit application</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   var SUPABASE_URL='https://igpjfpncfuawikoyzfcd.supabase.co';
   var SUPABASE_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlncGpmcG5jZnVhd2lrb3l6ZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1OTE5NDEsImV4cCI6MjA5NjE2Nzk0MX0.7s3EEk5pJzwJm8jrY4c6XNN2hga2LB1AEWb_vsxNakA';
   var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON);
 
-  function money(p){ var v=(p||0)/100; return '£'+(v%1===0?v.toFixed(0):v.toFixed(2)); }
+  function money(p){ var v=(p||0)/100; return '£'+v.toLocaleString('en-GB',{minimumFractionDigits:(v%1===0?0:2),maximumFractionDigits:2}); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function fmtDate(d){ try{ return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return ''; } }
   function pill(st){ if(st==='paid')return '<span class="pill paid">Paid</span>'; if(st==='failed')return '<span class="pill fail">Payment issue</span>'; return '<span class="pill pend">Pending</span>'; }
@@ -154,7 +243,7 @@
   function cap(s){ s=String(s||''); return s?s.charAt(0).toUpperCase()+s.slice(1):''; }
   function planStyle(plan){ if(plan==='gold')return {grad:'radial-gradient(circle at 34% 28%,#f8ebb4,#d8b038)',fg:'#5f4c0e'}; return {grad:'radial-gradient(circle at 34% 28%,#d6f3f8,#00c9e0)',fg:'#04303a'}; }
   function fmtRenew(d){ try{ return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ return ''; } }
-  function nextReset(){ var n=new Date(); return new Date(n.getFullYear(),n.getMonth()+1,1).toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }
+  function nextReset(){ var n=new Date(); return new Date(n.getFullYear()+1,0,1).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
 
   function renderPlan(mem){
     if(!(mem&&mem.member&&mem.plan)) return;
@@ -221,6 +310,119 @@
     }catch(e){ document.getElementById('rows').innerHTML='<div class="empty">Could not load your charges.</div>'; }
     document.getElementById('loading').style.display='none';
   })();
+</script>
+<script>
+(function(){
+  var corpWrap=document.getElementById('corp-wrap');
+  var host=document.getElementById('corp');
+  var _token=null;
+  function m(p){ return money(p); } // pence -> £ (page helper)
+
+  function activeCard(a){
+    var pct=a.spending_limit?Math.min(100,Math.round((a.outstanding/a.spending_limit)*1000)/10):0;
+    var hot=pct>=80, hasOut=a.outstanding>0;
+    return '<div class="ba-card">'+
+      '<div class="ba-head"><div><div class="ba-title">Business Account</div><div class="ba-sub">Cana Gold &middot; Corporate billing</div></div><span class="ba-status active">Active</span></div>'+
+      '<div class="ba-figs">'+
+        '<div class="ba-fig"><div class="t">Spending limit</div><div class="n">'+m(a.spending_limit)+'</div></div>'+
+        '<div class="ba-fig"><div class="t">Current balance</div><div class="n">'+m(a.outstanding)+'</div></div>'+
+        '<div class="ba-fig"><div class="t">Available balance</div><div class="n avail">'+m(a.available)+'</div></div>'+
+      '</div>'+
+      '<div class="ba-track"><div class="ba-fill'+(hot?' hot':'')+'" style="width:'+pct+'%"></div></div>'+
+      '<div class="ba-pct">'+pct+'% of your spending limit used</div>'+
+      (hasOut
+        ? '<div class="ba-foot"><div class="ba-out"><div class="t">Outstanding balance</div><div class="n">'+m(a.outstanding)+'</div></div><button class="ba-settle" onclick="alert(\'Settling your balance will be available shortly.\')">Settle balance</button></div>'
+        : '<p class="ba-note" style="margin-top:1rem">No charges on your account yet. When you use additional services beyond your included allowances, you can charge them here and we will invoice you monthly.</p>')+
+    '</div>';
+  }
+  function pendingCard(a){
+    return '<div class="ba-card">'+
+      '<div class="ba-head"><div><div class="ba-title">Business Account</div><div class="ba-sub">Cana Gold &middot; Corporate billing</div></div><span class="ba-status pending">Under review</span></div>'+
+      '<p style="font-size:.88rem;color:var(--muted);line-height:1.6;margin-top:1rem">Your application is being reviewed. We verify your company details and confirm your spending limit, usually within 2 working days, and email you when it is approved.</p>'+
+      '<div class="ba-div"></div>'+
+      '<div class="ba-fig"><div class="t">Requested spending limit</div><div class="n" style="font-size:1.2rem">'+m(a.requested_limit||0)+'</div></div>'+
+    '</div>';
+  }
+  function suspendedCard(a){
+    return '<div class="ba-card">'+
+      '<div class="ba-head"><div><div class="ba-title">Business Account</div><div class="ba-sub">Cana Gold &middot; Corporate billing</div></div><span class="ba-status suspend">On hold</span></div>'+
+      '<div class="restrict"><span class="ic">&#9888;</span><div><h4>Additional services are paused</h4><p>Settle your outstanding balance to restore your available spending limit. Your unlimited tender generation and included membership benefits remain available.</p></div></div>'+
+      '<div class="ba-figs">'+
+        '<div class="ba-fig"><div class="t">Spending limit</div><div class="n">'+m(a.spending_limit)+'</div></div>'+
+        '<div class="ba-fig"><div class="t">Current balance</div><div class="n">'+m(a.outstanding)+'</div></div>'+
+        '<div class="ba-fig"><div class="t">Available balance</div><div class="n zero">'+m(a.available)+'</div></div>'+
+      '</div>'+
+      (a.outstanding>0?'<div class="ba-foot"><div class="ba-out"><div class="t">Outstanding balance</div><div class="n">'+m(a.outstanding)+'</div></div><button class="ba-settle" onclick="alert(\'Settling your balance will be available shortly.\')">Settle balance now</button></div>':'')+
+    '</div>';
+  }
+  function applyCard(declined){
+    return '<div class="ba-card">'+
+      '<div class="ba-head"><div><div class="ba-title">Apply for a Business Account</div><div class="ba-sub">Included with Cana Gold &middot; subject to approval</div></div></div>'+
+      (declined?'<div class="restrict"><span class="ic">i</span><div><p>A previous application was not approved. You are welcome to re-apply.</p></div></div>':'')+
+      '<p style="font-size:.88rem;color:var(--muted);line-height:1.6;margin-top:1rem">Access additional professional services without paying by card each time. Approved members receive a spending limit and are invoiced monthly.</p>'+
+      '<ul class="ba-benefits">'+
+        '<li><span class="tk">&#10003;</span> Approved spending limit up to &pound;1,500</li>'+
+        '<li><span class="tk">&#10003;</span> No immediate payment for additional reviews or S.A.T. requests</li>'+
+        '<li><span class="tk">&#10003;</span> Consolidated monthly invoicing, 14-day terms</li>'+
+        '<li><span class="tk">&#10003;</span> Real-time balance and spending visibility</li>'+
+      '</ul>'+
+      '<button class="ba-apply" onclick="openApply()">Apply for a Business Account</button>'+
+      '<p class="ba-note">Requires company verification and acceptance of the Corporate Billing Terms. Your included membership allowances are always used first; only additional services are charged to your account.</p>'+
+    '</div>';
+  }
+  function memberView(a){
+    if(a.status==='approved'){
+      return '<div class="ba-card"><div class="ba-head"><div><div class="ba-title">Business Account</div><div class="ba-sub">Managed by your account owner</div></div><span class="ba-status active">Active</span></div>'+
+        '<div class="ba-figs">'+
+          '<div class="ba-fig"><div class="t">Spending limit</div><div class="n">'+m(a.spending_limit)+'</div></div>'+
+          '<div class="ba-fig"><div class="t">Current balance</div><div class="n">'+m(a.outstanding)+'</div></div>'+
+          '<div class="ba-fig"><div class="t">Available balance</div><div class="n avail">'+m(a.available)+'</div></div>'+
+        '</div></div>';
+    }
+    return '<div class="ba-card"><div class="ba-title">Corporate billing</div><p class="ba-note" style="margin-top:.6rem">Corporate billing is managed by your account owner. Ask them to set up a Business Account for your company.</p></div>';
+  }
+
+  function render(d){
+    if(!d||!d.eligible){ corpWrap.style.display='none'; return; }
+    corpWrap.style.display='block';
+    var a=d.account||{status:'none'};
+    if(!d.isOwner){ host.innerHTML=memberView(a); return; }
+    if(a.status==='approved') host.innerHTML=activeCard(a);
+    else if(a.status==='pending') host.innerHTML=pendingCard(a);
+    else if(a.status==='suspended') host.innerHTML=suspendedCard(a);
+    else host.innerHTML=applyCard(a.status==='declined');
+  }
+
+  window.openApply=function(){ document.getElementById('apply-err').style.display='none'; document.getElementById('apply-modal').classList.add('show'); };
+  window.closeApply=function(){ document.getElementById('apply-modal').classList.remove('show'); };
+  window.submitApply=async function(){
+    var err=document.getElementById('apply-err');
+    var name=document.getElementById('auth-name').value.trim();
+    var email=document.getElementById('auth-email').value.trim();
+    var ok=document.getElementById('terms-accept').checked;
+    err.style.display='none';
+    if(!name||!email){ err.textContent='Please enter the authorised contact name and email.'; err.style.display='block'; return; }
+    if(!ok){ err.textContent='Please accept the Corporate Billing Terms.'; err.style.display='block'; return; }
+    var btn=document.getElementById('apply-submit'); btn.disabled=true; btn.textContent='Submitting...';
+    try{
+      var r=await fetch('/.netlify/functions/business-account-apply',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+_token},body:JSON.stringify({authorised_name:name,authorised_email:email,requested_limit:150000,termsAccepted:true})});
+      var d=await r.json();
+      if(!r.ok||!d.ok) throw new Error(d.error||'Could not submit your application.');
+      closeApply(); load();
+    }catch(e){ err.textContent=e.message; err.style.display='block'; btn.disabled=false; btn.textContent='Submit application'; }
+  };
+
+  async function load(){
+    try{
+      var s=await sb.auth.getSession(); var sess=s.data.session; if(!sess){ corpWrap.style.display='none'; return; }
+      _token=sess.access_token;
+      var r=await fetch('/.netlify/functions/business-account',{headers:{Authorization:'Bearer '+_token}});
+      if(!r.ok){ corpWrap.style.display='none'; return; }
+      render(await r.json());
+    }catch(e){ corpWrap.style.display='none'; }
+  }
+  load();
+})();
 </script>
 <script src="/dash-nav.js" defer></script>
 </body>
