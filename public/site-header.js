@@ -13,7 +13,7 @@
 
   function removeOldNavs() { document.querySelectorAll('nav').forEach(function (n) { if (!n.classList.contains('ch-nav')) n.remove(); }); }
   function setAuth(html) { var a = document.getElementById('nav-right'); if (a) a.innerHTML = html; }
-  function loggedOutHTML() { return '<a href="/login.html" class="ch-link">Log in</a><a href="/register.html" class="ch-btn">Get started</a>'; }
+  function loggedOutHTML() { return '<a href="/login.html" class="ch-link">Member Login</a><a href="/plans.html" class="ch-btn">Become a Member</a>'; }
   function planStyle(p) {
     if (p === 'gold') return { grad: 'radial-gradient(circle at 34% 28%,#f8ebb4,#d8b038)', fg: '#5f4c0e' };
     return { grad: 'radial-gradient(circle at 34% 28%,#d6f3f8,#00c9e0)', fg: '#04303a' };
