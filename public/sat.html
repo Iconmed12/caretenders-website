@@ -30,7 +30,7 @@
   .nav-signout { font-size:12px; color:rgba(255,255,255,.5); background:none; border:none; cursor:pointer; font-family:inherit; text-align:left; padding:2px 4px; }
   .nav-signout:hover { color:#fff; }
 
-  .main { padding:26px 30px 60px; min-width:0; max-width:920px; }
+  .main { padding:26px 30px 60px; min-width:0; max-width:920px; margin:0 auto; }
 
   .sat-hero { background:var(--navy); border-radius:16px; padding:26px 28px; margin-bottom:20px; }
   .sat-hero-badge { display:inline-block; font-size:12px; font-weight:700; letter-spacing:0.05em; color:var(--teal); text-transform:uppercase; margin-bottom:10px; }
@@ -50,8 +50,8 @@
   .sat-remain { font-size:13px; font-weight:600; color:var(--teal-dk); }
   .sat-card-sub { font-size:13.5px; color:var(--muted); margin-bottom:10px; }
   .sat-label { display:block; font-size:12.5px; font-weight:600; color:var(--navy); margin:16px 0 6px; }
-  .sat-input { width:100%; padding:11px 13px; border:1.5px solid var(--line); border-radius:9px; font-size:0.85rem; font-family:inherit; color:var(--navy); background:#fbfcfe; outline:none; transition:border-color .15s, box-shadow .15s; }
-  .sat-input::placeholder { color:#9aa3b2; }
+  .sat-input { width:100%; padding:10px 12px; border:1.5px solid var(--line); border-radius:9px; font-size:0.82rem; font-family:inherit; color:var(--navy); background:#fbfcfe; outline:none; transition:border-color .15s, box-shadow .15s; }
+  .sat-input::placeholder { color:#9aa3b2; font-size:0.8rem; }
   .sat-input:focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,201,224,0.14); background:#fff; }
   .sat-textarea { min-height:92px; resize:vertical; }
   .sat-actions { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:20px; }
@@ -180,7 +180,7 @@
         <label class="sat-label" for="tr-note">Additional information (optional)</label>
         <textarea id="tr-note" class="sat-input sat-textarea" placeholder="Specific lots, requirements or instructions..."></textarea>
         <div class="sat-actions">
-          <button id="tr-send" type="button" class="sat-btn">Submit tender request <span style="font-size:1.05rem;line-height:1;">&rarr;</span></button>
+          <button id="tr-send" type="button" class="sat-btn">Submit tender request</button>
           <a class="sat-link-purchase" id="tr-purchase" href="/plans.html">Purchase additional requests</a>
         </div>
         <div id="tr-msg" class="sat-msg"></div>

@@ -98,7 +98,7 @@
         var host = hostOf(r.link);
         var cell;
         if (r.status === 'ready' && r.tender_id) {
-          cell = '<div class="tr-status-cell"><a class="tr-gen" href="/cana.html?tender=' + encodeURIComponent(r.tender_id) + '">Generate <span style="font-size:0.95rem;line-height:1;">&rarr;</span></a></div>';
+          cell = '<div class="tr-status-cell"><a class="tr-gen" href="/cana.html?tender=' + encodeURIComponent(r.tender_id) + '">Generate</a></div>';
         } else {
           cell = '<div class="tr-status-cell">' + chip(r.status) + '</div>';
         }

@@ -258,7 +258,7 @@
     const applyBtn=document.getElementById('modal-apply-btn');
     applyBtn.href='/cana.html?tender=' + (t.id||'');
     var priceLabel = isMember ? 'Included' : 'From £480';
-    applyBtn.innerHTML = '<span>Write with Cana</span><span style="font-size:1.05rem;line-height:1;">&rarr;</span>';
+    applyBtn.innerHTML = '<span>Write with Cana</span>';
 
     var priceBadge = document.getElementById('modal-price-badge');
     if (priceBadge) priceBadge.textContent = priceLabel;
