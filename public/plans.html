@@ -52,6 +52,10 @@
   .feat li { display:flex; gap:8px; font-size:0.8rem; color:#33475b; line-height:1.45; }
   .feat .tick { color:var(--teal-dk); font-weight:700; flex-shrink:0; }
   .feat .hl { font-weight:700; color:var(--navy); }
+  .feat li.grp { display:block; font-size:0.66rem; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); margin:0.7rem 0 0.1rem; }
+  .feat li.grp:first-child { margin-top:0; }
+  .feat .sub { display:block; font-size:0.72rem; font-weight:400; color:var(--muted); line-height:1.4; margin-top:2px; }
+  .feat-div { border:0; border-top:1px solid var(--border); margin:0.8rem 0 0.2rem; }
   .btn { display:block; width:100%; text-align:center; border:none; border-radius:10px; padding:12px; font-size:0.88rem; font-weight:700; font-family:'Libre Franklin',sans-serif; cursor:pointer; margin-top:auto; text-decoration:none; transition:transform 0.15s; }
   .btn:hover { transform:translateY(-1px); }
   .btn.solid { background:var(--teal); color:var(--navy); }
@@ -135,20 +139,23 @@
   <div class="card pop">
     <div class="badge">Best value</div>
     <div class="pname" style="margin-top:0.3rem;">Cana Gold</div>
-    <div class="pfor">For teams that bid seriously and want expert review</div>
+    <div class="pfor">For ambitious businesses looking to bid more, grow faster and access professional expertise.</div>
     <div class="price">£2,500<small> / 12 months</small></div>
-    <div class="billed">12 month contract</div>
+    <div class="billed">12-month membership · Paid annually</div>
     <span class="seats">Up to 5 users</span>
     <ul class="feat">
-      <li><span class="tick">✓</span><span class="hl">Unlimited tender generations</span></li>
-      <li><span class="tick">✓</span><span class="hl">Unlimited S.A.T. requests</span></li>
-      <li><span class="tick">✓</span><span class="hl">2 Response Reviews included per year</span></li>
-      <li><span class="tick">✓</span><span class="hl">1 Full Tender Review included per year</span></li>
-      <li><span class="tick">✓</span><span>Full tender package sent to your email</span></li>
-      <li><span class="tick">✓</span><span>Original tender documents included</span></li>
-      <li><span class="tick">✓</span><span>Tender alerts by sector, service, region and value</span></li>
-      <li><span class="tick">✓</span><span>Invite team and department access</span></li>
+      <li class="grp">Platform features</li>
+      <li><span class="tick">✓</span><span>Unlimited tender generation</span></li>
+      <li><span class="tick">✓</span><span>3 S.A.T. requests per month</span></li>
+      <li><span class="tick">✓</span><span>Complete tender packs delivered to your inbox</span></li>
+      <li><span class="tick">✓</span><span>Original tender documentation included</span></li>
+      <li><span class="tick">✓</span><span>Personalised tender alerts by sector, service, region and value</span></li>
+      <li><span class="tick">✓</span><span>Team and departmental access</span></li>
       <li><span class="tick">✓</span><span>Desktop and mobile access</span></li>
+      <li style="display:block"><hr class="feat-div"></li>
+      <li class="grp">Professional expertise included</li>
+      <li><span class="tick">✓</span><span><span class="hl">2 Professional Response Reviews per year</span><span class="sub">Expert review of your tender quality responses.</span></span></li>
+      <li><span class="tick">✓</span><span><span class="hl">1 Full Tender Review per year</span><span class="sub">Comprehensive review of your PSQ and tender responses.</span></span></li>
     </ul>
     <a class="btn navy" href="/contact.html">Register interest</a>
   </div>
@@ -182,7 +189,7 @@
     <div class="step"><div class="num">3</div><h4>We add it</h4><p>The opportunity is prepared and uploaded to the platform.</p></div>
     <div class="step"><div class="num">4</div><h4>You are notified</h4><p>Open it and generate your bid.</p></div>
   </div>
-  <p class="lead" style="margin-top:1.2rem">Included with Cana Gold: unlimited S.A.T. requests.</p>
+  <p class="lead" style="margin-top:1.2rem">Included with Cana Gold: 3 S.A.T. requests per month.</p>
 </div>
 
 <!-- CANA REVIEWS -->
@@ -214,7 +221,7 @@
   </div>
   <div class="qa">
     <p class="q">Membership or a single bid?</p>
-    <p class="a"><b>A single bid is £480</b>, paid as you go, with no membership and no commitment. Good for a one-off tender. <b>Cana Gold is £2,500 for a 12 month contract</b> and covers up to 5 users with unlimited generations, unlimited S.A.T., the full tender package to your inbox, tender alerts and all alert preferences, and includes 2 Response Reviews and 1 Full Tender Review a year. Once you bid more than a few times a year, Gold works out cheaper.</p>
+    <p class="a"><b>A single bid is £480</b>, paid as you go, with no membership and no commitment. Good for a one-off tender. <b>Cana Gold is £2,500 for a 12 month contract</b> and covers up to 5 users with unlimited generations, 3 S.A.T. requests a month, the full tender package to your inbox, tender alerts and all alert preferences, and includes 2 Response Reviews and 1 Full Tender Review a year. Once you bid more than a few times a year, Gold works out cheaper.</p>
   </div>
   <div class="qa">
     <p class="q">How does the team work?</p>
