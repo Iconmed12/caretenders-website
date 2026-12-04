@@ -488,16 +488,6 @@ body.ct .loading-msg,body.ct .empty-state{color:var(--ct-muted);padding:20px 4px
       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
       <input type="text" id="care-search" placeholder="Search by title, region, organisation or keyword…" oninput="renderTenders('care')">
     </div>
-    <div class="filter-strip ct-chips" id="care-filters">
-      <button class="filter-btn active" onclick="setFilter('care','all',this)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>All</button>
-      <button class="filter-btn" onclick="setFilter('care','Domiciliary care',this)"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6M6 10v9h12v-9"/></svg>Domiciliary care</button>
-      <button class="filter-btn" onclick="setFilter('care','Residential',this)"><svg viewBox="0 0 24 24"><path d="M5 20V6l7-3 7 3v14"/><path d="M9 20v-4h6v4"/></svg>Residential</button>
-      <button class="filter-btn" onclick="setFilter('care','Nursing',this)"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/></svg>Nursing</button>
-      <button class="filter-btn" onclick="setFilter('care','Supported living',this)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0112 0"/><path d="M16 6a3 3 0 010 6M18 20a6 6 0 00-3-5.2"/></svg>Supported living</button>
-      <button class="filter-btn" onclick="setFilter('care','Mental health',this)"><svg viewBox="0 0 24 24"><path d="M12 3a5 5 0 00-5 5c0 3 5 8 5 8s5-5 5-8a5 5 0 00-5-5z"/></svg>Mental health</button>
-      <button class="filter-btn" onclick="setFilter('care','Hospital discharge',this)">Hospital discharge</button>
-      <button class="filter-btn" onclick="setFilter('care','nocqc',this)"><svg viewBox="0 0 24 24"><path d="M12 3c-3 3-6 4-6 4v5c0 4 3 6 6 7 3-1 6-3 6-7V7s-3-1-6-4z"/><path d="M9.5 12l2 2 3.5-4"/></svg>No CQC rating needed</button>
-    </div>
     <div id="care-tenders-list"><div class="loading-msg">Loading care tenders…</div></div>
   </main>
 
