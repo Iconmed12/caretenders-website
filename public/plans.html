@@ -27,7 +27,7 @@
   .plans-hero h1 em { font-style:normal; color:var(--teal-dk); }
   .plans-hero p { color:var(--muted); font-size:0.95rem; max-width:560px; margin:0 auto; line-height:1.7; }
 
-  .cards-wrap { max-width:1080px; margin:-3rem auto 0; padding:0 2rem 2rem; display:grid; grid-template-columns:repeat(3,1fr); gap:1.1rem; align-items:start; }
+  .cards-wrap { max-width:760px; margin:-3rem auto 0; padding:0 2rem 2rem; display:grid; grid-template-columns:repeat(2,1fr); gap:1.1rem; align-items:start; }
   @media(max-width:900px){ .cards-wrap{grid-template-columns:1fr; max-width:440px;} }
   .term-global { text-align:center; margin-top:1.6rem; }
   .term-global .term-toggle { display:inline-grid; grid-template-columns:repeat(3,auto); gap:6px; margin:0; }
@@ -126,110 +126,50 @@
 
 <div class="plans-hero">
   <h1>Simple pricing, <em>serious results</em></h1>
-  <p>Win more public sector work. Choose the plan that fits your team and the term that suits you, or run a single bid with a one-off.</p>
-  <div class="term-global">
-    <div class="term-toggle">
-      <button class="term-opt" data-term="3" onclick="setTerm(3)">3 months</button>
-      <button class="term-opt" data-term="6" onclick="setTerm(6)">6 months</button>
-      <button class="term-opt sel" data-term="12" onclick="setTerm(12)"><span class="term-best">Best value</span>12 months</button>
-    </div>
-  </div>
+  <p>Win more public sector work. Commit for the year with Cana Gold, or run a single bid with no commitment.</p>
 </div>
 
 <div class="cards-wrap">
 
-  <!-- CANA ACCESS -->
-  <div class="card">
-    <div class="pname">Cana Access</div>
-    <div class="pfor">For a single bid writer getting started</div>
-    <div class="price" id="price-access">£1,000<small> / 12 months</small></div>
-    <div class="billed" id="billed-access">£83 a month</div>
-    <span class="seats">1 user</span>
-    <ul class="feat">
-      <li><span class="tick">✓</span><span class="hl">36 tender generations per year</span></li>
-      <li><span class="tick">✓</span><span>Full tender package sent to your email</span></li>
-      <li><span class="tick">✓</span><span>Original tender documents included</span></li>
-      <li><span class="tick">✓</span><span>Tender alerts with sector, service, region and value preferences</span></li>
-      <li><span class="tick">✓</span><span>Desktop and mobile access</span></li>
-      <li><span class="no">-</span><span>S.A.T. Send A Tender</span></li>
-      <li><span class="no">-</span><span>Included reviews</span></li>
-      <li><span class="no">-</span><span>Team members</span></li>
-    </ul>
-    <a class="btn outline" href="/contact.html">Register interest</a>
-  </div>
-
-  <!-- CANA PRO -->
-  <div class="card pop">
-    <div class="badge">Most popular</div>
-    <div class="pname" style="margin-top:0.3rem;">Cana Pro</div>
-    <div class="pfor">For a small team bidding regularly</div>
-    <div class="price" id="price-pro">£1,600<small> / 12 months</small></div>
-    <div class="billed" id="billed-pro">£133 a month</div>
-    <span class="seats">Up to 3 users</span>
-    <ul class="feat">
-      <li><span class="tick">✓</span><span class="hl">72 tender generations per year</span></li>
-      <li><span class="tick">✓</span><span class="hl">1 S.A.T. request a month</span></li>
-      <li><span class="tick">✓</span><span>Everything in Access</span></li>
-      <li><span class="tick">✓</span><span>Invite team members</span></li>
-      <li><span class="tick">✓</span><span>Department based access</span></li>
-      <li><span class="no">-</span><span>Included reviews</span></li>
-    </ul>
-    <a class="btn solid" href="/contact.html">Register interest</a>
-  </div>
-
   <!-- CANA GOLD -->
-  <div class="card">
-    <div class="pname">Cana Gold</div>
+  <div class="card pop">
+    <div class="badge">Best value</div>
+    <div class="pname" style="margin-top:0.3rem;">Cana Gold</div>
     <div class="pfor">For teams that bid seriously and want expert review</div>
-    <div class="price" id="price-gold">£2,995<small> / 12 months</small></div>
-    <div class="billed" id="billed-gold">£250 a month</div>
+    <div class="price">£2,500<small> / 12 months</small></div>
+    <div class="billed">12 month contract</div>
     <span class="seats">Up to 5 users</span>
     <ul class="feat">
       <li><span class="tick">✓</span><span class="hl">Unlimited tender generations</span></li>
       <li><span class="tick">✓</span><span class="hl">Unlimited S.A.T. requests</span></li>
       <li><span class="tick">✓</span><span class="hl">2 Response Reviews included per year</span></li>
       <li><span class="tick">✓</span><span class="hl">1 Full Tender Review included per year</span></li>
-      <li><span class="tick">✓</span><span>Everything in Pro</span></li>
+      <li><span class="tick">✓</span><span>Full tender package sent to your email</span></li>
+      <li><span class="tick">✓</span><span>Original tender documents included</span></li>
+      <li><span class="tick">✓</span><span>Tender alerts by sector, service, region and value</span></li>
       <li><span class="tick">✓</span><span>Invite team and department access</span></li>
+      <li><span class="tick">✓</span><span>Desktop and mobile access</span></li>
     </ul>
     <a class="btn navy" href="/contact.html">Register interest</a>
   </div>
 
-</div>
-
-<!-- ONE-OFF BID -->
-<div class="payg">
-  <div class="payg-box">
-    <div class="t"><b>Just bidding once?</b> One-off bid: <b>£480</b> for a single full tender response, no membership.</div>
-    <a class="btn outline" style="width:auto;padding:10px 20px;" href="/tenders.html">Find a tender to write</a>
+  <!-- SINGLE BID -->
+  <div class="card">
+    <div class="pname">Single bid</div>
+    <div class="pfor">One tender, no commitment</div>
+    <div class="price">£480<small> / per bid</small></div>
+    <div class="billed">Pay as you go, one tender at a time</div>
+    <span class="seats">1 tender</span>
+    <ul class="feat">
+      <li><span class="tick">✓</span><span>Cana writes your tender response</span></li>
+      <li><span class="tick">✓</span><span>Tender questions already loaded, nothing to copy</span></li>
+      <li><span class="tick">✓</span><span>Answers tailored to your company and this tender</span></li>
+      <li><span class="tick">✓</span><span>Submission checklist, portal link and documents included</span></li>
+      <li><span class="tick">✓</span><span>You review and submit</span></li>
+    </ul>
+    <a class="btn outline" href="/tenders.html">Write with Cana</a>
   </div>
-</div>
 
-<!-- COMPARE PLANS -->
-<div class="psec">
-  <h2>Compare plans</h2>
-  <p class="lead">Everything each plan includes, side by side.</p>
-  <table class="cmp">
-    <tr><th>Feature</th><th>Access</th><th>Pro</th><th class="cg">Gold</th></tr>
-    <tr><td>Price (12 months)</td><td>£1,000</td><td>£1,600</td><td class="cg">£2,995</td></tr>
-    <tr><td>Users</td><td>1</td><td>Up to 3</td><td class="cg">Up to 5</td></tr>
-    <tr><td>Tender generations</td><td>36 / year</td><td>72 / year</td><td class="cg">Unlimited</td></tr>
-    <tr><td>S.A.T. Send A Tender</td><td class="n">-</td><td>1 a month</td><td class="cg">Unlimited</td></tr>
-    <tr><td>Response Reviews included</td><td class="n">-</td><td class="n">-</td><td class="cg">2 / year</td></tr>
-    <tr><td>Full Tender Reviews included</td><td class="n">-</td><td class="n">-</td><td class="cg">1 / year</td></tr>
-    <tr class="ghdr"><td colspan="4">In every plan</td></tr>
-    <tr><td>Full tender package sent to your email</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Original tender documents included</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Tender alerts</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Sector alert preferences</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Service type alert preferences</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Region alert preferences</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Contract value alert preferences</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Desktop access</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Mobile access</td><td class="y">✓</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Invite team members</td><td class="n">-</td><td class="y">✓</td><td class="cg">✓</td></tr>
-    <tr><td>Department based access</td><td class="n">-</td><td class="y">✓</td><td class="cg">✓</td></tr>
-  </table>
 </div>
 
 <!-- S.A.T. -->
@@ -242,7 +182,7 @@
     <div class="step"><div class="num">3</div><h4>We add it</h4><p>The opportunity is prepared and uploaded to the platform.</p></div>
     <div class="step"><div class="num">4</div><h4>You are notified</h4><p>Open it and generate your bid.</p></div>
   </div>
-  <p class="lead" style="margin-top:1.2rem">Allowance: Access not included &middot; Pro 1 a month &middot; Gold unlimited</p>
+  <p class="lead" style="margin-top:1.2rem">Included with Cana Gold: unlimited S.A.T. requests.</p>
 </div>
 
 <!-- CANA REVIEWS -->
@@ -273,8 +213,8 @@
     <p class="a"><b>No.</b> A single tender is £480, paid as you go, with no membership and no commitment. A plan is worth it once you bid regularly.</p>
   </div>
   <div class="qa">
-    <p class="q">What is the difference between the plans?</p>
-    <p class="a">Every membership is one payment for your chosen term (3, 6 or 12 months) and includes the full tender package to your inbox, tender alerts and all alert preferences. Prices shown are for the 12-month term. <b>Access</b> (£1,000) is one user with 36 generations a year. <b>Pro</b> (£1,600) covers up to 3 users with 72 generations a year, 1 S.A.T. request a month, team invites and department access. <b>Gold</b> (£2,995) covers up to 5 users with unlimited generations, unlimited S.A.T., and includes 2 Response Reviews and 1 Full Tender Review a year. Prefer not to commit? A one-off bid is £480.</p>
+    <p class="q">Membership or a single bid?</p>
+    <p class="a"><b>A single bid is £480</b>, paid as you go, with no membership and no commitment. Good for a one-off tender. <b>Cana Gold is £2,500 for a 12 month contract</b> and covers up to 5 users with unlimited generations, unlimited S.A.T., the full tender package to your inbox, tender alerts and all alert preferences, and includes 2 Response Reviews and 1 Full Tender Review a year. Once you bid more than a few times a year, Gold works out cheaper.</p>
   </div>
   <div class="qa">
     <p class="q">How does the team work?</p>
@@ -286,7 +226,7 @@
   </div>
 </div>
 
-<div class="fineprint">Each membership is one payment for your chosen term (3, 6 or 12 months). Register your interest and we will get your account set up.</div>
+<div class="fineprint">Cana Gold is a 12 month contract. Register your interest and we will get your account set up.</div>
 
 <footer><div class="wrap">
   <div class="foot-grid">
@@ -314,23 +254,6 @@
 </div></footer>
 
 <script>
-  // Term pricing (one payment per term) for the three memberships. Each entry is
-  // [total for the term, monthly equivalent]. One global toggle drives all three.
-  var TERMS = {
-    access: { 3: ['£300', '£100'],  6: ['£550', '£92'],   12: ['£1,000', '£83'] },
-    pro:    { 3: ['£480', '£160'],  6: ['£880', '£147'],  12: ['£1,600', '£133'] },
-    gold:   { 3: ['£900', '£300'],  6: ['£1,650', '£275'], 12: ['£2,995', '£250'] }
-  };
-  function setTerm(t) {
-    document.querySelectorAll('.term-opt').forEach(function(b){ b.classList.toggle('sel', parseInt(b.getAttribute('data-term'), 10) === t); });
-    ['access', 'pro', 'gold'].forEach(function(k){
-      var pr = document.getElementById('price-' + k);
-      var bl = document.getElementById('billed-' + k);
-      if (pr) pr.innerHTML = TERMS[k][t][0] + '<small> / ' + t + ' months</small>';
-      if (bl) bl.textContent = TERMS[k][t][1] + ' a month';
-    });
-  }
-
   (function(){
     var sub = new URLSearchParams(location.search).get('subscribed');
     if (!sub) return;

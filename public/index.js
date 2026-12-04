@@ -277,7 +277,7 @@
 
   function setpill(id,val,label){
     const el=document.getElementById(id);
-    if(val){ el.innerHTML=`<strong>${label}:</strong> ${val}`; el.style.display=''; }
+    if(val){ el.innerHTML=`<span class="pill-l">${label}</span><span class="pill-v">${val}</span>`; el.style.display=''; }
     else { el.style.display='none'; }
   }
 

@@ -150,16 +150,17 @@
   .modal-close:hover { background:#e2e6ea; color:var(--navy); }
 
   .modal-header {
-    background:var(--navy); padding:2rem 2rem 1.5rem;
+    background:#fff; padding:1.6rem 2rem 1.3rem;
     border-radius:20px 20px 0 0; position:relative;
+    border-bottom:1px solid var(--border);
   }
-  .modal-header::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 80% 60% at 0% 50%,rgba(0,201,224,0.08) 0%,transparent 70%); border-radius:20px 20px 0 0; pointer-events:none; }
-  .modal-badge { display:inline-flex; align-items:center; gap:6px; margin-bottom:0.75rem; }
-  .modal-org { font-size:0.72rem; font-weight:600; color:rgba(255,255,255,0.45); text-transform:uppercase; letter-spacing:0.07em; }
-  .modal-title { font-family:'Inter',sans-serif; letter-spacing:-0.02em; font-size:1.5rem; color:var(--white); line-height:1.25; margin-bottom:1rem; }
-  .modal-meta-row { display:flex; flex-wrap:wrap; gap:0.75rem; }
-  .modal-meta-pill { background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.12); border-radius:999px; padding:4px 12px; font-size:0.78rem; color:rgba(255,255,255,0.7); }
-  .modal-meta-pill strong { color:var(--white); }
+  .modal-badge { display:inline-flex; align-items:center; gap:6px; margin-bottom:0.85rem; flex-wrap:wrap; }
+  .modal-org { font-size:0.72rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.07em; }
+  .modal-title { font-family:'Inter',sans-serif; letter-spacing:-0.02em; font-size:1.5rem; font-weight:800; color:var(--navy); line-height:1.25; margin:3px 0 1.1rem; }
+  .modal-meta-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .modal-meta-pill { background:var(--offwhite); border:1px solid var(--border); border-radius:10px; padding:9px 12px; display:flex; flex-direction:column; gap:2px; }
+  .modal-meta-pill .pill-l { font-size:0.64rem; font-weight:600; text-transform:uppercase; letter-spacing:0.05em; color:var(--muted); }
+  .modal-meta-pill .pill-v { font-size:0.95rem; font-weight:700; color:var(--navy); }
 
   .modal-body { padding:1.75rem 2rem; }
 
