@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Become a Member | Cana Bids</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy:#0B1929; --navy-mid:#112236; --teal:#00C9E0; --teal-dk:#0099AA;
+    --white:#ffffff; --offwhite:#F4F6F9; --muted:#6B8FA3; --border:rgba(11,25,41,0.09);
+    --error:#E53E3E; --success:#38A169;
+  }
+  body { font-family:'Inter',sans-serif; background:var(--offwhite); color:var(--navy); min-height:100vh; display:flex; flex-direction:column; }
+  nav { background:var(--navy); padding:0 2rem; display:flex; align-items:center; justify-content:space-between; height:62px; border-bottom:1px solid rgba(255,255,255,0.06); }
+  .nav-logo { display:flex; align-items:center; gap:9px; text-decoration:none; }
+  .nav-right { font-size:0.85rem; color:rgba(255,255,255,0.55); }
+  .nav-right a { color:var(--teal); text-decoration:none; font-weight:500; }
+  .nav-right a:hover { text-decoration:underline; }
+  .page { flex:1; display:flex; align-items:center; justify-content:center; padding:3rem 1.5rem; }
+  .auth-card { background:var(--white); border-radius:16px; border:1px solid var(--border); box-shadow:0 4px 32px rgba(11,25,41,0.07); width:100%; max-width:540px; padding:2.5rem; }
+  .auth-card-header { text-align:center; margin-bottom:2rem; }
+  .auth-badge { display:inline-flex; align-items:center; gap:7px; background:rgba(0,201,224,0.08); border:1px solid rgba(0,201,224,0.2); border-radius:999px; padding:5px 14px; font-size:0.74rem; color:var(--teal-dk); font-weight:600; letter-spacing:0.05em; text-transform:uppercase; margin-bottom:1rem; }
+  .auth-card-header h1 { letter-spacing:-0.02em; font-size:1.75rem; color:var(--navy); margin-bottom:0.5rem; }
+  .auth-card-header p { font-size:0.88rem; color:var(--muted); line-height:1.6; }
+  .form-group { display:flex; flex-direction:column; gap:6px; margin-bottom:1.1rem; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  .form-label { font-size:0.82rem; font-weight:600; color:var(--navy); }
+  .form-label span { font-weight:400; color:var(--muted); }
+  .form-input { padding:10px 13px; border:1.5px solid var(--border); border-radius:9px; font-size:0.85rem; font-family:'Inter',sans-serif; color:var(--navy); outline:none; transition:border-color 0.2s; background:var(--white); width:100%; }
+  .form-input:focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,201,224,0.08); }
+  .form-input.error { border-color:var(--error); }
+  .field-error { font-size:0.78rem; color:var(--error); display:none; }
+  .field-error.show { display:block; }
+  .plan-note { background:rgba(0,201,224,0.06); border:1px solid rgba(0,201,224,0.18); border-radius:10px; padding:12px 14px; font-size:0.82rem; color:var(--navy); line-height:1.55; margin-bottom:1.5rem; }
+  .plan-note b { color:var(--navy); }
+  .agree-box { background:var(--offwhite); border:1px solid var(--border); border-radius:10px; padding:14px 16px; max-height:160px; overflow-y:auto; font-size:0.8rem; color:var(--muted); line-height:1.6; margin-bottom:0.5rem; }
+  .agree-box h3 { font-size:0.82rem; color:var(--navy); margin:0 0 6px; }
+  .agree-box p { margin:0 0 8px; }
+  .agree-box .draft { font-style:italic; color:var(--teal-dk); }
+  .terms-check { display:flex; align-items:flex-start; gap:10px; margin-top:0.75rem; }
+  .terms-check input[type=checkbox] { margin-top:3px; accent-color:var(--teal); width:15px; height:15px; flex-shrink:0; cursor:pointer; }
+  .terms-check label { font-size:0.83rem; color:var(--muted); line-height:1.5; cursor:pointer; }
+  .btn-primary { width:100%; background:var(--navy); color:var(--white); border:none; border-radius:10px; padding:14px 24px; font-size:0.95rem; font-weight:700; font-family:'Inter',sans-serif; cursor:pointer; transition:background 0.2s, transform 0.1s; margin-top:1rem; }
+  .btn-primary:hover { background:#1a3550; }
+  .btn-primary:active { transform:scale(0.99); }
+  .btn-primary:disabled { opacity:0.6; cursor:not-allowed; }
+  .alert { border-radius:9px; padding:12px 16px; font-size:0.87rem; margin-bottom:1.25rem; display:none; line-height:1.5; }
+  .alert.show { display:block; }
+  .alert-error { background:rgba(229,62,62,0.08); border:1px solid rgba(229,62,62,0.25); color:#c53030; }
+  .form-section { font-size:0.74rem; font-weight:700; color:var(--muted); letter-spacing:0.07em; text-transform:uppercase; margin:1.25rem 0 1rem; }
+  .auth-footer { text-align:center; margin-top:1.5rem; font-size:0.87rem; color:var(--muted); }
+  .auth-footer a { color:var(--teal-dk); text-decoration:none; font-weight:500; }
+  .success-state { text-align:center; padding:1rem 0; display:none; }
+  .success-state.show { display:block; }
+  .success-icon { width:64px; height:64px; background:rgba(56,161,105,0.1); border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 1.25rem; font-size:1.75rem; }
+  .success-state h2 { letter-spacing:-0.02em; font-size:1.5rem; margin-bottom:0.75rem; color:var(--navy); }
+  .success-state p { font-size:0.9rem; color:var(--muted); line-height:1.7; }
+  .success-state .email-highlight { color:var(--navy); font-weight:600; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="/" class="nav-logo">
+    <span style="display:inline-flex;align-items:center;gap:9px;line-height:1"><svg viewBox="0 0 64 64" style="height:42px;width:42px;flex:none" aria-hidden="true"><path d="M46 17 A22 22 0 1 0 46 47" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M24 33 l6 6 L44 22" fill="none" stroke="#00C9E0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-weight:700;font-size:1.5rem;letter-spacing:-0.02em;color:#fff">Cana<span style="color:#00C9E0;margin-left:0.3em">Bids</span></span></span>
+  </a>
+  <div class="nav-right">Already a member? <a href="/login.html">Member Login</a></div>
+</nav>
+
+<div class="page">
+  <div class="auth-card">
+
+    <div id="form-state">
+      <div class="auth-card-header">
+        <div class="auth-badge">Cana Gold Membership</div>
+        <h1>Become a member</h1>
+        <p>Tell us about your organisation. We review every application and, once approved, send you a secure link to activate your account.</p>
+      </div>
+
+      <div class="plan-note">
+        <b>Cana Gold</b> is a 12 month membership at <b>£2,500</b>. It covers up to 5 users with unlimited bid generation, 3 S.A.T. requests a month, tender alerts, and includes 2 Response Reviews and 1 Full Tender Review a year.
+      </div>
+
+      <div class="alert alert-error" id="form-error"></div>
+
+      <div class="form-section">Your organisation</div>
+
+      <div class="form-group">
+        <label class="form-label" for="company">Company name</label>
+        <input class="form-input" type="text" id="company" autocomplete="organization" placeholder="Your organisation's name">
+        <div class="field-error" id="company-error">Please enter your company name.</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="company_number">Companies House no. <span>(optional)</span></label>
+          <input class="form-input" type="text" id="company_number" placeholder="e.g. 09876543">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="phone">Phone <span>(optional)</span></label>
+          <input class="form-input" type="tel" id="phone" autocomplete="tel" placeholder="Contact number">
+        </div>
+      </div>
+
+      <div class="form-section">Authorised contact</div>
+
+      <div class="form-group">
+        <label class="form-label" for="contact">Full name</label>
+        <input class="form-input" type="text" id="contact" autocomplete="name" placeholder="Who should we deal with">
+        <div class="field-error" id="contact-error">Please enter the contact name.</div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Work email</label>
+        <input class="form-input" type="email" id="email" autocomplete="email" placeholder="name@company.co.uk">
+        <div class="field-error" id="email-error">Please enter a valid work email.</div>
+      </div>
+
+      <div class="agree-box">
+        <h3>Cana Gold Membership Agreement (summary)</h3>
+        <p class="draft">Placeholder wording for review. This plain-English summary will be replaced by the final agreement before launch.</p>
+        <p>Membership is a 12 month commitment to Cana Gold at the agreed fee. It gives your organisation access to the member dashboard, bid generation and the included reviews and requests for up to 5 named users.</p>
+        <p>You agree that the information you provide is accurate, that generated bids are drafts to be checked before submission, and that access may be suspended for non-payment or misuse. Full terms, cancellation and data handling are set out in the final membership agreement and our Privacy Policy.</p>
+      </div>
+      <div class="terms-check">
+        <input type="checkbox" id="agree">
+        <label for="agree">I have read and accept the Cana Gold Membership Agreement, and I am authorised to apply on behalf of this organisation.</label>
+      </div>
+      <div class="field-error" id="agree-error">Please accept the agreement to continue.</div>
+
+      <button class="btn-primary" id="submit-btn" onclick="submitApplication()">Submit application</button>
+
+      <div class="auth-footer">
+        Just need one bid? <a href="/tenders.html">Buy a single tender</a> with no membership.
+      </div>
+    </div>
+
+    <div class="success-state" id="success-state">
+      <div class="success-icon">✓</div>
+      <h2>Application received</h2>
+      <p>Thanks. We have your application for <span class="email-highlight" id="success-email"></span>. We review these by hand, and once approved we will email you a secure link to activate your account and set your password.</p>
+      <p style="margin-top:1rem;"><a href="/" style="color:var(--teal-dk);font-weight:600;text-decoration:none;">Back to home</a></p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function setErr(id, show) {
+    var inp = document.getElementById(id);
+    var err = document.getElementById(id + '-error');
+    if (inp) inp.classList.toggle('error', !!show);
+    if (err) err.classList.toggle('show', !!show);
+  }
+  function validEmail(e) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e); }
+
+  async function submitApplication() {
+    var company = document.getElementById('company').value.trim();
+    var contact = document.getElementById('contact').value.trim();
+    var email = document.getElementById('email').value.trim();
+    var phone = document.getElementById('phone').value.trim();
+    var companyNumber = document.getElementById('company_number').value.trim();
+    var agree = document.getElementById('agree').checked;
+
+    setErr('company', false); setErr('contact', false); setErr('email', false);
+    document.getElementById('agree-error').classList.remove('show');
+    document.getElementById('form-error').classList.remove('show');
+
+    var bad = false;
+    if (!company) { setErr('company', true); bad = true; }
+    if (!contact) { setErr('contact', true); bad = true; }
+    if (!validEmail(email)) { setErr('email', true); bad = true; }
+    if (!agree) { document.getElementById('agree-error').classList.add('show'); bad = true; }
+    if (bad) return;
+
+    var btn = document.getElementById('submit-btn');
+    btn.disabled = true; var old = btn.textContent; btn.textContent = 'Sending...';
+
+    try {
+      var res = await fetch('/.netlify/functions/membership-apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          company_name: company, contact_name: contact, email: email,
+          phone: phone, company_number: companyNumber, agreement_accepted: true
+        })
+      });
+      var d = await res.json();
+      if (!res.ok) throw new Error((d && d.error) || 'Something went wrong. Please try again.');
+      document.getElementById('success-email').textContent = email;
+      document.getElementById('form-state').style.display = 'none';
+      document.getElementById('success-state').classList.add('show');
+    } catch (e) {
+      var fe = document.getElementById('form-error');
+      fe.textContent = e.message; fe.classList.add('show');
+      btn.disabled = false; btn.textContent = old;
+    }
+  }
+</script>
+</body>
+</html>
