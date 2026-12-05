@@ -126,16 +126,16 @@ async function saveAndContinue() {
       .upsert(profileUpdate, { onConflict: 'user_id' });
     if (error) throw error;
 
-    window.location.href = '/sq-assist.html';
+    window.location.href = '/dashboard.html';
 
   } catch(err) {
     showError('Save failed: ' + (err.message || 'Please try again'));
-    btn.disabled = false; btn.textContent = 'Save & continue to SQ Assist';
+    btn.disabled = false; btn.textContent = 'Save & continue to dashboard';
   }
 }
 
 function skipToSq() {
-  window.location.href = '/sq-assist.html';
+  window.location.href = '/dashboard.html';
 }
 
 async function handleSignOut() {
@@ -163,9 +163,9 @@ async function init() {
     document.getElementById('ch-input').value = profile.company_number;
   }
 
-  // If they already have full CH data stored AND have been through this before, go straight to SQ Assist
+  // If they already have full CH data stored AND have been through this before, go straight to the dashboard
   if (profile && profile.company_number && profile.ch_data) {
-    window.location.href = '/sq-assist.html';
+    window.location.href = '/dashboard.html';
     return;
   }
 
