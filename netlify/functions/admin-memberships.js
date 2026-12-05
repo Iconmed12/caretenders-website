@@ -22,12 +22,28 @@ function svcHeaders() { var k = svcKey(); return { apikey: k, Authorization: 'Be
 function siteUrl() { return (process.env.SITE_URL || 'https://getcana.co.uk').replace(/\/$/, ''); }
 function sha256(s) { return crypto.createHash('sha256').update(s).digest('hex'); }
 
+// Latest invoice per application_id, keyed for quick attach. Degrades to an empty
+// map if the invoices table is not there yet (SQL not run), so the page still works.
+async function invoicesByApplication() {
+  try {
+    var r = await fetch(SB_URL + '/rest/v1/membership_invoices?select=id,invoice_number,application_id,amount_total,inst1_amount,inst2_amount,inst2_due,split_months,status,view_token,created_at&order=created_at.desc', { headers: svcHeaders() });
+    if (!r.ok) return {};
+    var rows = await r.json();
+    if (!Array.isArray(rows)) return {};
+    var map = {};
+    rows.forEach(function (iv) { if (iv.application_id && !map[iv.application_id]) map[iv.application_id] = iv; });
+    return map;
+  } catch (e) { return {}; }
+}
+
 async function listApplications() {
   var res = await fetch(SB_URL + '/rest/v1/membership_applications?select=*&order=applied_at.desc&limit=500', { headers: svcHeaders() });
   var rows = await res.json();
   if (!Array.isArray(rows)) rows = [];
+  var invMap = await invoicesByApplication();
   var pending = 0, approved = 0, activated = 0;
   rows.forEach(function (a) {
+    a.invoice = invMap[a.id] || null;
     if (a.status === 'pending') pending++;
     else if (a.status === 'approved') approved++;
     else if (a.status === 'activated') activated++;

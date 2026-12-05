@@ -60,3 +60,6 @@
 
 [functions."send-alerts"]
   schedule = "0 8 * * *"
+
+[functions."membership-expiry-sweep"]
+  schedule = "0 3 * * *"

@@ -72,20 +72,40 @@ function mbRender() {
 
   pend.innerHTML = pending.map(function (a) {
     var id = mbEsc(a.id);
-    var paid = (a.payment_status === 'paid');
-    var payBadge = paid
-      ? '<span class="td-badge badge-open">Paid</span>'
-      : '<span class="td-badge badge-closing">Unpaid</span>';
-    // Approve (which sends the activation link) is only offered once the invoice
-    // is marked paid. Until then the only money-safe action is to mark it paid.
-    var actions = paid
-      ? '<button class="ba-btn ba-approve" onclick="mbAction(\'' + id + '\',\'approve\',this)">Approve and invite</button>' +
-        '<button class="ba-btn ba-decline" onclick="mbAction(\'' + id + '\',\'mark_unpaid\',this)">Mark unpaid</button>'
-      : '<button class="ba-btn ba-approve" onclick="mbAction(\'' + id + '\',\'mark_paid\',this)">Mark as paid</button>';
+    var inv = a.invoice || null;
+    var paid = (a.payment_status === 'paid'); // first instalment recorded = clear to approve
+
+    // Payment column: where this application sits in the invoice/payment flow.
+    var payCell;
+    if (!inv) {
+      payCell = '<span class="td-badge badge-closing">No invoice yet</span>';
+    } else {
+      var b = inv.status === 'paid' ? '<span class="td-badge badge-open">Paid in full</span>'
+        : inv.status === 'part_paid' ? '<span class="td-badge badge-new">Part paid</span>'
+        : '<span class="td-badge badge-closing">Invoice sent</span>';
+      payCell = b + '<div class="td-org">' + mbEsc(inv.invoice_number) + '</div>';
+    }
+
+    // Actions follow the flow: generate invoice, record payment, then approve.
+    var actions;
+    if (!inv) {
+      actions = '<button class="ba-btn ba-approve" onclick="mbGenerateInvoice(\'' + id + '\',this)">Generate invoice</button>';
+    } else {
+      var view = '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mbEsc(inv.id) + '\',\'' + mbEsc(inv.view_token) + '\')">View invoice</button>';
+      var mail = '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mbEsc(inv.id) + '\',this)">Email to client</button>';
+      if (paid) {
+        var rec2 = (inv.status !== 'paid')
+          ? '<button class="ba-btn ba-decline" onclick="mbRecordPayment(\'' + mbEsc(inv.id) + '\',2,this)">Record 2nd payment</button>' : '';
+        actions = '<button class="ba-btn ba-approve" onclick="mbAction(\'' + id + '\',\'approve\',this)">Approve and invite</button>' + view + rec2;
+      } else {
+        actions = '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mbEsc(inv.id) + '\',1,this)">Record payment</button>' + view + mail;
+      }
+    }
+
     return '<tr>' +
       '<td><div class="td-title">' + mbEsc(a.company_name || '') + '</div><div class="td-org">' + mbEsc(a.company_number || '') + '</div></td>' +
       '<td><div>' + mbEsc(a.contact_name || '') + '</div><div class="td-org">' + mbEsc(a.email || '') + '</div></td>' +
-      '<td>' + payBadge + (a.payment_ref ? '<div class="td-org">' + mbEsc(a.payment_ref) + '</div>' : '') + '</td>' +
+      '<td>' + payCell + '</td>' +
       '<td>' + mbFmt(a.applied_at) + '</td>' +
       '<td><div class="ba-limit-wrap">' +
         actions +
@@ -156,4 +176,59 @@ async function mbAction(id, action, btn) {
     if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message);
     if (btn) { btn.disabled = false; if (oldText) btn.textContent = oldText; }
   }
+}
+
+// ---- Invoicing -----------------------------------------------------------
+
+async function mbInvoicePost(payload, btn) {
+  var oldText = '';
+  if (btn) { btn.disabled = true; oldText = btn.textContent; btn.textContent = '...'; }
+  try {
+    var res = await fetch('/.netlify/functions/admin-invoice', {
+      method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload)
+    });
+    var d = await res.json();
+    if (!res.ok) throw new Error((d && d.error) || 'failed');
+    return d;
+  } catch (e) {
+    if (btn) { btn.disabled = false; if (oldText) btn.textContent = oldText; }
+    throw e;
+  }
+}
+
+async function mbGenerateInvoice(appId, btn) {
+  var ans = prompt('Generate the membership invoice.\n\nWhen is the second half (50%) due?\nType 3 for 3 months, or 6 for 6 months.', '6');
+  if (ans === null) return;
+  var split = (String(ans).trim() === '3') ? 3 : 6;
+  try {
+    var d = await mbInvoicePost({ action: 'generate', application_id: appId, split_months: split }, btn);
+    if (typeof showToast === 'function') showToast('Invoice ' + (d.invoice ? d.invoice.invoice_number : '') + ' created. You can now email it to the client.', 'success');
+    loadMemberships();
+  } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
+}
+
+function mbViewInvoice(invId, token) {
+  window.open('/invoice.html?id=' + encodeURIComponent(invId) + '&t=' + encodeURIComponent(token), '_blank');
+}
+
+async function mbEmailInvoice(invId, btn) {
+  if (!confirm('Email this invoice to the client now?')) return;
+  try {
+    var d = await mbInvoicePost({ action: 'email', invoice_id: invId }, btn);
+    if (typeof showToast === 'function') showToast(d.emailed ? 'Invoice emailed to the client.' : 'Could not send email (check Resend key).', d.emailed ? 'success' : 'error');
+    loadMemberships();
+  } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
+}
+
+async function mbRecordPayment(invId, instNo, btn) {
+  var which = instNo === 2 ? 'second (final)' : 'first';
+  var ref = prompt('Record the ' + which + ' payment received.\n\nBank or payment reference (optional):', '');
+  if (ref === null) return;
+  try {
+    var d = await mbInvoicePost({ action: 'record_payment', invoice_id: invId, instalment_no: instNo, reference: ref }, btn);
+    var msg = d.status === 'paid' ? 'Payment recorded. Invoice is now paid in full.' : 'Payment recorded. You can now approve and invite the member.';
+    if (typeof showToast === 'function') showToast(msg, 'success');
+    loadMemberships();
+  } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
 }
