@@ -74,6 +74,7 @@
 <button class="nav-item" onclick="showPage('requests',this)"><i class="ti ti-inbox"></i> F.A.T <span class="nav-badge" id="sbRequests">0</span></button>
 <button class="nav-item" onclick="showPage('orders',this)"><i class="ti ti-receipt"></i> Orders <span class="nav-badge" id="sbOrders">0</span></button>
 <button class="nav-item" id="navDelivery" onclick="showPage('delivery',this)"><i class="ti ti-clipboard-check"></i> Delivery <span class="nav-badge" id="sbDelivery">0</span></button>
+<button class="nav-item" id="navItx" onclick="showPage('itx',this)"><i class="ti ti-briefcase"></i> ITX Procurement <span class="nav-badge" id="sbItx">0</span></button>
 <button class="nav-item" id="navMemberships" onclick="showPage('memberships',this)"><i class="ti ti-id-badge-2"></i> Memberships <span class="nav-badge" id="sbMemberships">0</span></button>
 <button class="nav-item" id="navBusiness" onclick="showPage('business',this)"><i class="ti ti-building-bank"></i> Business accounts <span class="nav-badge" id="sbBusiness">0</span></button>
 <button class="nav-item" id="navKnowledge" onclick="showPage('knowledge',this)"><i class="ti ti-brain"></i> Knowledge Base</button>
@@ -614,6 +615,27 @@
   <div id="dlv-empty" style="display:none;text-align:center;padding:3rem;color:var(--text-muted);font-size:0.9rem;">No review work right now.</div>
 </div>
 
+<!-- ITX MANAGED PROCUREMENT BOARD -->
+<div class="page" id="page-itx">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:1.25rem;flex-wrap:wrap;">
+    <div>
+      <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:4px;">ITX Procurement</h2>
+      <p style="font-size:0.84rem;color:var(--text-muted);">Tenders members have assigned to ITX managed procurement. Claim a job, then move it through to submission.</p>
+    </div>
+    <button onclick="loadItx()" style="background:none;border:1px solid var(--border);color:var(--text-muted);padding:8px 14px;border-radius:8px;font-weight:600;cursor:pointer;font-family:inherit;font-size:0.82rem;"><i class="ti ti-refresh" style="font-size:14px;vertical-align:-2px;"></i> Refresh</button>
+  </div>
+  <div id="itx-capacity" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:1.25rem;"></div>
+  <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap;">
+    <button onclick="itxSetFilter('all',this)" class="ti-tab active" id="itx-tab-all">All</button>
+    <button onclick="itxSetFilter('mine',this)" class="ti-tab" id="itx-tab-mine">My jobs</button>
+    <button onclick="itxSetFilter('new',this)" class="ti-tab" id="itx-tab-new">New</button>
+    <button onclick="itxSetFilter('open',this)" class="ti-tab" id="itx-tab-open">In progress</button>
+    <button onclick="itxSetFilter('submitted',this)" class="ti-tab" id="itx-tab-submitted">Submitted</button>
+  </div>
+  <div id="itx-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+  <div id="itx-empty" style="display:none;text-align:center;padding:3rem;color:var(--text-muted);font-size:0.9rem;">No ITX jobs yet.</div>
+</div>
+
 <div class="page" id="page-memberships">
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value" id="mbStatPending">0</div><div class="stat-sub warn"><i class="ti ti-clock" style="font-size:13px"></i> Awaiting your decision</div></div>
@@ -844,6 +866,7 @@
 <script src="/admin-staff.js"></script>
 <script src="/admin-users.js"></script>
 <script src="/admin-delivery-desk.js"></script>
+<script src="/admin-itx-desk.js"></script>
 <script src="/admin-business.js"></script>
 <script src="/admin-memberships.js"></script>
 </body>

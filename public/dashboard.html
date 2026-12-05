@@ -151,7 +151,7 @@
     </nav>
     <div class="side-foot">
       <div class="org" id="org-box" style="display:none">
-        <div class="n"><span id="org-name">—</span></div>
+        <div class="n"><span id="org-name"></span></div>
         <div class="s" id="org-sub"></div>
       </div>
       <div class="userchip">
@@ -391,15 +391,25 @@
         if (empty) empty.style.display = 'block';
         return;
       }
+      window._bidRows = {};
       list.innerHTML = history.map(function(b) {
         var when = b.created_at ? new Date(b.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '';
         var ref = 'CANA-' + String(b.id||'').replace(/[^a-z0-9]/gi,'').slice(-6).toUpperCase();
+        window._bidRows[b.id] = b;
+        var right;
+        if (b.itx_status) {
+          right = '<span class="tender-status" style="background:#ede9fe;color:#6d28d9;">ITX: ' + itxStageText(b.itx_status) + '</span>';
+        } else {
+          right = '<button type="button" onclick="assignToItx(\'' + String(b.id||'').replace(/[^a-zA-Z0-9_\-]/g,'') + '\',this)" style="background:#00C9E0;color:#042c33;border:none;border-radius:8px;padding:7px 13px;font-weight:700;font-size:0.8rem;cursor:pointer;font-family:inherit;">Assign to ITX</button>';
+        }
         return '<div class="tender-row">' +
           '<div class="tender-info">' +
             '<div class="tender-name">' + (b.tender_title || 'Tender response') + '</div>' +
             '<div class="tender-meta">' + ref + (when ? ' · ' + when : '') + '</div>' +
           '</div>' +
-          '<span class="tender-status done">✓ Sent</span>' +
+          '<div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">' +
+            '<span class="tender-status done">✓ Sent</span>' + right +
+          '</div>' +
         '</div>';
       }).join('');
       // Update tenders completed stat
@@ -409,6 +419,34 @@
       console.log('loadBidHistory error:', e.message);
       var empty = document.getElementById('bid-history-empty');
       if (empty) empty.style.display = 'block';
+    }
+  }
+
+  function itxStageText(s) {
+    var m = { new:'Received', in_progress:'In progress', awaiting_info:'Needs your info', qa:'Quality check', awaiting_client:'Awaiting your sign-off', submitted:'Submitted', closed:'Closed' };
+    return m[s] || s;
+  }
+
+  // Hand a generated tender to ITX managed procurement. The member authorises the
+  // transfer; the job then appears on the ITX team's board.
+  async function assignToItx(canaJobId, btn) {
+    var b = (window._bidRows || {})[canaJobId] || {};
+    if (!confirm('Assign this tender to ITX managed procurement?\n\nYour generated responses and tender details will be shared with the ITX team so they can manage it through to submission.')) return;
+    if (btn) { btn.disabled = true; btn.textContent = 'Assigning...'; }
+    try {
+      var { data: { session } } = await sb.auth.getSession();
+      if (!session) { window.location.href = '/login.html'; return; }
+      var res = await fetch('/.netlify/functions/itx-assign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ cana_job_id: canaJobId, tender_id: b.tender_id || '', tender_title: b.tender_title || '', authorised: true })
+      });
+      var d = await res.json();
+      if (!res.ok) throw new Error((d && d.error) || 'Could not assign to ITX');
+      loadBidHistory();
+    } catch (e) {
+      alert('Could not assign to ITX: ' + e.message);
+      if (btn) { btn.disabled = false; btn.textContent = 'Assign to ITX'; }
     }
   }
 

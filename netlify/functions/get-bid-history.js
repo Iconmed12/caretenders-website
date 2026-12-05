@@ -38,6 +38,18 @@ exports.handler = async (event) => {
       (tData||[]).forEach(function(t){ tenders[t.id] = t; });
     }
 
+    // Attach any ITX managed-procurement status, so the dashboard can show
+    // "assign to ITX" or the current ITX stage per tender.
+    var itxByJob = {};
+    try {
+      var iRes = await fetch(
+        SB_URL + '/rest/v1/itx_jobs?client_email=ilike.' + encodeURIComponent(email) + '&select=cana_job_id,status&order=created_at.desc',
+        { headers: { apikey:sbKey, Authorization:'Bearer '+sbKey } }
+      );
+      var iData = await iRes.json();
+      (Array.isArray(iData) ? iData : []).forEach(function(r){ if (r && r.cana_job_id && !itxByJob[r.cana_job_id]) itxByJob[r.cana_job_id] = r.status; });
+    } catch(e) { /* itx_jobs table may not exist yet; ignore */ }
+
     var history = jobs.map(function(j) {
       var t = tenders[j.tender_id] || {};
       return {
@@ -48,6 +60,7 @@ exports.handler = async (event) => {
         deadline: t.deadline || '',
         client_name: j.client_name,
         status: j.status,
+        itx_status: itxByJob[j.id] || null,
         created_at: j.created_at,
         completed_at: j.completed_at
       };

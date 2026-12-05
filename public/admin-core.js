@@ -126,6 +126,7 @@ async function fetchAdminRole() {
 // is noticed without opening those pages. Writers only see the delivery desk.
 function refreshSidebarBadges() {
   if (typeof dlvRefreshBadge === 'function') dlvRefreshBadge();
+  if (typeof itxRefreshBadge === 'function') itxRefreshBadge();
   if (window._adminRole !== 'writer' && typeof baRefreshBadge === 'function') baRefreshBadge();
   if (window._adminRole !== 'writer' && typeof mbRefreshBadge === 'function') mbRefreshBadge();
   if (window._adminRole !== 'writer' && typeof loadTenderRequests === 'function') loadTenderRequests();
@@ -140,6 +141,8 @@ function applyRoleVisibility() {
   // Writers only get the delivery desk: hide every other nav item and open it.
   if (role === 'writer') {
     document.querySelectorAll('.nav-item').forEach(function (n) { n.style.display = 'none'; });
+    var itxNav = document.getElementById('navItx');
+    if (itxNav) itxNav.style.display = '';
     var dlv = document.getElementById('navDelivery');
     if (dlv) { dlv.style.display = ''; if (typeof showPage === 'function') showPage('delivery', dlv); }
     return;
@@ -317,6 +320,9 @@ function showPage(page, btn) {
   if (page === 'delivery' && typeof loadDelivery === 'function') {
     setTimeout(loadDelivery, 100);
   }
+  if (page === 'itx' && typeof loadItx === 'function') {
+    setTimeout(loadItx, 100);
+  }
   if (page === 'business' && typeof loadBusinessAccounts === 'function') {
     setTimeout(loadBusinessAccounts, 100);
   }
@@ -327,7 +333,7 @@ function showPage(page, btn) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   btn.classList.add('active');
-  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', delivery:'Delivery', memberships:'Memberships', business:'Business accounts', staff:'Staff', users:'Users', settings:'Settings' };
+  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', delivery:'Delivery', itx:'ITX Procurement', memberships:'Memberships', business:'Business accounts', staff:'Staff', users:'Users', settings:'Settings' };
   document.getElementById('topbarTitle').textContent = titles[page] || page;
   ['aiUploadBtn','addTenderBtn','aiCommercialBtn','addCommercialBtn','aiNonCqcBtn','addNonCqcBtn'].forEach(function(id) {
     var el = document.getElementById(id); if(el) el.style.display = 'none';
