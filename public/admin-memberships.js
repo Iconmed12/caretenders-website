@@ -197,10 +197,25 @@ async function mbInvoicePost(payload, btn) {
   }
 }
 
-async function mbGenerateInvoice(appId, btn) {
-  var ans = prompt('Generate the membership invoice.\n\nWhen is the second half (50%) due?\nType 3 for 3 months, or 6 for 6 months.', '6');
-  if (ans === null) return;
-  var split = (String(ans).trim() === '3') ? 3 : 6;
+// Generate invoice: opens the in-app modal (no native prompt) to pick the split.
+var _invGenAppId = null, _invGenSplit = 6, _invGenBtn = null;
+
+function mbGenerateInvoice(appId, btn) {
+  _invGenAppId = appId; _invGenBtn = btn;
+  invPickSplit(6);
+  var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
+}
+function invPickSplit(n) {
+  _invGenSplit = (n === 3) ? 3 : 6;
+  var opts = document.querySelectorAll('#invSplitOpts .inv-opt');
+  Array.prototype.forEach.call(opts, function (o) {
+    o.classList.toggle('selected', String(o.getAttribute('data-split')) === String(_invGenSplit));
+  });
+}
+function invGenClose() { var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.remove('open'); }
+async function invGenDo() {
+  var appId = _invGenAppId, split = _invGenSplit, btn = _invGenBtn;
+  invGenClose();
   try {
     var d = await mbInvoicePost({ action: 'generate', application_id: appId, split_months: split }, btn);
     if (typeof showToast === 'function') showToast('Invoice ' + (d.invoice ? d.invoice.invoice_number : '') + ' created. You can now email it to the client.', 'success');
@@ -221,12 +236,27 @@ async function mbEmailInvoice(invId, btn) {
   } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
 }
 
-async function mbRecordPayment(invId, instNo, btn) {
-  var which = instNo === 2 ? 'second (final)' : 'first';
-  var ref = prompt('Record the ' + which + ' payment received.\n\nBank or payment reference (optional):', '');
-  if (ref === null) return;
+// Record payment: opens the in-app modal (no native prompt) to capture the reference.
+var _invPayInvId = null, _invPayInst = 1, _invPayBtn = null;
+
+function mbRecordPayment(invId, instNo, btn) {
+  _invPayInvId = invId; _invPayInst = (instNo === 2) ? 2 : 1; _invPayBtn = btn;
+  var ref = document.getElementById('invPayRef'); if (ref) ref.value = '';
+  var t = document.getElementById('invPayTitle'); var s = document.getElementById('invPaySub');
+  if (t) t.textContent = _invPayInst === 2 ? 'Record final payment' : 'Record first payment';
+  if (s) s.textContent = _invPayInst === 2
+    ? 'Log the second (final) 50% for this invoice.'
+    : 'Log the first 50% for this invoice. Once recorded you can approve the member.';
+  var ov = document.getElementById('invPayOverlay'); if (ov) ov.classList.add('open');
+}
+function invPayClose() { var ov = document.getElementById('invPayOverlay'); if (ov) ov.classList.remove('open'); }
+async function invPayDo() {
+  var invId = _invPayInvId, inst = _invPayInst, btn = _invPayBtn;
+  var refEl = document.getElementById('invPayRef');
+  var ref = refEl ? refEl.value : '';
+  invPayClose();
   try {
-    var d = await mbInvoicePost({ action: 'record_payment', invoice_id: invId, instalment_no: instNo, reference: ref }, btn);
+    var d = await mbInvoicePost({ action: 'record_payment', invoice_id: invId, instalment_no: inst, reference: ref }, btn);
     var msg = d.status === 'paid' ? 'Payment recorded. Invoice is now paid in full.' : 'Payment recorded. You can now approve and invite the member.';
     if (typeof showToast === 'function') showToast(msg, 'success');
     loadMemberships();
