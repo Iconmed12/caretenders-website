@@ -26,7 +26,7 @@ function sha256(s) { return crypto.createHash('sha256').update(s).digest('hex');
 // map if the invoices table is not there yet (SQL not run), so the page still works.
 async function invoicesByApplication() {
   try {
-    var r = await fetch(SB_URL + '/rest/v1/membership_invoices?select=id,invoice_number,application_id,amount_total,inst1_amount,inst2_amount,inst2_due,split_months,status,view_token,created_at&order=created_at.desc', { headers: svcHeaders() });
+    var r = await fetch(SB_URL + '/rest/v1/membership_invoices?select=id,invoice_number,application_id,amount_total,inst1_amount,inst2_amount,inst2_due,split_months,status,kind,view_token,created_at&order=created_at.desc', { headers: svcHeaders() });
     if (!r.ok) return {};
     var rows = await r.json();
     if (!Array.isArray(rows)) return {};
@@ -36,14 +36,51 @@ async function invoicesByApplication() {
   } catch (e) { return {}; }
 }
 
+// Latest subscription per email, so activated rows can show the real term and
+// whether it is still active. Degrades to {} if the lookup fails.
+async function subsByEmail(emails) {
+  if (!emails.length) return {};
+  try {
+    var list = emails.map(function (e) { return encodeURIComponent(e); }).join(',');
+    var r = await fetch(SB_URL + '/rest/v1/subscriptions?email=in.(' + list + ')&select=email,status,current_period_end,created_at,plan&order=current_period_end.desc', { headers: svcHeaders() });
+    if (!r.ok) return {};
+    var rows = await r.json();
+    if (!Array.isArray(rows)) return {};
+    var map = {};
+    rows.forEach(function (s) { var k = (s.email || '').toLowerCase(); if (k && !map[k]) map[k] = s; });
+    return map;
+  } catch (e) { return {}; }
+}
+
+// Build the term summary shown on the board from a subscription row.
+function termFrom(sub) {
+  if (!sub || !sub.current_period_end) return null;
+  var end = new Date(sub.current_period_end);
+  var start = sub.created_at ? new Date(sub.created_at) : null;
+  var days = Math.ceil((end.getTime() - Date.now()) / (24 * 3600 * 1000));
+  var expired = (sub.status === 'expired') || (days < 0);
+  return {
+    start: start ? start.toISOString() : null,
+    end: end.toISOString(),
+    days_left: days,
+    status: expired ? 'expired' : 'active'
+  };
+}
+
 async function listApplications() {
   var res = await fetch(SB_URL + '/rest/v1/membership_applications?select=*&order=applied_at.desc&limit=500', { headers: svcHeaders() });
   var rows = await res.json();
   if (!Array.isArray(rows)) rows = [];
   var invMap = await invoicesByApplication();
+
+  var actEmails = [];
+  rows.forEach(function (a) { if (a.status === 'activated' && a.email) actEmails.push((a.email || '').toLowerCase()); });
+  var subMap = await subsByEmail(actEmails);
+
   var pending = 0, approved = 0, activated = 0;
   rows.forEach(function (a) {
     a.invoice = invMap[a.id] || null;
+    a.term = (a.status === 'activated') ? termFrom(subMap[(a.email || '').toLowerCase()]) : null;
     if (a.status === 'pending') pending++;
     else if (a.status === 'approved') approved++;
     else if (a.status === 'activated') activated++;

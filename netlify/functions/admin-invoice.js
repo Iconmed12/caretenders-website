@@ -59,6 +59,31 @@ function dueDate(months) {
   return d.toISOString().slice(0, 10);
 }
 
+// Extend a member's subscription by 12 months when a renewal is paid. Extends from
+// the later of (their current end, today) so time is never lost, and sets the row
+// active again. Creates a Gold subscription as a safety net if none exists.
+async function extendMembership(email) {
+  var em = (email || '').toLowerCase();
+  var subs = await sbGet('/rest/v1/subscriptions?email=eq.' + encodeURIComponent(em) + '&select=*&order=current_period_end.desc&limit=1');
+  var sub = subs[0] || null;
+  var now = new Date();
+  var base = (sub && sub.current_period_end && new Date(sub.current_period_end) > now) ? new Date(sub.current_period_end) : now;
+  var newEnd = new Date(base); newEnd.setMonth(newEnd.getMonth() + 12);
+  var nowISO = new Date().toISOString();
+  if (sub) {
+    await fetch(SB_URL + '/rest/v1/subscriptions?id=eq.' + encodeURIComponent(sub.id), {
+      method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
+      body: JSON.stringify({ status: 'active', current_period_end: newEnd.toISOString(), updated_at: nowISO })
+    });
+  } else {
+    await fetch(SB_URL + '/rest/v1/subscriptions', {
+      method: 'POST', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
+      body: JSON.stringify({ id: 'mem_' + Date.now(), email: em, product: 'membership', plan: 'gold', term_months: 12, status: 'active', current_period_end: newEnd.toISOString(), created_at: nowISO, updated_at: nowISO })
+    });
+  }
+  return { extended_to: newEnd.toISOString() };
+}
+
 async function sendInvoiceEmail(inv) {
   var RESEND = process.env.RESEND_API_KEY || process.env.Resend_Key;
   if (!RESEND) return { sent: false, reason: 'no RESEND key' };
@@ -122,6 +147,7 @@ exports.handler = async (event) => {
       var app = await getApplication(body.application_id);
       if (!app) return { statusCode: 404, headers: cors, body: JSON.stringify({ error: 'Application not found' }) };
       var split = (body.split_months === 3) ? 3 : 6;
+      var kind = (body.kind === 'renewal') ? 'renewal' : 'membership';
       var inst1 = Math.round(MEMBERSHIP_FEE / 2);
       var inst2 = MEMBERSHIP_FEE - inst1;
       var number = await nextInvoiceNumber();
@@ -137,6 +163,7 @@ exports.handler = async (event) => {
         inst2_amount: inst2,
         inst2_due: dueDate(split),
         status: 'sent',
+        kind: kind,
         view_token: crypto.randomBytes(24).toString('hex'),
         created_at: now, created_by: admin, updated_at: now
       };
@@ -175,15 +202,22 @@ exports.handler = async (event) => {
         method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()), body: JSON.stringify({ status: newStatus, updated_at: now })
       });
 
-      // Mark the application paid so it can be approved (first instalment is enough).
-      if (inv2.application_id) {
+      var extra = {};
+      if (inv2.kind === 'renewal') {
+        // A renewal's first payment extends the member's term by 12 months. Only on
+        // the first payment (paidRows now includes the one just inserted), so a
+        // two-part payment never extends twice.
+        if (paidRows.length === 1) extra = await extendMembership(inv2.email);
+      } else if (inv2.application_id) {
+        // Initial membership: mark the application paid so it can be approved
+        // (the first instalment is enough).
         await fetch(SB_URL + '/rest/v1/membership_applications?id=eq.' + encodeURIComponent(inv2.application_id), {
           method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
           body: JSON.stringify({ payment_status: 'paid', paid_at: now, paid_by: admin, payment_ref: inv2.invoice_number, paid_amount: paidSum, updated_at: now })
         });
       }
-      await logAudit(event, 'invoice:payment', { number: inv2.invoice_number, instalment: instNo, amount: amount, status: newStatus });
-      return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, status: newStatus, paid: paidSum }) };
+      await logAudit(event, 'invoice:payment', { number: inv2.invoice_number, kind: inv2.kind || 'membership', instalment: instNo, amount: amount, status: newStatus });
+      return { statusCode: 200, headers: cors, body: JSON.stringify(Object.assign({ ok: true, status: newStatus, paid: paidSum }, extra)) };
     }
 
     if (action === 'email') {

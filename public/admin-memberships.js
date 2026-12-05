@@ -126,17 +126,47 @@ function mbRender() {
   }
 
   other.innerHTML = rows.map(function (a) {
-    var action = '';
-    if (a.status === 'approved') action = '<button class="ba-btn ba-decline" onclick="mbAction(\'' + mbEsc(a.id) + '\',\'resend\',this)">Re-send link</button>';
-    else action = '<span style="color:var(--text-light);font-size:12px;">-</span>';
     return '<tr>' +
       '<td><div class="td-title">' + mbEsc(a.company_name || '') + '</div><div class="td-org">' + mbEsc(a.email || '') + '</div></td>' +
       '<td>' + mbStatusBadge(a.status) + '</td>' +
       '<td>' + mbEsc(a.contact_name || '') + '</td>' +
-      '<td>' + mbFmt(a.approved_at || a.activated_at) + '</td>' +
-      '<td>' + action + '</td>' +
+      '<td>' + mbTermCell(a) + '</td>' +
+      '<td><div class="ba-limit-wrap">' + mbActivatedActions(a) + '</div></td>' +
     '</tr>';
   }).join('');
+}
+
+// Membership column: the real term for activated members, otherwise a hint.
+function mbTermCell(a) {
+  var t = a.term;
+  if (t && t.end) {
+    var end = mbFmt(t.end);
+    if (t.status === 'expired') return '<span class="td-badge badge-draft">Expired</span><div class="td-org">Ended ' + end + '</div>';
+    if (t.days_left <= 30) return '<span class="td-badge badge-closing">Expiring soon</span><div class="td-org">Ends ' + end + ' (' + t.days_left + ' days)</div>';
+    return '<span class="td-badge badge-open">Active</span><div class="td-org">Ends ' + end + ' (' + t.days_left + ' days)</div>';
+  }
+  if (a.status === 'approved') return '<span class="td-org">Not active yet</span>';
+  return '<span style="color:var(--text-light);font-size:12px;">-</span>';
+}
+
+// Actions for the activated/approved rows: resend for approved, renewal flow for
+// activated (Renew, or record payment / view / email on an open renewal invoice).
+function mbActivatedActions(a) {
+  if (a.status === 'approved') {
+    return '<button class="ba-btn ba-decline" onclick="mbAction(\'' + mbEsc(a.id) + '\',\'resend\',this)">Re-send link</button>';
+  }
+  if (a.status !== 'activated') return '<span style="color:var(--text-light);font-size:12px;">-</span>';
+
+  var inv = a.invoice;
+  var openRenewal = inv && inv.kind === 'renewal' && inv.status !== 'paid';
+  if (openRenewal) {
+    var instNo = inv.status === 'part_paid' ? 2 : 1;
+    var rec = '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mbEsc(inv.id) + '\',' + instNo + ',this)">Record payment</button>';
+    var view = '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mbEsc(inv.id) + '\',\'' + mbEsc(inv.view_token) + '\')">View invoice</button>';
+    var mail = instNo === 1 ? '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mbEsc(inv.id) + '\',this)">Email to client</button>' : '';
+    return rec + view + mail;
+  }
+  return '<button class="ba-btn ba-decline" onclick="mbRenew(\'' + mbEsc(a.id) + '\',this)">Renew</button>';
 }
 
 function mbFilter(v) { _mbSearch = v || ''; mbRender(); }
@@ -198,10 +228,21 @@ async function mbInvoicePost(payload, btn) {
 }
 
 // Generate invoice: opens the in-app modal (no native prompt) to pick the split.
-var _invGenAppId = null, _invGenSplit = 6, _invGenBtn = null;
+// The same modal serves a new membership and a renewal (kind flag differs).
+var _invGenAppId = null, _invGenSplit = 6, _invGenBtn = null, _invGenKind = 'membership';
+
+function invSetGenTitle(t) { var el = document.getElementById('invGenTitle'); if (el) el.textContent = t; }
 
 function mbGenerateInvoice(appId, btn) {
-  _invGenAppId = appId; _invGenBtn = btn;
+  _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'membership';
+  invSetGenTitle('Generate membership invoice');
+  invPickSplit(6);
+  var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
+}
+
+function mbRenew(appId, btn) {
+  _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'renewal';
+  invSetGenTitle('Renew membership (new invoice)');
   invPickSplit(6);
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
 }
@@ -214,11 +255,15 @@ function invPickSplit(n) {
 }
 function invGenClose() { var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.remove('open'); }
 async function invGenDo() {
-  var appId = _invGenAppId, split = _invGenSplit, btn = _invGenBtn;
+  var appId = _invGenAppId, split = _invGenSplit, btn = _invGenBtn, kind = _invGenKind;
   invGenClose();
   try {
-    var d = await mbInvoicePost({ action: 'generate', application_id: appId, split_months: split }, btn);
-    if (typeof showToast === 'function') showToast('Invoice ' + (d.invoice ? d.invoice.invoice_number : '') + ' created. You can now email it to the client.', 'success');
+    var d = await mbInvoicePost({ action: 'generate', application_id: appId, split_months: split, kind: kind }, btn);
+    var num = d.invoice ? d.invoice.invoice_number : '';
+    var msg = (kind === 'renewal')
+      ? 'Renewal invoice ' + num + ' created. Email it to the member; their term extends when the first payment is recorded.'
+      : 'Invoice ' + num + ' created. You can now email it to the client.';
+    if (typeof showToast === 'function') showToast(msg, 'success');
     loadMemberships();
   } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
 }
