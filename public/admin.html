@@ -494,6 +494,15 @@
             <strong style="color:var(--text);">Booking link:</strong> <a href="https://calendly.com/icongrp" target="_blank" style="color:#006BFF;">https://calendly.com/icongrp</a>
           </div>
         </div>
+
+        <div id="dangerZone" style="display:none;background:#fff;border-radius:12px;box-shadow:var(--card-shadow);padding:1.5rem;margin-top:2rem;border:1px solid #f1c7c2;">
+          <h2 style="font-size:1.1rem;font-weight:600;margin-bottom:0.25rem;color:#b42318;">Danger zone</h2>
+          <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:1rem;line-height:1.6;">Permanently delete every member account: all member logins (your admin and staff logins are kept), all member data, and all uploaded files in the Vault and sq-docs storage. Tenders, knowledge base, config and waitlist are kept. This cannot be undone.</p>
+          <label style="display:block;font-size:0.8rem;font-weight:600;margin-bottom:6px;">Type <code style="background:#f8d7da;padding:1px 6px;border-radius:4px;">DELETE ALL ACCOUNTS</code> to confirm</label>
+          <input id="wipeConfirm" type="text" placeholder="DELETE ALL ACCOUNTS" autocomplete="off" style="width:100%;max-width:320px;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:0.9rem;margin-bottom:12px;" oninput="var b=document.getElementById('wipeBtn');b.disabled=(this.value!=='DELETE ALL ACCOUNTS');">
+          <div><button id="wipeBtn" disabled onclick="wipeAllAccounts()" style="background:#b42318;color:#fff;border:none;border-radius:8px;padding:11px 20px;font-weight:600;font-size:0.9rem;cursor:pointer;">Wipe all member accounts</button></div>
+          <div id="wipeResult" style="margin-top:12px;font-size:0.85rem;line-height:1.6;"></div>
+        </div>
       </div>
     </div>
 
