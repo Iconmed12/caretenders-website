@@ -115,6 +115,32 @@ exports.handler = async (event) => {
       var app = await getApplication(id);
       if (!app) return { statusCode: 404, headers: cors, body: JSON.stringify({ error: 'Application not found' }) };
 
+      // Invoice / offline gate: record that the fee has been paid before any
+      // approval can go out. Payment is taken offline, so this is the owner
+      // confirming the money landed.
+      if (action === 'mark_paid') {
+        var pr = await patchApplication(id, {
+          payment_status: 'paid', paid_at: now, paid_by: admin,
+          payment_ref: (body.payment_ref || '').toString().slice(0, 120) || null,
+          paid_amount: (typeof body.paid_amount === 'number' ? body.paid_amount : null),
+          updated_at: now
+        });
+        await logAudit(event, 'membership:mark_paid', { id: id, company: app.company_name, ref: body.payment_ref || null });
+        return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, account: pr }) };
+      }
+
+      if (action === 'mark_unpaid') {
+        var pu = await patchApplication(id, { payment_status: 'unpaid', paid_at: null, paid_by: null, updated_at: now });
+        await logAudit(event, 'membership:mark_unpaid', { id: id, company: app.company_name });
+        return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, account: pu }) };
+      }
+
+      // Approval sends the activation link, so it is blocked until paid. Resend
+      // only applies to an already-approved (so already-paid) application.
+      if (action === 'approve' && app.payment_status !== 'paid') {
+        return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Mark this application as paid before approving. No activation link is sent until payment is recorded.' }) };
+      }
+
       if (action === 'approve' || action === 'resend') {
         var raw = await createToken(app);
         var mail = await sendActivationEmail(app, raw);
