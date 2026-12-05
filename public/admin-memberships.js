@@ -71,14 +71,25 @@ function mbRender() {
   if (pendWrap) pendWrap.style.display = pending.length ? 'block' : 'none';
 
   pend.innerHTML = pending.map(function (a) {
+    var id = mbEsc(a.id);
+    var paid = (a.payment_status === 'paid');
+    var payBadge = paid
+      ? '<span class="td-badge badge-open">Paid</span>'
+      : '<span class="td-badge badge-closing">Unpaid</span>';
+    // Approve (which sends the activation link) is only offered once the invoice
+    // is marked paid. Until then the only money-safe action is to mark it paid.
+    var actions = paid
+      ? '<button class="ba-btn ba-approve" onclick="mbAction(\'' + id + '\',\'approve\',this)">Approve and invite</button>' +
+        '<button class="ba-btn ba-decline" onclick="mbAction(\'' + id + '\',\'mark_unpaid\',this)">Mark unpaid</button>'
+      : '<button class="ba-btn ba-approve" onclick="mbAction(\'' + id + '\',\'mark_paid\',this)">Mark as paid</button>';
     return '<tr>' +
       '<td><div class="td-title">' + mbEsc(a.company_name || '') + '</div><div class="td-org">' + mbEsc(a.company_number || '') + '</div></td>' +
       '<td><div>' + mbEsc(a.contact_name || '') + '</div><div class="td-org">' + mbEsc(a.email || '') + '</div></td>' +
-      '<td>' + mbEsc(a.phone || '-') + '</td>' +
+      '<td>' + payBadge + (a.payment_ref ? '<div class="td-org">' + mbEsc(a.payment_ref) + '</div>' : '') + '</td>' +
       '<td>' + mbFmt(a.applied_at) + '</td>' +
       '<td><div class="ba-limit-wrap">' +
-        '<button class="ba-btn ba-approve" onclick="mbAction(\'' + mbEsc(a.id) + '\',\'approve\',this)">Approve and invite</button>' +
-        '<button class="ba-btn ba-decline" onclick="mbAction(\'' + mbEsc(a.id) + '\',\'decline\',this)">Decline</button>' +
+        actions +
+        '<button class="ba-btn ba-decline" onclick="mbAction(\'' + id + '\',\'decline\',this)">Decline</button>' +
       '</div></td>' +
     '</tr>';
   }).join('');
@@ -113,13 +124,22 @@ function mbFilter(v) { _mbSearch = v || ''; mbRender(); }
 async function mbAction(id, action, btn) {
   if (action === 'decline' && !confirm('Decline this membership application?')) return;
   if (action === 'resend' && !confirm('Send a fresh activation link to this applicant?')) return;
+  if (action === 'approve' && !confirm('Approve this application and email the activation link now?')) return;
+  if (action === 'mark_unpaid' && !confirm('Mark this application as unpaid again? Approval will be blocked until it is marked paid.')) return;
+
+  var payload = { id: id, action: action };
+  if (action === 'mark_paid') {
+    var ref = prompt('Payment received. Invoice or bank reference (optional):', '');
+    if (ref === null) return; // cancelled
+    payload.payment_ref = ref;
+  }
 
   var oldText = '';
   if (btn) { btn.disabled = true; oldText = btn.textContent; btn.textContent = '...'; }
   try {
     var res = await fetch('/.netlify/functions/admin-memberships', {
       method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ id: id, action: action })
+      body: JSON.stringify(payload)
     });
     var d = await res.json();
     if (!res.ok) throw new Error((d && d.error) || 'failed');
@@ -127,7 +147,9 @@ async function mbAction(id, action, btn) {
       var msg = action === 'decline' ? 'Application declined'
         : (d.emailed ? 'Approved, activation link sent' : 'Approved (email not sent, check Resend key)');
       if (action === 'resend') msg = d.emailed ? 'Activation link re-sent' : 'Could not send email (check Resend key)';
-      showToast(msg, d.emailed === false && action !== 'decline' ? 'error' : 'success');
+      if (action === 'mark_paid') msg = 'Marked as paid. You can now approve and invite.';
+      if (action === 'mark_unpaid') msg = 'Marked as unpaid. Approval is blocked until paid.';
+      showToast(msg, d.emailed === false && action !== 'decline' && action !== 'mark_paid' && action !== 'mark_unpaid' ? 'error' : 'success');
     }
     loadMemberships();
   } catch (e) {
