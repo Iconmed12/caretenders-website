@@ -83,7 +83,7 @@
       <a href="/plans.html" id="nav-pricing">Pricing</a>
     </nav>
     <div class="org" id="org-box" style="display:none">
-      <div class="n"><span id="org-name">—</span></div>
+      <div class="n"><span id="org-name"></span></div>
       <div class="s" id="org-seats"></div>
     </div>
   </aside>
@@ -106,7 +106,7 @@
     <!-- MEMBER (not owner) -->
     <div id="view-member" style="display:none">
       <div class="top"><div><h1>Your team</h1><p id="member-sub"></p></div></div>
-      <div class="panel" style="max-width:none;margin-bottom:18px"><h2 id="member-ent">—</h2><p id="member-note" style="margin-bottom:0">You are a member of this company circle. You can browse opportunities and generate bids for your team, delivered to your own email. The account owner manages the team.</p></div>
+      <div class="panel" style="max-width:none;margin-bottom:18px"><h2 id="member-ent"></h2><p id="member-note" style="margin-bottom:0">You are a member of this company circle. You can browse opportunities and generate bids for your team, delivered to your own email. The account owner manages the team.</p></div>
       <div class="card">
         <div class="card-h">Members</div>
         <div class="table-scroll"><table><thead><tr><th>Member</th><th>Department</th><th>Status</th></tr></thead>
@@ -187,7 +187,7 @@ async function load(){
     document.getElementById('member-roster').innerHTML=roster.map(function(m){
       var st=m.role==='owner'?'<span class="role">Owner</span>':(m.status==='active'?'<span class="st"><span class="dot" style="background:var(--good)"></span>Active</span>':'<span class="st"><span class="dot" style="background:var(--amber)"></span>Invited</span>');
       return '<tr><td><div class="who"><span class="av">'+esc(initials("",m.email))+'</span><div><div class="nm">'+esc(m.email)+'</div></div></div></td>'+
-        '<td>'+(m.department?'<span class="dept">'+esc(m.department)+'</span>':'<span style="color:var(--muted)">—</span>')+'</td>'+
+        '<td>'+(m.department?'<span class="dept">'+esc(m.department)+'</span>':'<span style="color:var(--muted)">-</span>')+'</td>'+
         '<td>'+st+'</td></tr>';
     }).join('');
     show('view-member'); return;
@@ -209,7 +209,7 @@ async function load(){
     var role=m.role==='owner'?'<span class="role">Owner</span>':'';
     var act=m.role==='owner'?'':'<button class="rm" onclick="removeMember(\''+m.id+'\')">Remove</button>';
     return '<tr><td><div class="who"><span class="av">'+esc(initials('',m.email))+'</span><div><div class="nm">'+esc(m.email)+'</div><div class="em">'+(m.role==='owner'?'You':'')+'</div></div></div></td>'+
-      '<td>'+(m.department?'<span class="dept">'+esc(m.department)+'</span>':'<span style="color:var(--muted)">—</span>')+'</td>'+
+      '<td>'+(m.department?'<span class="dept">'+esc(m.department)+'</span>':'<span style="color:var(--muted)">-</span>')+'</td>'+
       '<td>'+(m.bids||0)+'</td><td>'+(role||st)+'</td><td style="text-align:right">'+act+'</td></tr>';
   }).join('');
   show('view-owner');
