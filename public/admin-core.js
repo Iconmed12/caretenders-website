@@ -152,6 +152,45 @@ function applyRoleVisibility() {
   if (staff) staff.style.display = isManagerUp ? '' : 'none';
   var usersNav = document.getElementById('navUsers');
   if (usersNav) usersNav.style.display = isManagerUp ? '' : 'none';
+  // The account wipe (Danger zone, Settings) is owner-only.
+  var danger = document.getElementById('dangerZone');
+  if (danger) danger.style.display = isOwner ? '' : 'none';
+}
+
+// Owner-only: permanently delete every member account, its data and its files.
+// Guarded by a typed phrase here and by requireOwner + the same phrase on the
+// server. Shows a plain-English summary of what was removed.
+async function wipeAllAccounts() {
+  if (!window.confirm('This permanently deletes ALL member accounts, their data and their uploaded files. Your admin and staff logins are kept. This cannot be undone. Continue?')) return;
+  var btn = document.getElementById('wipeBtn');
+  var out = document.getElementById('wipeResult');
+  if (!btn || !out) return;
+  btn.disabled = true;
+  var old = btn.textContent;
+  btn.textContent = 'Wiping...';
+  out.style.color = '#64748b';
+  out.textContent = 'Deleting logins, data and files. This can take a moment, please wait.';
+  try {
+    var res = await fetch('/.netlify/functions/admin-wipe-accounts', {
+      method: 'POST',
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ confirm: 'DELETE ALL ACCOUNTS' })
+    });
+    var d = await res.json();
+    if (!res.ok) throw new Error((d && d.error) || 'Wipe failed');
+    var r = d.report || {};
+    out.style.color = (d.ok ? '#1a7a3f' : '#b42318');
+    out.innerHTML = 'Done. Logins deleted: ' + (r.logins_deleted || 0) +
+      ', kept: ' + (r.logins_kept || 0) + '. Member data cleared: ' + (r.tables_cleared ? 'yes' : 'no') +
+      '. Files emptied: ' + ((r.buckets_emptied || []).join(', ') || 'none') + '.' +
+      ((r.errors && r.errors.length) ? '<br>Issues to check: ' + r.errors.join('; ') : '');
+    var ci = document.getElementById('wipeConfirm');
+    if (ci) ci.value = '';
+  } catch (e) {
+    out.style.color = '#b42318';
+    out.textContent = e.message;
+  }
+  btn.textContent = old;
 }
 
 // Show or hide a password field, swapping the eye icon for an eye with a slash.
