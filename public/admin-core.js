@@ -125,7 +125,6 @@ async function fetchAdminRole() {
 // Keep the sidebar counts (F.A.T, Delivery) current from any screen so new work
 // is noticed without opening those pages. Writers only see the delivery desk.
 function refreshSidebarBadges() {
-  if (typeof dlvRefreshBadge === 'function') dlvRefreshBadge();
   if (typeof itxRefreshBadge === 'function') itxRefreshBadge();
   if (window._adminRole !== 'writer' && typeof mbRefreshBadge === 'function') mbRefreshBadge();
   if (window._adminRole !== 'writer' && typeof loadTenderRequests === 'function') loadTenderRequests();
@@ -137,13 +136,11 @@ function refreshSidebarBadges() {
 // Owner sees everything. Manager: no Knowledge Base. Admin: no KB, no Staff tab.
 function applyRoleVisibility() {
   var role = window._adminRole;
-  // Writers only get the delivery desk: hide every other nav item and open it.
+  // Writers only get the ITX board: hide every other nav item and open it.
   if (role === 'writer') {
     document.querySelectorAll('.nav-item').forEach(function (n) { n.style.display = 'none'; });
     var itxNav = document.getElementById('navItx');
-    if (itxNav) itxNav.style.display = '';
-    var dlv = document.getElementById('navDelivery');
-    if (dlv) { dlv.style.display = ''; if (typeof showPage === 'function') showPage('delivery', dlv); }
+    if (itxNav) { itxNav.style.display = ''; if (typeof showPage === 'function') showPage('itx', itxNav); }
     return;
   }
   var isOwner = role === 'owner';
@@ -316,9 +313,6 @@ function showPage(page, btn) {
   if (page === 'orders' && typeof loadOrders === 'function') {
     setTimeout(loadOrders, 100);
   }
-  if (page === 'delivery' && typeof loadDelivery === 'function') {
-    setTimeout(loadDelivery, 100);
-  }
   if (page === 'itx' && typeof loadItx === 'function') {
     setTimeout(loadItx, 100);
   }
@@ -329,7 +323,7 @@ function showPage(page, btn) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   btn.classList.add('active');
-  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', delivery:'Delivery', itx:'ITX Procurement', memberships:'Memberships', staff:'Staff', users:'Users', settings:'Settings' };
+  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', itx:'ITX Procurement', memberships:'Memberships', staff:'Staff', users:'Users', settings:'Settings' };
   document.getElementById('topbarTitle').textContent = titles[page] || page;
   ['aiUploadBtn','addTenderBtn','aiCommercialBtn','addCommercialBtn','aiNonCqcBtn','addNonCqcBtn'].forEach(function(id) {
     var el = document.getElementById(id); if(el) el.style.display = 'none';
