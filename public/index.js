@@ -248,22 +248,28 @@
     // Store stripe link for Pay Now button
     window._currentStripeLink = t.stripe_link || '';
 
-    // Cana button + pricing. Members have unlimited bidding, so they must not be
-    // shown the per-tender £480 price or the "become a member" upsell. Decide
-    // from the cached login state so it is right on first paint.
+    // Cana button. Membership-only: members generate the bid (included), while
+    // everyone else is sent to join. Decide from the cached login state so it is
+    // right on first paint.
     var navCache = {};
     try { navCache = JSON.parse(localStorage.getItem('cana_nav') || '{}') || {}; } catch (e) {}
     var isMember = !!(navCache.signedIn && navCache.tier);
 
     const applyBtn=document.getElementById('modal-apply-btn');
-    applyBtn.href='/cana.html?tender=' + (t.id||'');
-    var priceLabel = isMember ? 'Included' : 'From £480';
-    applyBtn.innerHTML = '<span>Write with Cana</span>';
-
     var priceBadge = document.getElementById('modal-price-badge');
-    if (priceBadge) priceBadge.textContent = priceLabel;
     var upsell = document.getElementById('modal-upsell');
-    if (upsell) upsell.style.display = isMember ? 'none' : 'flex';
+    // Membership-only: members generate the bid (included); everyone else is
+    // sent to join, there is no per-tender one-off purchase.
+    if (isMember) {
+      applyBtn.href = '/cana.html?tender=' + (t.id||'');
+      applyBtn.innerHTML = '<span>Write with Cana</span>';
+      if (priceBadge) priceBadge.textContent = 'Included';
+    } else {
+      applyBtn.href = '/become-member.html';
+      applyBtn.innerHTML = '<span>Become a Member to bid</span>';
+      if (priceBadge) priceBadge.textContent = 'Members only';
+    }
+    if (upsell) upsell.style.display = 'none';
 
     // Source link removed from the customer view: customers should not be sent
     // to the original government notice (they could bypass Cana). The admin has
