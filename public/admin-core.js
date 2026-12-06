@@ -127,7 +127,6 @@ async function fetchAdminRole() {
 function refreshSidebarBadges() {
   if (typeof dlvRefreshBadge === 'function') dlvRefreshBadge();
   if (typeof itxRefreshBadge === 'function') itxRefreshBadge();
-  if (window._adminRole !== 'writer' && typeof baRefreshBadge === 'function') baRefreshBadge();
   if (window._adminRole !== 'writer' && typeof mbRefreshBadge === 'function') mbRefreshBadge();
   if (window._adminRole !== 'writer' && typeof loadTenderRequests === 'function') loadTenderRequests();
   // Preload the Users count on login (owner/manager only, matching who can see
@@ -323,9 +322,6 @@ function showPage(page, btn) {
   if (page === 'itx' && typeof loadItx === 'function') {
     setTimeout(loadItx, 100);
   }
-  if (page === 'business' && typeof loadBusinessAccounts === 'function') {
-    setTimeout(loadBusinessAccounts, 100);
-  }
   if (page === 'memberships' && typeof loadMemberships === 'function') {
     setTimeout(loadMemberships, 100);
   }
@@ -333,7 +329,7 @@ function showPage(page, btn) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   btn.classList.add('active');
-  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', delivery:'Delivery', itx:'ITX Procurement', memberships:'Memberships', business:'Business accounts', staff:'Staff', users:'Users', settings:'Settings' };
+  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', delivery:'Delivery', itx:'ITX Procurement', memberships:'Memberships', staff:'Staff', users:'Users', settings:'Settings' };
   document.getElementById('topbarTitle').textContent = titles[page] || page;
   ['aiUploadBtn','addTenderBtn','aiCommercialBtn','addCommercialBtn','aiNonCqcBtn','addNonCqcBtn'].forEach(function(id) {
     var el = document.getElementById(id); if(el) el.style.display = 'none';

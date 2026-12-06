@@ -76,7 +76,6 @@
 <button class="nav-item" id="navDelivery" onclick="showPage('delivery',this)"><i class="ti ti-clipboard-check"></i> Delivery <span class="nav-badge" id="sbDelivery">0</span></button>
 <button class="nav-item" id="navItx" onclick="showPage('itx',this)"><i class="ti ti-briefcase"></i> ITX Procurement <span class="nav-badge" id="sbItx">0</span></button>
 <button class="nav-item" id="navMemberships" onclick="showPage('memberships',this)"><i class="ti ti-id-badge-2"></i> Memberships <span class="nav-badge" id="sbMemberships">0</span></button>
-<button class="nav-item" id="navBusiness" onclick="showPage('business',this)"><i class="ti ti-building-bank"></i> Business accounts <span class="nav-badge" id="sbBusiness">0</span></button>
 <button class="nav-item" id="navKnowledge" onclick="showPage('knowledge',this)"><i class="ti ti-brain"></i> Knowledge Base</button>
       <button class="nav-item" id="navUsers" style="display:none" onclick="showPage('users',this)"><i class="ti ti-user-circle"></i> Users <span class="nav-badge" id="sbUsers">0</span></button>
       <button class="nav-item" id="navStaff" style="display:none" onclick="showPage('staff',this)"><i class="ti ti-users"></i> Staff</button>
@@ -660,41 +659,6 @@
   </div>
 </div>
 
-<div class="page" id="page-business">
-  <style>
-    .ba-limit-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-    .ba-limit{display:flex;align-items:center;gap:4px;background:var(--field-bg);border:1px solid var(--field-border);border-radius:8px;padding:6px 10px}
-    .ba-limit span{color:var(--text-muted);font-size:13px}
-    .ba-limit input{border:none;background:transparent;outline:none;width:60px;font-size:13px;font-family:'Inter',sans-serif;color:var(--text);font-weight:600}
-    .ba-btn{border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif}
-    .ba-btn:disabled{opacity:0.6;cursor:default}
-    .ba-approve{background:var(--green);color:#fff}
-    .ba-decline,.ba-suspend{background:none;border:1.5px solid var(--border);color:var(--text-muted)}
-  </style>
-  <div class="stats-grid">
-    <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value" id="baStatPending">0</div><div class="stat-sub warn"><i class="ti ti-clock" style="font-size:13px"></i> Awaiting your decision</div></div>
-    <div class="stat-card"><div class="stat-label">Approved</div><div class="stat-value" id="baStatApproved">0</div><div class="stat-sub up"><i class="ti ti-circle-check" style="font-size:13px"></i> Active accounts</div></div>
-    <div class="stat-card"><div class="stat-label">Limit granted</div><div class="stat-value" id="baStatLimit">£0</div><div class="stat-sub"><i class="ti ti-wallet" style="font-size:13px"></i> Across all accounts</div></div>
-    <div class="stat-card"><div class="stat-label">On account now</div><div class="stat-value" id="baStatOnAccount">£0</div><div class="stat-sub"><i class="ti ti-file-invoice" style="font-size:13px"></i> Awaiting settlement</div></div>
-  </div>
-
-  <div class="table-card" id="baPendingCard" style="margin-bottom:2rem;display:none">
-    <div class="table-header"><h2>Pending applications</h2></div>
-    <table>
-      <thead><tr><th>Company</th><th>Companies House</th><th>Authorised contact</th><th>Requested</th><th>Applied</th><th>Decision</th></tr></thead>
-      <tbody id="baPendingBody"></tbody>
-    </table>
-  </div>
-
-  <div class="table-card">
-    <div class="table-header"><h2>Approved accounts</h2><div class="table-search"><i class="ti ti-search" style="font-size:15px;color:var(--text-light)"></i><input type="text" placeholder="Search..." oninput="baFilter(this.value)"></div></div>
-    <table>
-      <thead><tr><th>Company</th><th>Status</th><th>Limit</th><th>Available</th><th>On account</th><th>Approved</th><th>Actions</th></tr></thead>
-      <tbody id="baApprovedBody"></tbody>
-    </table>
-  </div>
-</div>
-
 <div class="page" id="page-requests">
   <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:1.25rem;flex-wrap:wrap;">
     <div>
@@ -857,6 +821,15 @@
   </div>
 </div>
 
+<!-- MEMBER PROFILE SLIDE-OVER -->
+<div class="mp-overlay" id="mpOverlay" onclick="if(event.target===this) closeMemberProfile()">
+  <aside class="mp-drawer">
+    <div class="mp-head" id="mpHead"></div>
+    <div class="mp-tabs" id="mpTabs"></div>
+    <div class="mp-body" id="mpBody"></div>
+  </aside>
+</div>
+
 <!-- RECORD PAYMENT MODAL -->
 <div class="confirm-overlay" id="invPayOverlay">
   <div class="confirm-card" style="max-width:440px;text-align:left;">
@@ -903,7 +876,7 @@
 <script src="/admin-users.js"></script>
 <script src="/admin-delivery-desk.js"></script>
 <script src="/admin-itx-desk.js"></script>
-<script src="/admin-business.js"></script>
+<script src="/admin-member-profile.js"></script>
 <script src="/admin-memberships.js"></script>
 </body>
 </html>

@@ -1,0 +1,272 @@
+// Member profile slide-over for the Memberships board. "View profile" on any row
+// opens this panel, which pulls the member's full record from admin-member-profile
+// and shows it across five tabs: Overview, Billing, Business Account, Team,
+// Activity. Billing reuses the invoice/payment actions from admin-memberships.js;
+// Business Account approve/decline call admin-business-accounts.
+
+var _mp = null;          // the loaded profile
+var _mpEmail = '';       // whose profile is open
+var _mpTab = 'overview';
+
+function mpEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function mpMoney(pence) { return '£' + ((pence || 0) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function mpDate(d) { if (!d) return ''; try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+function mpInitials(name, email) {
+  var s = (name || email || '?').trim();
+  var parts = s.split(/\s+/);
+  return ((parts[0] || '')[0] || '' ) + ((parts[1] || '')[0] || '');
+}
+
+async function openMemberProfile(email) {
+  _mpEmail = (email || '').toLowerCase();
+  _mpTab = 'overview';
+  var ov = document.getElementById('mpOverlay'); if (ov) ov.classList.add('open');
+  var body = document.getElementById('mpBody'); if (body) body.innerHTML = '<p style="color:var(--text-muted);padding:1rem 0;">Loading profile...</p>';
+  var head = document.getElementById('mpHead'); if (head) head.innerHTML = '';
+  var tabs = document.getElementById('mpTabs'); if (tabs) tabs.innerHTML = '';
+  try {
+    var res = await fetch('/.netlify/functions/admin-member-profile?email=' + encodeURIComponent(_mpEmail), { headers: adminHeaders() });
+    var d = await res.json();
+    if (!res.ok) throw new Error((d && d.error) || 'Failed to load');
+    _mp = d;
+    mpRenderHead(); mpRenderTabs(); mpRenderBody();
+  } catch (e) {
+    if (body) body.innerHTML = '<p style="color:#dc2626;padding:1rem 0;">Could not load profile: ' + mpEsc(e.message) + '</p>';
+  }
+}
+
+function closeMemberProfile() { var ov = document.getElementById('mpOverlay'); if (ov) ov.classList.remove('open'); }
+
+// Re-fetch and re-render while keeping the open tab (after an action).
+async function mpRefresh() {
+  var ov = document.getElementById('mpOverlay');
+  if (!ov || !ov.classList.contains('open') || !_mpEmail) return;
+  try {
+    var res = await fetch('/.netlify/functions/admin-member-profile?email=' + encodeURIComponent(_mpEmail), { headers: adminHeaders() });
+    var d = await res.json();
+    if (!res.ok) return;
+    _mp = d;
+    mpRenderHead(); mpRenderTabs(); mpRenderBody();
+  } catch (e) {}
+}
+
+function mpRenderHead() {
+  var head = document.getElementById('mpHead');
+  if (!head || !_mp) return;
+  var app = _mp.application || {};
+  var company = app.company_name || (_mp.profile && _mp.profile.company_name) || _mp.email;
+  var contact = app.contact_name || '';
+  var pills = '';
+  if (_mp.plan) pills += '<span class="mp-pill mp-pill-gold">' + mpEsc(_mp.plan.charAt(0).toUpperCase() + _mp.plan.slice(1)) + ' member</span>';
+  if (_mp.term) {
+    if (_mp.term.status === 'expired') pills += '<span class="mp-pill mp-pill-red">Expired</span>';
+    else if (_mp.term.days_left <= 30) pills += '<span class="mp-pill mp-pill-amber">Active &middot; ' + _mp.term.days_left + ' days</span>';
+    else pills += '<span class="mp-pill mp-pill-green">Active &middot; ' + _mp.term.days_left + ' days</span>';
+  } else if (app.status) {
+    pills += '<span class="mp-pill mp-pill-grey">' + mpEsc(app.status) + '</span>';
+  }
+  head.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">' +
+      '<div style="display:flex;gap:12px;align-items:center;">' +
+        '<div class="mp-avatar">' + mpEsc(mpInitials(company, _mp.email).toUpperCase()) + '</div>' +
+        '<div><div style="font-weight:600;font-size:17px;">' + mpEsc(company) + '</div>' +
+        '<div style="font-size:13px;color:var(--text-muted);">' + (contact ? mpEsc(contact) + ' &middot; ' : '') + mpEsc(_mp.email) + '</div>' +
+        '<div class="mp-pills">' + pills + '</div></div>' +
+      '</div>' +
+      '<div class="mp-close" onclick="closeMemberProfile()"><i class="ti ti-x"></i></div>' +
+    '</div>';
+}
+
+function mpRenderTabs() {
+  var tabs = document.getElementById('mpTabs');
+  if (!tabs) return;
+  var baPending = _mp && _mp.business_account && _mp.business_account.status === 'pending';
+  var defs = [
+    ['overview', 'Overview', ''],
+    ['billing', 'Billing', ''],
+    ['business', 'Business Account', baPending ? '<span class="mp-tab-dot">1</span>' : ''],
+    ['team', 'Team', ''],
+    ['activity', 'Activity', '']
+  ];
+  tabs.innerHTML = defs.map(function (t) {
+    return '<div class="mp-tab' + (t[0] === _mpTab ? ' active' : '') + '" onclick="mpTab(\'' + t[0] + '\')">' + t[1] + t[2] + '</div>';
+  }).join('');
+}
+
+function mpTab(name) { _mpTab = name; mpRenderTabs(); mpRenderBody(); }
+
+function mpRow(k, v) {
+  return '<div><span class="mp-k">' + mpEsc(k) + '</span><div>' + (v ? mpEsc(v) : '<span style="color:var(--text-light);">Not provided yet</span>') + '</div></div>';
+}
+
+function mpRenderBody() {
+  var body = document.getElementById('mpBody');
+  if (!body || !_mp) return;
+  if (_mpTab === 'overview') body.innerHTML = mpOverview();
+  else if (_mpTab === 'billing') body.innerHTML = mpBilling();
+  else if (_mpTab === 'business') body.innerHTML = mpBusiness();
+  else if (_mpTab === 'team') body.innerHTML = mpTeam();
+  else if (_mpTab === 'activity') body.innerHTML = mpActivity();
+}
+
+function mpOverview() {
+  var app = _mp.application || {};
+  var p = _mp.profile || {};
+  var address = p.address || '';
+  var sector = p.sector || '';
+  var regions = Array.isArray(p.regions) ? p.regions.join(', ') : (p.regions || '');
+  var turnover = p.turnover || '';
+  var jobTitle = app.job_title || p.contact_position || p.contact_job_title || '';
+  var phone = app.phone || p.phone || '';
+  var companyNo = app.company_number || p.company_number || '';
+  return '<p class="mp-sec-label">Company details</p><div class="mp-grid">' +
+    mpRow('Company no.', companyNo) +
+    mpRow('Sector', sector) +
+    '<div style="grid-column:1 / -1;">' + mpRow('Address', address) + '</div>' +
+    mpRow('Regions', regions) +
+    mpRow('Phone', phone) +
+    mpRow('Job title', jobTitle) +
+    mpRow('Turnover', turnover) +
+    mpRow('Applied', mpDate(app.applied_at)) +
+  '</div>';
+}
+
+function mpBilling() {
+  var app = _mp.application || {};
+  var invoices = _mp.invoices || [];
+  var payments = _mp.payments || [];
+  var term = _mp.term;
+  var html = '<p class="mp-sec-label">Membership term</p>';
+  html += '<div style="font-size:14px;margin-bottom:1.1rem;">' +
+    (term ? (mpDate(term.start) + ' to ' + mpDate(term.end) + ' <span style="color:var(--text-muted);">(' + (term.status === 'expired' ? 'expired' : term.days_left + ' days left') + ')</span>') : '<span style="color:var(--text-light);">No active term yet</span>') +
+  '</div>';
+
+  html += '<p class="mp-sec-label">Invoices</p>';
+  if (!invoices.length) {
+    html += '<p style="color:var(--text-light);font-size:13px;margin-bottom:1rem;">No invoice raised yet.</p>';
+  } else {
+    html += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px;">';
+    invoices.forEach(function (iv) {
+      var st = iv.status === 'paid' ? '<span style="color:#166534;">Paid</span>' : iv.status === 'part_paid' ? '<span style="color:#92400e;">Part paid</span>' : '<span style="color:var(--text-muted);">Sent</span>';
+      var kind = iv.kind === 'renewal' ? ' <span style="color:var(--text-light);font-size:11px;">(renewal)</span>' : '';
+      var paid = payments.filter(function (p) { return p.invoice_id === iv.id; }).reduce(function (t, p) { return t + (p.amount || 0); }, 0);
+      html += '<tr style="border-top:0.5px solid var(--border);">' +
+        '<td style="padding:8px 0;">' + mpEsc(iv.invoice_number) + kind + '<div style="color:var(--text-light);font-size:11px;">' + st + ' &middot; paid ' + mpMoney(paid) + ' of ' + mpMoney(iv.amount_total) + '</div></td>' +
+        '<td style="text-align:right;white-space:nowrap;">' +
+          '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mpEsc(iv.id) + '\',\'' + mpEsc(iv.view_token) + '\')">View</button>' +
+          (iv.status !== 'paid' ? '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mpEsc(iv.id) + '\',this)">Email</button>' +
+            '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mpEsc(iv.id) + '\',' + (iv.status === 'part_paid' ? 2 : 1) + ',this)">Record payment</button>' : '') +
+        '</td></tr>';
+    });
+    html += '</table>';
+  }
+
+  // One primary action depending on state: generate the first invoice, or renew.
+  html += '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">';
+  var hasOpen = invoices.some(function (iv) { return iv.status !== 'paid'; });
+  if (app.id && !invoices.length) {
+    html += '<button class="ba-btn ba-approve" onclick="mbGenerateInvoice(\'' + mpEsc(app.id) + '\',this)">Generate invoice</button>';
+  } else if (app.id && !hasOpen) {
+    html += '<button class="ba-btn ba-decline" onclick="mbRenew(\'' + mpEsc(app.id) + '\',this)">Renew (new invoice)</button>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function mpBusiness() {
+  var b = _mp.business_account;
+  if (!b) {
+    return '<p class="mp-sec-label">Business Account</p>' +
+      '<p style="font-size:13px;color:var(--text-secondary);">This member has not requested a Business Account. A Business Account lets them charge extra services on account up to an approved limit (max £1,500), invoiced later.</p>';
+  }
+  var head = '<p class="mp-sec-label">Business Account</p>';
+  var details = '<div class="mp-grid" style="margin-bottom:1.2rem;">' +
+    mpRow('Requested limit', mpMoney(b.requested_limit)) +
+    mpRow('Applied', mpDate(b.applied_at)) +
+    mpRow('Authorised contact', b.authorised_name) +
+    mpRow('Authorised email', b.authorised_email) +
+    mpRow('Terms accepted', b.terms_accepted_at ? ('Yes &middot; ' + mpDate(b.terms_accepted_at)).replace('&middot;', '-') : 'No') +
+  '</div>';
+
+  var defLimit = Math.round((b.requested_limit || 150000) / 100);
+  var limitInput = '<input id="mpBALimit" type="number" min="0" max="1500" value="' + defLimit + '" style="width:110px;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;font-family:inherit;">';
+
+  var decision;
+  if (b.status === 'pending') {
+    decision = '<div style="background:var(--bg,#f6f8fa);background:#f7f9fb;border-radius:10px;padding:16px;">' +
+      '<div style="font-weight:600;font-size:13px;margin-bottom:10px;">Decision</div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;"><span style="font-size:13px;color:var(--text-secondary);">Approve up to £</span>' + limitInput + '<span style="font-size:11px;color:var(--text-light);">max 1,500</span></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="ba-btn ba-approve" onclick="mpBAApprove(this)">Approve account</button>' +
+      '<button class="ba-btn ba-decline" onclick="mpBADecline(this)">Decline</button></div></div>';
+  } else if (b.status === 'approved') {
+    decision = '<div style="background:#f7f9fb;border-radius:10px;padding:16px;">' +
+      '<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0;"><span style="color:var(--text-secondary);">Status</span><span style="color:#166534;">Approved</span></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0;"><span style="color:var(--text-secondary);">Spending limit</span><span>' + mpMoney(b.spending_limit) + '</span></div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:13px;padding:2px 0 12px;"><span style="color:var(--text-secondary);">On account</span><span>' + mpMoney(b.outstanding || 0) + '</span></div>' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;"><span style="font-size:13px;color:var(--text-secondary);">Change limit to £</span>' + limitInput + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="ba-btn ba-decline" onclick="mpBASetLimit(this)">Update limit</button>' +
+      '<button class="ba-btn ba-decline" onclick="mpBASuspend(this)">Suspend</button></div></div>';
+  } else if (b.status === 'suspended') {
+    decision = '<div style="background:#f7f9fb;border-radius:10px;padding:16px;"><div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;">This account is suspended.</div>' +
+      '<button class="ba-btn ba-approve" onclick="mpBAReinstate(this)">Reinstate</button></div>';
+  } else {
+    decision = '<div style="font-size:13px;color:var(--text-light);">Declined' + (b.decline_reason ? ': ' + mpEsc(b.decline_reason) : '') + '</div>';
+  }
+  return head + details + decision;
+}
+
+function mpTeam() {
+  var t = _mp.team;
+  if (!t) return '<p class="mp-sec-label">Team</p><p style="font-size:13px;color:var(--text-light);">No company circle / team for this member.</p>';
+  var rows = (t.members || []).map(function (m) {
+    return '<tr style="border-top:0.5px solid var(--border);"><td style="padding:7px 0;">' + mpEsc(m.email) + '</td><td style="color:var(--text-muted);">' + mpEsc(m.role || '') + '</td><td style="text-align:right;color:var(--text-muted);">' + mpEsc(m.status || '') + '</td></tr>';
+  }).join('');
+  return '<p class="mp-sec-label">Team</p>' +
+    '<div style="font-size:14px;margin-bottom:12px;">' + (t.name ? mpEsc(t.name) + ' &middot; ' : '') + t.seats_used + ' of ' + t.seats_total + ' seats used</div>' +
+    (rows ? '<table style="width:100%;border-collapse:collapse;font-size:13px;">' + rows + '</table>' : '');
+}
+
+function mpActivity() {
+  var a = _mp.activity || {};
+  function tile(n, label) { return '<div style="background:var(--bg-light,#f4f6f8);background:#f4f6f8;border-radius:8px;padding:12px;"><div style="font-size:22px;font-weight:600;">' + (n || 0) + '</div><div style="font-size:11px;color:var(--text-muted);">' + label + '</div></div>'; }
+  return '<p class="mp-sec-label">Activity</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">' +
+    tile(a.tenders, 'Tenders generated') + tile(a.itx, 'ITX jobs') + tile(a.reviews, 'Reviews') + tile(a.vault, 'Vault documents') +
+  '</div>';
+}
+
+// ---- Business Account actions (reuse admin-business-accounts) --------------
+async function mpBAPost(action, extra, btn) {
+  var b = _mp && _mp.business_account;
+  if (!b) return;
+  var oldText = '';
+  if (btn) { btn.disabled = true; oldText = btn.textContent; btn.textContent = '...'; }
+  try {
+    var payload = Object.assign({ id: b.id, action: action }, extra || {});
+    var res = await fetch('/.netlify/functions/admin-business-accounts', {
+      method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload)
+    });
+    var d = await res.json();
+    if (!res.ok) throw new Error((d && d.error) || 'failed');
+    if (typeof showToast === 'function') showToast('Business Account ' + action.replace('_', ' ') + 'd.', 'success');
+    mpRefresh();
+    if (typeof loadMemberships === 'function') loadMemberships();
+  } catch (e) {
+    if (btn) { btn.disabled = false; if (oldText) btn.textContent = oldText; }
+    if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message);
+  }
+}
+function mpReadLimitPence() {
+  var el = document.getElementById('mpBALimit');
+  var pounds = el ? Math.round(Number(el.value) || 0) : 0;
+  if (pounds < 0) pounds = 0; if (pounds > 1500) pounds = 1500;
+  return pounds * 100;
+}
+function mpBAApprove(btn) { mpBAPost('approve', { limit: mpReadLimitPence() }, btn); }
+function mpBASetLimit(btn) { mpBAPost('set_limit', { limit: mpReadLimitPence() }, btn); }
+function mpBASuspend(btn) { if (confirm('Suspend this Business Account? They will not be able to charge on account.')) mpBAPost('suspend', {}, btn); }
+function mpBAReinstate(btn) { mpBAPost('reinstate', {}, btn); }
+function mpBADecline(btn) {
+  var reason = prompt('Decline this Business Account request. Reason (optional):', '');
+  if (reason === null) return;
+  mpBAPost('decline', { reason: reason }, btn);
+}

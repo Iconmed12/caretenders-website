@@ -25,7 +25,8 @@ async function mbRefreshBadge() {
     var res = await fetch('/.netlify/functions/admin-memberships', { headers: adminHeaders() });
     if (!res.ok) return;
     var d = await res.json();
-    mbPaintBadge((d.summary && d.summary.pending) || 0);
+    var s = d.summary || {};
+    mbPaintBadge((s.pending || 0) + (s.baPending || 0));
   } catch (e) {}
 }
 
@@ -37,8 +38,9 @@ async function loadMemberships() {
     var data = await res.json();
     if (!res.ok) throw new Error((data && data.error) || 'Failed to load');
     _mbAll = (data && data.applications) || [];
-    mbRenderStats((data && data.summary) || {});
-    mbPaintBadge((data.summary && data.summary.pending) || 0);
+    var s = (data && data.summary) || {};
+    mbRenderStats(s);
+    mbPaintBadge((s.pending || 0) + (s.baPending || 0));
     mbRender();
   } catch (e) {
     if (pend) pend.innerHTML = '<tr><td colspan="5" style="color:#dc2626;padding:1.25rem 18px;">Could not load: ' + mbEsc(e.message) + '</td></tr>';
@@ -105,9 +107,10 @@ function mbRender() {
     return '<tr>' +
       '<td><div class="td-title">' + mbEsc(a.company_name || '') + '</div><div class="td-org">' + mbEsc(a.company_number || '') + '</div></td>' +
       '<td><div>' + mbEsc(a.contact_name || '') + '</div><div class="td-org">' + mbEsc(a.email || '') + '</div></td>' +
-      '<td>' + payCell + '</td>' +
+      '<td>' + payCell + mbBaFlag(a) + '</td>' +
       '<td>' + mbFmt(a.applied_at) + '</td>' +
       '<td><div class="ba-limit-wrap">' +
+        mbViewProfileBtn(a) +
         actions +
         '<button class="ba-btn ba-decline" onclick="mbAction(\'' + id + '\',\'decline\',this)">Decline</button>' +
       '</div></td>' +
@@ -130,10 +133,19 @@ function mbRender() {
       '<td><div class="td-title">' + mbEsc(a.company_name || '') + '</div><div class="td-org">' + mbEsc(a.email || '') + '</div></td>' +
       '<td>' + mbStatusBadge(a.status) + '</td>' +
       '<td>' + mbEsc(a.contact_name || '') + '</td>' +
-      '<td>' + mbTermCell(a) + '</td>' +
-      '<td><div class="ba-limit-wrap">' + mbActivatedActions(a) + '</div></td>' +
+      '<td>' + mbTermCell(a) + mbBaFlag(a) + '</td>' +
+      '<td><div class="ba-limit-wrap">' + mbViewProfileBtn(a) + mbActivatedActions(a) + '</div></td>' +
     '</tr>';
   }).join('');
+}
+
+function mbViewProfileBtn(a) {
+  return '<button class="ba-btn ba-decline" onclick="openMemberProfile(\'' + mbEsc(a.email) + '\')">View profile</button>';
+}
+function mbBaFlag(a) {
+  return a.business_status === 'pending'
+    ? '<div class="td-badge" style="background:#e0f2fe;color:#075985;margin-top:4px;">Business Account requested</div>'
+    : '';
 }
 
 // Membership column: the real term for activated members, otherwise a hint.
@@ -201,7 +213,7 @@ async function mbAction(id, action, btn) {
       if (action === 'mark_unpaid') msg = 'Marked as unpaid. Approval is blocked until paid.';
       showToast(msg, d.emailed === false && action !== 'decline' && action !== 'mark_paid' && action !== 'mark_unpaid' ? 'error' : 'success');
     }
-    loadMemberships();
+    loadMemberships(); if (typeof mpRefresh === 'function') mpRefresh();
   } catch (e) {
     if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message);
     if (btn) { btn.disabled = false; if (oldText) btn.textContent = oldText; }
@@ -264,7 +276,7 @@ async function invGenDo() {
       ? 'Renewal invoice ' + num + ' created. Email it to the member; their term extends when the first payment is recorded.'
       : 'Invoice ' + num + ' created. You can now email it to the client.';
     if (typeof showToast === 'function') showToast(msg, 'success');
-    loadMemberships();
+    loadMemberships(); if (typeof mpRefresh === 'function') mpRefresh();
   } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
 }
 
@@ -277,7 +289,7 @@ async function mbEmailInvoice(invId, btn) {
   try {
     var d = await mbInvoicePost({ action: 'email', invoice_id: invId }, btn);
     if (typeof showToast === 'function') showToast(d.emailed ? 'Invoice emailed to the client.' : 'Could not send email (check Resend key).', d.emailed ? 'success' : 'error');
-    loadMemberships();
+    loadMemberships(); if (typeof mpRefresh === 'function') mpRefresh();
   } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
 }
 
@@ -304,6 +316,6 @@ async function invPayDo() {
     var d = await mbInvoicePost({ action: 'record_payment', invoice_id: invId, instalment_no: inst, reference: ref }, btn);
     var msg = d.status === 'paid' ? 'Payment recorded. Invoice is now paid in full.' : 'Payment recorded. You can now approve and invite the member.';
     if (typeof showToast === 'function') showToast(msg, 'success');
-    loadMemberships();
+    loadMemberships(); if (typeof mpRefresh === 'function') mpRefresh();
   } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
 }
