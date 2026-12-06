@@ -36,22 +36,22 @@
       var s=document.querySelector('.loading-state .loading-spinner'); if(s)s.style.display=''; })();
     loadTender().then(() => resumeMemberAfterAddon());
   } else {
-    // If a session token is present, the visitor is likely a signed-in member.
-    // Show a loading state right away instead of the empty guest form, so their
-    // saved details do not flash in after it. initMemberExperience() then shows
-    // the member dashboard, or falls back to the form for guests/non-members.
-    try {
-      if (localStorage.getItem('sb-igpjfpncfuawikoyzfcd-auth-token')) {
-        window._sessionHint = true;
-        showState('loading');
-        var _lh = document.querySelector('.loading-state h3'); if (_lh) _lh.textContent = 'Loading your details...';
-        var _lp = document.querySelector('.loading-state p');  if (_lp) _lp.textContent  = 'One moment while we load your saved profile.';
-        var _ls = document.querySelector('.loading-state .loading-spinner'); if (_ls) _ls.style.display = '';
-        // Safety net: never leave someone stuck on the loading state.
-        setTimeout(function () { var s = document.getElementById('state-loading'); if (s && s.classList.contains('active')) showState('form'); }, 8000);
-      }
-    } catch (e) {}
-    loadTender();
+    // Membership-only: the bid page is for signed-in members. A visitor with no
+    // session is sent to join, there is no one-off purchase to fall back to.
+    var _hasToken = false;
+    try { _hasToken = !!localStorage.getItem('sb-igpjfpncfuawikoyzfcd-auth-token'); } catch (e) {}
+    if (!_hasToken) {
+      window.location.replace('/become-member.html');
+    } else {
+      window._sessionHint = true;
+      showState('loading');
+      var _lh = document.querySelector('.loading-state h3'); if (_lh) _lh.textContent = 'Loading your details...';
+      var _lp = document.querySelector('.loading-state p');  if (_lp) _lp.textContent  = 'One moment while we load your saved profile.';
+      var _ls = document.querySelector('.loading-state .loading-spinner'); if (_ls) _ls.style.display = '';
+      // Safety net: never leave someone stuck on the loading state.
+      setTimeout(function () { var s = document.getElementById('state-loading'); if (s && s.classList.contains('active')) showState('form'); }, 8000);
+      loadTender();
+    }
   }
 
   async function verifyAndUnlock(sid) {
@@ -1069,7 +1069,9 @@
     var btn = document.getElementById('paywall-btn');
     if (btn) {
       btn.textContent = 'Generate now, included in your membership';
-      btn.onclick = memberStartFlow;
+      // Route through the standard member flow (SQ step -> memberStartGeneration),
+      // which handles the included allowance and on-account billing. No Stripe.
+      btn.onclick = function (e) { if (e && e.preventDefault) e.preventDefault(); window.memberGenerate(); };
     }
     var amt = document.querySelector('.paywall-price-amount');
     var lbl = document.querySelector('.paywall-price-label');
