@@ -26,6 +26,8 @@ function ordReviewChip(rv) {
   var st = String(rv.status || '').toLowerCase();
   var c;
   if (st === 'paid') c = { t: 'Review ' + money + ' · Paid', bg: '#e1f7fa', fg: '#0891a3' };
+  else if (st === 'settled') c = { t: 'Review ' + money + ' · Settled', bg: '#dcfce7', fg: '#166534' };
+  else if (st === 'on_account') c = { t: 'Review ' + money + ' · On account', bg: '#e0f2fe', fg: '#075985' };
   else if (st === 'failed') c = { t: 'Review ' + money + ' · Payment failed', bg: '#fee2e2', fg: '#991b1b' };
   else c = { t: 'Review ' + money + ' · Pending', bg: '#fef9c3', fg: '#854d0e' };
   var chip = '<span style="background:' + c.bg + ';color:' + c.fg + ';font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;">' + ordEsc(c.t) + '</span>';
@@ -40,8 +42,10 @@ function ordReviewChip(rv) {
 function ordKeepReview(map, key, r) {
   var prev = map[key];
   if (!prev) { map[key] = r; return; }
-  if (r.status === 'paid' && prev.status !== 'paid') { map[key] = r; return; }
-  if (prev.status === 'paid') return;
+  // 'paid' and 'settled' are final states and always win over pending/on_account.
+  var finals = { paid: 1, settled: 1 };
+  if (finals[r.status] && !finals[prev.status]) { map[key] = r; return; }
+  if (finals[prev.status]) return;
   if (new Date(r.created_at) > new Date(prev.created_at)) map[key] = r;
 }
 

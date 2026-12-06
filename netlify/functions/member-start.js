@@ -5,6 +5,8 @@
 const { checkRate, checkKey, tooMany } = require('./_rate-limit');
 const { memberInfo, enterpriseSeatOwner, companyProfileByUser, enterpriseScope } = require('./_membership');
 const { limitsFor, countReviewUsage, recordReviewUsage } = require('./_reviews');
+const { priceFor } = require('./_charges');
+const { accountStateFor, notifyTeam, reviewLabel } = require('./_account');
 
 exports.handler = async (event) => {
   const cors = {
@@ -17,7 +19,7 @@ exports.handler = async (event) => {
   if (!(await checkRate(event, 'member-start', 8, 60))) return tooMany(cors);
 
   try {
-    const { companyDetails, tenderId, includeSq, accessToken, wantsReview, reviewSessionId, includedReview } = JSON.parse(event.body);
+    const { companyDetails, tenderId, tenderTitle, includeSq, accessToken, wantsReview, reviewSessionId, includedReview } = JSON.parse(event.body);
     const email = (companyDetails && companyDetails.email || '').trim().toLowerCase();
     if (!email || !tenderId) {
       return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Missing email or tender' }) };
@@ -108,12 +110,40 @@ exports.handler = async (event) => {
       var scopeEmails = scope && scope.emails && scope.emails.length ? scope.emails : null;
       var used = await countReviewUsage(scopeEmails, userData.id, includedReview, svcKey);
       if (used >= limit) {
-        return { statusCode: 429, headers: cors, body: JSON.stringify({ error: 'You have used your included ' + (includedReview === 'full' ? 'full tender review' : 'response reviews') + ' for this year.', limitReached: true }) };
+        // Included allowance for this review is used up this year. Instead of
+        // charging a card, put the extra review on the member's Business Account
+        // balance (Corporate Billing). If it fits, bill it on account and carry
+        // on; if not, refuse the review and alert the team so we can contact them
+        // to settle. The base bid is still free, so the client can generate the
+        // plain bid.
+        var acct = await accountStateFor(email, svcKey);
+        var cost = priceFor(includedReview);
+        var label = reviewLabel(includedReview);
+        if (acct.status !== 'approved' || cost > acct.available) {
+          await notifyTeam(
+            'Review needs arranging (over balance): ' + email,
+            '<p>' + email + ' asked for a <b>' + label + '</b> on "' + (tenderTitle || tenderId) + '" but it cannot go on their account.</p>' +
+            '<p>Account status: <b>' + acct.status + '</b>. Approved limit: &pound;' + (acct.limit / 100).toFixed(0) + '. Already on account: &pound;' + (acct.outstanding / 100).toFixed(0) + '. Available: &pound;' + (acct.available / 100).toFixed(0) + '. This review: &pound;' + (cost / 100).toFixed(0) + '.</p>' +
+            '<p>Please contact them to settle the outstanding balance before they can use more.</p>'
+          );
+          return { statusCode: 402, headers: cors, body: JSON.stringify({
+            error: 'This extra review would take you over your account balance.',
+            reviewBlocked: true, available: acct.available, cost: cost
+          }) };
+        }
+        // Fits within their balance: proceed. The single on-account charge row is
+        // written once by the generation step (generate-cana-background), so the
+        // delivery board and the running balance come from one record. No yearly
+        // allowance is consumed (the review is billed, not included).
+        verifiedTier = 'review';
+        reviewScope = includedReview;
+        reviewSource = 'on_account';
+      } else {
+        await recordReviewUsage({ email: email, user_id: userData.id, tender_id: tenderId, review_type: includedReview }, svcKey);
+        verifiedTier = 'review';
+        reviewScope = includedReview;
+        reviewSource = 'included';
       }
-      await recordReviewUsage({ email: email, user_id: userData.id, tender_id: tenderId, review_type: includedReview }, svcKey);
-      verifiedTier = 'review';
-      reviewScope = includedReview;
-      reviewSource = 'included';
     }
 
     // ── Daily anti-extraction cap: at most 10 DISTINCT tenders per member per

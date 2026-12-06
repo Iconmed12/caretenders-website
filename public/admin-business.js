@@ -106,7 +106,11 @@ function baRender() {
 
   appr.innerHTML = rows.map(function (a) {
     var action = '';
-    if (a.status === 'approved') action = '<button class="ba-btn ba-suspend" onclick="baAction(\'' + baEsc(a.id) + '\',\'suspend\',this)">Suspend</button>';
+    if (a.status === 'approved') {
+      action = '<button class="ba-btn ba-suspend" onclick="baAction(\'' + baEsc(a.id) + '\',\'suspend\',this)">Suspend</button>';
+      // Only offer "Mark settled" when there is a balance to clear.
+      if ((a.outstanding || 0) > 0) action = '<button class="ba-btn ba-approve" onclick="baAction(\'' + baEsc(a.id) + '\',\'settle\',this)">Mark settled</button> ' + action;
+    }
     else if (a.status === 'suspended') action = '<button class="ba-btn ba-approve" onclick="baAction(\'' + baEsc(a.id) + '\',\'reinstate\',this)">Reinstate</button>';
     else action = '<span style="color:var(--text-light);font-size:12px;">-</span>';
     return '<tr>' +
@@ -139,6 +143,7 @@ function baApprove(id, inputId, btn) {
 async function baAction(id, action, btn, limitPence) {
   if (action === 'decline' && !confirm('Decline this Business Account application?')) return;
   if (action === 'suspend' && !confirm('Suspend this account? They will not be able to charge to account until reinstated.')) return;
+  if (action === 'settle' && !confirm('Mark this account\'s outstanding balance as settled? Use this once the member has paid their invoice. It frees their available balance.')) return;
 
   var oldText = '';
   if (btn) { btn.disabled = true; oldText = btn.textContent; btn.textContent = '...'; }
@@ -152,7 +157,7 @@ async function baAction(id, action, btn, limitPence) {
     var d = await res.json();
     if (!res.ok) throw new Error((d && d.error) || 'failed');
     if (typeof showToast === 'function') {
-      var msg = action === 'approve' ? 'Approved' : action === 'decline' ? 'Application declined' : action === 'suspend' ? 'Account suspended' : 'Account reinstated';
+      var msg = action === 'approve' ? 'Approved' : action === 'decline' ? 'Application declined' : action === 'suspend' ? 'Account suspended' : action === 'settle' ? 'Balance marked settled' : 'Account reinstated';
       showToast(msg, 'success');
     }
     loadBusinessAccounts();

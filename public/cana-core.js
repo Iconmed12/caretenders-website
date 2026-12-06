@@ -596,7 +596,8 @@
   }
 
   // Keep the Generate button + footer honest about whether the selected review
-  // is included (free) or will be charged because the allowance is used up.
+  // is included (free) or, once the yearly allowance is used up, will be put on
+  // the member's Business Account and invoiced.
   function updateMemberGenerateUI(tier) {
     var note = document.getElementById('member-generate-note');
     var btn = document.getElementById('member-generate-btn');
@@ -609,8 +610,8 @@
       if (btn) btn.textContent = 'Generate my tender';
     } else {
       var label = tier === 'review_docs' ? 'full tender review' : 'response reviews';
-      if (note) note.textContent = 'You have used your included ' + label + ' this year. This review will be charged at £' + price + '.';
-      if (btn) btn.textContent = 'Generate and pay £' + price;
+      if (note) note.textContent = 'You have used your included ' + label + ' this year. This extra review (£' + price + ') will be added to your Business Account and invoiced, subject to your available balance.';
+      if (btn) btn.textContent = 'Generate my tender';
     }
   }
   window.updateMemberGenerateUI = updateMemberGenerateUI;
@@ -759,6 +760,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             tenderId: tenderId,
+            tenderTitle: (tenderData && tenderData.title) || (window._tenderData && window._tenderData.title) || '',
             includeSq: false,
             companyDetails: companyDetails,
             accessToken: window._authToken || '',
@@ -767,16 +769,27 @@
           })
         });
         var incData = await incRes.json();
-        if (incRes.status === 429 && incData.limitReached) {
-          // Allowance used up: take payment FIRST. Nothing is generated and no
-          // email goes out until Stripe confirms; generation happens on return.
-          if (await startMemberAddonPayment(companyDetails)) return;
-          if (btn) { btn.disabled = false; }
+        if (incRes.status === 402 && incData.reviewBlocked) {
+          // Included allowance is used up and this extra review would take them
+          // over their account balance (or they have no approved account). The
+          // review is NOT added and the team has been alerted. Generate the plain
+          // included bid and tell them we will be in touch about the review.
+          var lbl = includedType === 'full' ? 'full tender review' : 'response review';
+          alert('Your included ' + lbl + ' allowance for this year is used up, and this extra review would take you over your account balance. We will be in touch to arrange it. Your bid will still be generated now.');
+          var pres = await fetch('/.netlify/functions/member-start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tenderId: tenderId, includeSq: false, companyDetails: companyDetails, accessToken: window._authToken || '', wantsReview: false })
+          });
+          var pdata = await pres.json();
+          if (!pres.ok || !pdata.member) throw new Error(pdata.error || 'Membership could not be verified');
+          await startMemberGeneration(pdata, companyDetails);
           return;
         }
         if (!incRes.ok || !incData.member) throw new Error(incData.error || 'Membership could not be verified');
-        // Included review granted free. Reflect it in the cached allowance.
-        if (window._reviewRemaining && window._reviewRemaining[includedType] != null) {
+        // Only an INCLUDED review draws down the yearly allowance; an on-account
+        // review is billed, so it does not.
+        if (incData.reviewSource === 'included' && window._reviewRemaining && window._reviewRemaining[includedType] != null) {
           window._reviewRemaining[includedType] = Math.max(0, window._reviewRemaining[includedType] - 1);
         }
         await startMemberGeneration(incData, companyDetails);
