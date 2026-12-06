@@ -131,12 +131,38 @@ function mpOverview() {
   '</div>';
 }
 
+// Application decision controls (moved off the main board into the profile).
+function mpDecision() {
+  var app = _mp.application || {};
+  var id = app.id;
+  if (!id) return '';
+  if (app.status === 'pending') {
+    var paid = app.payment_status === 'paid';
+    var main = paid
+      ? '<button class="ba-btn ba-approve" onclick="mbAction(\'' + mpEsc(id) + '\',\'approve\',this)">Approve and invite</button>'
+      : '<span style="font-size:12px;color:var(--text-light);">Record the first payment below to enable approval.</span>';
+    return '<div style="background:#f7f9fb;border-radius:10px;padding:14px 16px;margin-bottom:1.3rem;">' +
+      '<div style="font-weight:600;font-size:13px;margin-bottom:10px;">Application decision</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' + main +
+      '<button class="ba-btn ba-decline" onclick="mbAction(\'' + mpEsc(id) + '\',\'decline\',this)">Decline</button></div></div>';
+  }
+  if (app.status === 'approved') {
+    return '<div style="background:#f7f9fb;border-radius:10px;padding:14px 16px;margin-bottom:1.3rem;">' +
+      '<div style="font-weight:600;font-size:13px;margin-bottom:4px;">Invite sent</div>' +
+      '<div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;">The activation link has been emailed. They activate by setting a password.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="ba-btn ba-decline" onclick="mbAction(\'' + mpEsc(id) + '\',\'resend\',this)">Re-send link</button>' +
+      '<button class="ba-btn ba-decline" onclick="mbAction(\'' + mpEsc(id) + '\',\'decline\',this)">Decline</button></div></div>';
+  }
+  return '';
+}
+
 function mpBilling() {
   var app = _mp.application || {};
   var invoices = _mp.invoices || [];
   var payments = _mp.payments || [];
   var term = _mp.term;
-  var html = '<p class="mp-sec-label">Membership term</p>';
+  var html = mpDecision();
+  html += '<p class="mp-sec-label">Membership term</p>';
   html += '<div style="font-size:14px;margin-bottom:1.1rem;">' +
     (term ? (mpDate(term.start) + ' to ' + mpDate(term.end) + ' <span style="color:var(--text-muted);">(' + (term.status === 'expired' ? 'expired' : term.days_left + ' days left') + ')</span>') : '<span style="color:var(--text-light);">No active term yet</span>') +
   '</div>';
@@ -149,9 +175,13 @@ function mpBilling() {
     invoices.forEach(function (iv) {
       var st = iv.status === 'paid' ? '<span style="color:#166534;">Paid</span>' : iv.status === 'part_paid' ? '<span style="color:#92400e;">Part paid</span>' : '<span style="color:var(--text-muted);">Sent</span>';
       var kind = iv.kind === 'renewal' ? ' <span style="color:var(--text-light);font-size:11px;">(renewal)</span>' : '';
-      var paid = payments.filter(function (p) { return p.invoice_id === iv.id; }).reduce(function (t, p) { return t + (p.amount || 0); }, 0);
+      var invPays = payments.filter(function (p) { return p.invoice_id === iv.id; });
+      var paid = invPays.reduce(function (t, p) { return t + (p.amount || 0); }, 0);
+      var payLines = invPays.map(function (p) {
+        return '<div style="color:var(--text-light);font-size:11px;">Instalment ' + (p.instalment_no || '') + ': ' + mpMoney(p.amount) + ' on ' + mpDate(p.paid_at) + (p.reference ? ' (' + mpEsc(p.reference) + ')' : '') + '</div>';
+      }).join('');
       html += '<tr style="border-top:0.5px solid var(--border);">' +
-        '<td style="padding:8px 0;">' + mpEsc(iv.invoice_number) + kind + '<div style="color:var(--text-light);font-size:11px;">' + st + ' &middot; paid ' + mpMoney(paid) + ' of ' + mpMoney(iv.amount_total) + '</div></td>' +
+        '<td style="padding:8px 0;">' + mpEsc(iv.invoice_number) + kind + '<div style="color:var(--text-light);font-size:11px;">' + st + ' &middot; paid ' + mpMoney(paid) + ' of ' + mpMoney(iv.amount_total) + '</div>' + payLines + '</td>' +
         '<td style="text-align:right;white-space:nowrap;">' +
           '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mpEsc(iv.id) + '\',\'' + mpEsc(iv.view_token) + '\')">View</button>' +
           (iv.status !== 'paid' ? '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mpEsc(iv.id) + '\',this)">Email</button>' +

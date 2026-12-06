@@ -88,32 +88,14 @@ function mbRender() {
       payCell = b + '<div class="td-org">' + mbEsc(inv.invoice_number) + '</div>';
     }
 
-    // Actions follow the flow: generate invoice, record payment, then approve.
-    var actions;
-    if (!inv) {
-      actions = '<button class="ba-btn ba-approve" onclick="mbGenerateInvoice(\'' + id + '\',this)">Generate invoice</button>';
-    } else {
-      var view = '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mbEsc(inv.id) + '\',\'' + mbEsc(inv.view_token) + '\')">View invoice</button>';
-      var mail = '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mbEsc(inv.id) + '\',this)">Email to client</button>';
-      if (paid) {
-        var rec2 = (inv.status !== 'paid')
-          ? '<button class="ba-btn ba-decline" onclick="mbRecordPayment(\'' + mbEsc(inv.id) + '\',2,this)">Record 2nd payment</button>' : '';
-        actions = '<button class="ba-btn ba-approve" onclick="mbAction(\'' + id + '\',\'approve\',this)">Approve and invite</button>' + view + rec2;
-      } else {
-        actions = '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mbEsc(inv.id) + '\',1,this)">Record payment</button>' + view + mail;
-      }
-    }
-
+    // The main board stays clean: one View profile button. Every action
+    // (generate invoice, record payment, approve, decline) lives in the profile.
     return '<tr>' +
       '<td><div class="td-title">' + mbEsc(a.company_name || '') + '</div><div class="td-org">' + mbEsc(a.company_number || '') + '</div></td>' +
       '<td><div>' + mbEsc(a.contact_name || '') + '</div><div class="td-org">' + mbEsc(a.email || '') + '</div></td>' +
       '<td>' + payCell + mbBaFlag(a) + '</td>' +
       '<td>' + mbFmt(a.applied_at) + '</td>' +
-      '<td><div class="ba-limit-wrap">' +
-        mbViewProfileBtn(a) +
-        actions +
-        '<button class="ba-btn ba-decline" onclick="mbAction(\'' + id + '\',\'decline\',this)">Decline</button>' +
-      '</div></td>' +
+      '<td><div class="ba-limit-wrap">' + mbViewProfileBtn(a) + '</div></td>' +
     '</tr>';
   }).join('');
 
@@ -134,7 +116,7 @@ function mbRender() {
       '<td>' + mbStatusBadge(a.status) + '</td>' +
       '<td>' + mbEsc(a.contact_name || '') + '</td>' +
       '<td>' + mbTermCell(a) + mbBaFlag(a) + '</td>' +
-      '<td><div class="ba-limit-wrap">' + mbViewProfileBtn(a) + mbActivatedActions(a) + '</div></td>' +
+      '<td><div class="ba-limit-wrap">' + mbViewProfileBtn(a) + '</div></td>' +
     '</tr>';
   }).join('');
 }
@@ -299,6 +281,7 @@ var _invPayInvId = null, _invPayInst = 1, _invPayBtn = null;
 function mbRecordPayment(invId, instNo, btn) {
   _invPayInvId = invId; _invPayInst = (instNo === 2) ? 2 : 1; _invPayBtn = btn;
   var ref = document.getElementById('invPayRef'); if (ref) ref.value = '';
+  var dt = document.getElementById('invPayDate'); if (dt) dt.value = new Date().toISOString().slice(0, 10);
   var t = document.getElementById('invPayTitle'); var s = document.getElementById('invPaySub');
   if (t) t.textContent = _invPayInst === 2 ? 'Record final payment' : 'Record first payment';
   if (s) s.textContent = _invPayInst === 2
@@ -311,9 +294,11 @@ async function invPayDo() {
   var invId = _invPayInvId, inst = _invPayInst, btn = _invPayBtn;
   var refEl = document.getElementById('invPayRef');
   var ref = refEl ? refEl.value : '';
+  var dtEl = document.getElementById('invPayDate');
+  var paidOn = dtEl ? dtEl.value : '';
   invPayClose();
   try {
-    var d = await mbInvoicePost({ action: 'record_payment', invoice_id: invId, instalment_no: inst, reference: ref }, btn);
+    var d = await mbInvoicePost({ action: 'record_payment', invoice_id: invId, instalment_no: inst, reference: ref, paid_on: paidOn }, btn);
     var msg = d.status === 'paid' ? 'Payment recorded. Invoice is now paid in full.' : 'Payment recorded. You can now approve and invite the member.';
     if (typeof showToast === 'function') showToast(msg, 'success');
     loadMemberships(); if (typeof mpRefresh === 'function') mpRefresh();

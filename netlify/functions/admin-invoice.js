@@ -184,10 +184,16 @@ exports.handler = async (event) => {
       var amount = (typeof body.amount === 'number' && body.amount > 0)
         ? Math.round(body.amount)
         : (instNo === 1 ? inv2.inst1_amount : inv2.inst2_amount);
+      // Date the money was received, chosen by the admin (defaults to today).
+      var paidAt = now;
+      if (body.paid_on && /^\d{4}-\d{2}-\d{2}$/.test(body.paid_on)) {
+        var pd = new Date(body.paid_on + 'T12:00:00Z');
+        if (!isNaN(pd.getTime())) paidAt = pd.toISOString();
+      }
       var pay = {
         invoice_id: inv2.id, email: inv2.email, instalment_no: instNo,
         amount: amount, reference: (body.reference || '').toString().slice(0, 120) || null,
-        recorded_by: admin, paid_at: now, created_at: now
+        recorded_by: admin, paid_at: paidAt, created_at: now
       };
       var pr = await fetch(SB_URL + '/rest/v1/membership_payments', {
         method: 'POST', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()), body: JSON.stringify(pay)
@@ -213,7 +219,7 @@ exports.handler = async (event) => {
         // (the first instalment is enough).
         await fetch(SB_URL + '/rest/v1/membership_applications?id=eq.' + encodeURIComponent(inv2.application_id), {
           method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
-          body: JSON.stringify({ payment_status: 'paid', paid_at: now, paid_by: admin, payment_ref: inv2.invoice_number, paid_amount: paidSum, updated_at: now })
+          body: JSON.stringify({ payment_status: 'paid', paid_at: paidAt, paid_by: admin, payment_ref: inv2.invoice_number, paid_amount: paidSum, updated_at: now })
         });
       }
       await logAudit(event, 'invoice:payment', { number: inv2.invoice_number, kind: inv2.kind || 'membership', instalment: instNo, amount: amount, status: newStatus });
