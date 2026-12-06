@@ -93,14 +93,19 @@ current state. Claude updates this file as items are completed.
   buried. A separate review@ address is the fix, bundled into this migration.
 
 ## 5. Payments go-live (ONE coordinated switch, after ALL testing approved)
-- [ ] Convert membership to real recurring Stripe subscriptions (Option B):
-      proper recurring prices in plan-checkout, real current_period_end,
-      auto-renewal, cancel support, failed-payment retries
-- [ ] Flip every £1 TEST amount to real prices in one pass:
-      - cana-checkout unit_amount -> 48000 (£480 one-off)
-      - plan-checkout membership -> 89700 / 167400 / 298800 (3/6/12mo)
-      - plan-checkout review -> 30000 (£300)
-- [ ] Confirm STRIPE_SECRET_KEY is set in Netlify (needed for period reads)
+- Cana is now MEMBERSHIP-ONLY on the desktop site. There is NO self-serve card
+  checkout to flip at go-live on desktop:
+      - Membership (Cana Gold) is invoiced by hand via the admin invoice
+        generator, not a self-serve Stripe subscription.
+      - The £480 one-off single bid has been removed (membership-only).
+      - Extra reviews (Response Only £250 / Full Tender £750) go on the member's
+        Business Account balance and are invoiced, never charged to a card on the
+        desktop site.
+- [ ] Mobile app ONLY: flip the £1 TEST amount to real prices in request-review.js
+      (Response Only Review 25000, Full Tender Review 75000) when the app card
+      path goes live. Keep the £1 guard until then. (Deferred: app path not yet
+      brought to the membership-only model.)
+- [ ] Confirm STRIPE_SECRET_KEY is set in Netlify (needed for the app card path)
 
 ## 6. Security hardening (LAST, before any marketing push)
 - [ ] Admin password protection (admin.html currently open to anyone with URL)

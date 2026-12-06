@@ -9,32 +9,9 @@
   // Get URL params
   const params = new URLSearchParams(window.location.search);
   tenderId = params.get('tender');
-  const sessionId = params.get('session');
-  const paid = params.get('paid');
-  const reviewPaid = params.get('review');
 
   if (!tenderId) {
     document.getElementById('tender-title').textContent = 'No tender selected';
-  } else if (paid === 'true' && sessionId) {
-    // Coming back from Stripe - verify payment then show responses. Show the
-    // processing state INSTANTLY (before loadTender runs) so the start form never
-    // flashes on the way back from payment. Purely visual: the real verification
-    // still happens in verifyAndUnlock. This is what kills the "starting again"
-    // flash the moment you return from Stripe.
-    setStep(5); showState('loading');
-    (function(){ var h=document.querySelector('.loading-state h3'); if(h)h.textContent='Verifying your payment...';
-      var p=document.querySelector('.loading-state p'); if(p)p.textContent='Please wait while we confirm your payment.';
-      var s=document.querySelector('.loading-state .loading-spinner'); if(s)s.style.display=''; })();
-    loadTender().then(() => verifyAndUnlock(sessionId));
-  } else if (reviewPaid === 'paid') {
-    // Member returning from an add-on payment. Nothing was generated before
-    // payment, so we generate now that Stripe has taken the money. Show the
-    // processing state instantly (before loadTender) so no form flash on return.
-    setStep(5); showState('loading');
-    (function(){ var h=document.querySelector('.loading-state h3'); if(h)h.textContent='Payment received';
-      var p=document.querySelector('.loading-state p'); if(p)p.textContent='Cana is now writing your bid.';
-      var s=document.querySelector('.loading-state .loading-spinner'); if(s)s.style.display=''; })();
-    loadTender().then(() => resumeMemberAfterAddon());
   } else {
     // Membership-only: the bid page is for signed-in members. A visitor with no
     // session is sent to join, there is no one-off purchase to fall back to.
@@ -51,83 +28,6 @@
       // Safety net: never leave someone stuck on the loading state.
       setTimeout(function () { var s = document.getElementById('state-loading'); if (s && s.classList.contains('active')) showState('form'); }, 8000);
       loadTender();
-    }
-  }
-
-  async function verifyAndUnlock(sid) {
-    setStep(5);
-    showState('loading');
-    document.querySelector('.loading-state h3').textContent = 'Verifying your payment...';
-    document.querySelector('.loading-state p').textContent  = 'Please wait while we confirm your payment.';
-
-    try {
-      var co = window._companyDetails || {};
-      // Restore from localStorage, Stripe redirect reloads the page and wipes in-memory state
-      if (!co.name && !co.email) {
-        try {
-          var saved = JSON.parse(localStorage.getItem('cana_company_details') || '{}');
-          if (saved && (saved.name || saved.email)) co = saved;
-        } catch(e) {}
-      }
-      // Merge CH data so company name is always available
-      var chData = window._chData || {};
-      if ((!chData || !chData.company_name) && co.chData) chData = co.chData;
-      var mergedCo = Object.assign({}, co, {
-        name: co.name || chData.company_name || '',
-        company_name: co.name || chData.company_name || '',
-        chData: chData
-      });
-      var res = await fetch('/.netlify/functions/cana-verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sessionId: sid,
-          cs: params.get('cs'), // real Stripe session id, used for secure server-side verification
-          tenderId: tenderId,
-          includeSq: false, // SQ auto-fill paused for launch - see SQ_FEATURE_PAUSED note
-          companyDetails: mergedCo
-        })
-      });
-      var data = await res.json();
-
-      if (!res.ok || !data.paid) {
-        showState('form'); setStep(1);
-        alert('Payment could not be verified: ' + (data.error || 'Please contact hello@getcana.co.uk'));
-        return;
-      }
-
-      // Payment confirmed, show processing screen immediately
-      showProcessingScreen(data.jobId, data.email);
-
-      // Browser triggers background function directly (more reliable than function-to-function)
-      console.log('Triggering background function from browser for job:', data.jobId);
-      fetch('/.netlify/functions/generate-cana-background', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jobId: data.jobId,
-          tenderId: data.tenderId || tenderId,
-          sessionId: sid,
-          includeSq: data.includeSq,
-          wantsReview: (data.tier && data.tier !== 'none') || (function(){ var w = localStorage.getItem('cana_wants_review') === '1'; localStorage.removeItem('cana_wants_review'); return w; })(),
-          tier: data.tier || (function(){ var t = localStorage.getItem('cana_tier') || 'none'; localStorage.removeItem('cana_tier'); return t; })(),
-          companyDetails: data.companyDetails || mergedCo
-        })
-      }).then(function(r){
-        console.log('Background function response status:', r.status);
-      }).catch(function(e){
-        console.error('Background function trigger failed:', e.message);
-      });
-
-      // Expert Review (if ticked) was already paid in the same checkout as the
-      // 480, so nothing extra to charge here.
-
-      // Start polling for status updates
-      pollJobStatus(data.jobId);
-
-} catch(e) {
-      showState('form'); setStep(1);
-      alert('Verification error: ' + e.message);
     }
   }
 
@@ -841,103 +741,6 @@
     var ov = document.getElementById('pay-overlay'); if (ov) ov.style.display = 'none';
   };
 
-  // A member paying for a chosen add-on BEFORE anything is generated. Opens the
-  // on-page checkout; on payment the return URL brings us back to generate.
-  // Returns true if handled (caller should stop). Details/tier are saved so we
-  // can generate on return.
-  async function startMemberAddonPayment(companyDetails) {
-    try {
-      localStorage.setItem('cana_company_details', JSON.stringify(companyDetails || {}));
-      localStorage.setItem('cana_tier', window._canaTier || 'review');
-      localStorage.setItem('cana_wants_review', '1');
-    } catch (e) {}
-    try {
-      var rRes = await fetch('/.netlify/functions/plan-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          product: 'review',
-          tier: window._canaTier || 'review',
-          tenderId: tenderId,
-          tenderTitle: (tenderData && tenderData.title) || (window._tenderData && window._tenderData.title) || '',
-          email: (companyDetails && companyDetails.email) || window._memberEmail || '',
-          embedded: (typeof Stripe !== 'undefined' && !!window.STRIPE_PK)
-        })
-      });
-      var rData = await rRes.json();
-      if (rData.clientSecret && window.openEmbeddedCheckout) {
-        var ttl = (window._canaTier === 'review_docs') ? 'Add review + documents' : 'Add expert review';
-        if (await window.openEmbeddedCheckout(rData.clientSecret, ttl)) return true;
-      }
-      if (rData.url) { window.location.href = rData.url; return true; }
-      throw new Error(rData.error || 'Could not start payment');
-    } catch (e) {
-      showState('form');
-      alert('Could not start payment: ' + e.message);
-      return false;
-    }
-  }
-
-  // Member is back from paying for an add-on. Verify membership via member-start
-  // (which needs their sign-in token), then generate and email the bid.
-  async function resumeMemberAfterAddon() {
-    setStep(5);
-    showState('loading');
-    var h = document.querySelector('.loading-state h3'); if (h) h.textContent = 'Payment received';
-    var p = document.querySelector('.loading-state p');  if (p) p.textContent  = 'Cana is now writing your bid.';
-    var s = document.querySelector('.loading-state .loading-spinner'); if (s) s.style.display = '';
-    try {
-      var co = {};
-      try { co = JSON.parse(localStorage.getItem('cana_company_details') || '{}'); } catch (e) {}
-      var reviewSessionId = params.get('rs') || '';
-      var token = window._authToken || '';
-      if (!token) {
-        try {
-          var raw = JSON.parse(localStorage.getItem('sb-igpjfpncfuawikoyzfcd-auth-token') || '{}');
-          token = raw.access_token || (raw.currentSession && raw.currentSession.access_token) || '';
-        } catch (e) {}
-      }
-      var res = await fetch('/.netlify/functions/member-start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenderId: tenderId,
-          includeSq: false,
-          companyDetails: co,
-          accessToken: token,
-          wantsReview: true,
-          reviewSessionId: reviewSessionId
-        })
-      });
-      var data = await res.json();
-      if (!res.ok || !data.member) throw new Error(data.error || 'Membership could not be verified');
-
-      showProcessingScreen(data.jobId, data.email);
-      fetch('/.netlify/functions/generate-cana-background', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jobId: data.jobId,
-          tenderId: data.tenderId || tenderId,
-          sessionId: 'member_' + data.jobId,
-          includeSq: data.includeSq,
-          wantsReview: data.wantsReview !== false,
-          tier: data.tier || 'review',
-          companyDetails: data.companyDetails || co
-        })
-      }).catch(function (e) { console.error('Background trigger failed:', e.message); });
-
-      try {
-        localStorage.removeItem('cana_wants_review');
-        localStorage.removeItem('cana_tier');
-      } catch (e) {}
-      pollJobStatus(data.jobId);
-    } catch (e) {
-      showState('form');
-      alert('Could not finish after payment: ' + e.message + '. Please contact hello@getcana.co.uk');
-    }
-  }
-
   // ── ONE shared Supabase client for the whole page (kills the
   //    'Multiple GoTrueClient instances' warning and repeated setup cost) ──
   function sharedSb() {
@@ -1078,60 +881,6 @@
     if (amt) amt.textContent = 'Included';
     if (lbl) lbl.textContent = 'with your Cana Membership';
   };
-
-  async function memberStartFlow() {
-    var btn = document.getElementById('paywall-btn');
-    if (btn) { btn.disabled = true; btn.textContent = 'Starting...'; }
-    try {
-      var co = window._companyDetails || {};
-      var chData = window._chData || {};
-      var mergedCo = Object.assign({}, co, {
-        name: co.name || chData.company_name || '',
-        company_name: co.name || chData.company_name || '',
-        chData: chData
-      });
-
-      // Paid add-on chosen: take payment FIRST. Nothing is generated and no
-      // email goes out until Stripe confirms. Generation happens on return.
-      if (window._wantsExpertReview) {
-        if (await startMemberAddonPayment(mergedCo)) return;
-      }
-
-      var res = await fetch('/.netlify/functions/member-start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenderId: tenderId,
-          includeSq: false, // SQ auto-fill paused for launch - see SQ_FEATURE_PAUSED note
-          companyDetails: mergedCo,
-          accessToken: window._authToken || '',
-          wantsReview: false
-        })
-      });
-      var data = await res.json();
-      if (!res.ok || !data.member) throw new Error(data.error || 'Membership could not be verified');
-
-      // No add-on: the base bid is included in membership, generate now.
-      showProcessingScreen(data.jobId, data.email);
-      fetch('/.netlify/functions/generate-cana-background', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jobId: data.jobId,
-          tenderId: data.tenderId || tenderId,
-          sessionId: 'member_' + data.jobId,
-          wantsReview: false,
-          tier: 'none',
-          includeSq: data.includeSq,
-          companyDetails: data.companyDetails || mergedCo
-        })
-      }).catch(function(e){ console.error('Background trigger failed:', e.message); });
-      pollJobStatus(data.jobId);
-    } catch (e) {
-      alert('Could not start: ' + e.message);
-      if (btn) { btn.disabled = false; window.applyMemberPaywall(); }
-    }
-  }
 
   // CH lookup functions
   var _chSearchTimer = null;
