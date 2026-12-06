@@ -1,6 +1,6 @@
 // Starts a Cana generation job for an ACTIVE MEMBER without a Stripe payment.
-// Mirrors cana-verify's job creation exactly; membership is re-verified
-// server-side so the bypass cannot be forged from the browser.
+// Membership is re-verified server-side so the bypass cannot be forged from
+// the browser.
 
 const { checkRate, checkKey, tooMany } = require('./_rate-limit');
 const { memberInfo, enterpriseSeatOwner, companyProfileByUser, enterpriseScope } = require('./_membership');
@@ -159,7 +159,7 @@ exports.handler = async (event) => {
       }
     }
 
-    // ── Create job record (identical shape to cana-verify) ──
+    // ── Create job record ──
     var jobId = 'job_' + Date.now() + '_' + Math.random().toString(36).substring(2, 8);
     var jobRes = await fetch(sbUrl + '/rest/v1/cana_jobs', {
       method: 'POST',

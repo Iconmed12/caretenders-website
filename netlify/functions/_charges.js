@@ -1,7 +1,7 @@
 // Shared bits for pay-on-account review charges: prices + the Stripe calls to
 // charge a member's saved card off-session (server-side, no Apple/Google cut).
-// Prices match the add-on prices bought during a generation (see cana-checkout
-// / plan-checkout): Response Only Review £250, Full Tender Review £750.
+// Prices match the review add-ons site-wide: Response Only Review £250,
+// Full Tender Review £750.
 
 // Pence. Kept in step with the review add-on prices site-wide.
 const REVIEW_PRICES = { response: 25000, full: 75000 };
