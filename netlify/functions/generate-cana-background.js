@@ -896,6 +896,9 @@ exports.handler = async (event) => {
             : 'RESPONSE REVIEW (included with plan): please review and sharpen the responses against the scoring criteria within 48 hours.';
           subjectPrefix = (reviewScope === 'full' ? 'FULL REVIEW (plan): ' : 'RESPONSE REVIEW (plan): ');
           banner = '<div style="background:#e7f6f9;border:1px solid #0891a3;border-radius:8px;padding:12px 16px;margin-bottom:16px;color:#075e6b;font-weight:700;">' + scopeLine + '</div>';
+        } else if (reviewSource === 'on_account') {
+          subjectPrefix = 'REVIEW (on account): ';
+          banner = '<div style="background:#e0f2fe;border:1px solid #0284c7;border-radius:8px;padding:12px 16px;margin-bottom:16px;color:#075985;font-weight:700;">EXPERT REVIEW (on account): the member has used their included allowance this year, so this review is billed to their Business Account. Please review and sharpen the attached responses against the scoring criteria within 48 hours.</div>';
         } else {
           subjectPrefix = 'REVIEW REQUESTED: ';
           banner = '<div style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:12px 16px;margin-bottom:16px;color:#92400e;font-weight:700;">EXPERT REVIEW PURCHASED: please review and sharpen the attached responses against the scoring criteria within 48 hours.</div>';
@@ -921,23 +924,30 @@ exports.handler = async (event) => {
     if (orderTier === 'review' || orderTier === 'review_docs') {
       try {
         var rcType = (reviewScope === 'full' || orderTier === 'review_docs') ? 'full' : 'response';
-        var rcAmount = orderTier === 'review_docs' ? 75000 : (reviewSource === 'included' ? 0 : 25000);
+        // Price: included reviews are £0; otherwise a full review or review+docs is
+        // £750 and a response review is £250. An on-account review keeps the real
+        // price but is billed to the member's Business Account (status on_account,
+        // not paid) so it counts toward their balance until the admin settles it.
+        var rcAmount = (reviewSource === 'included') ? 0
+          : ((reviewScope === 'full' || orderTier === 'review_docs') ? 75000 : 25000);
+        var onAccount = (reviewSource === 'on_account');
+        var rcRow = {
+          user_id: '00000000-0000-0000-0000-000000000000',
+          email: clientEmail,
+          review_type: rcType,
+          tender_id: String(tenderId || ''),
+          tender_title: (tender.title || '') + (lotName ? ' - ' + lotName : ''),
+          amount: rcAmount,
+          status: onAccount ? 'on_account' : 'paid',
+          stripe_payment_intent: orderRef
+        };
+        if (!onAccount) rcRow.paid_at = new Date().toISOString();
         await fetch(sbUrl + '/rest/v1/review_charges', {
           method: 'POST',
           headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify({
-            user_id: '00000000-0000-0000-0000-000000000000',
-            email: clientEmail,
-            review_type: rcType,
-            tender_id: String(tenderId || ''),
-            tender_title: (tender.title || '') + (lotName ? ' - ' + lotName : ''),
-            amount: rcAmount,
-            status: 'paid',
-            paid_at: new Date().toISOString(),
-            stripe_payment_intent: orderRef
-          })
+          body: JSON.stringify(rcRow)
         });
-        console.log('Delivery job created for review:', orderRef, rcType);
+        console.log('Delivery job created for review:', orderRef, rcType, rcRow.status);
       } catch (e) { console.log('Delivery job insert failed (non-fatal):', e.message); }
     }
 

@@ -11,6 +11,7 @@
 // agreed Business Account ceiling inside Cana Gold).
 
 const { requireAdmin, logAudit } = require('./_admin-auth');
+const { billingIdentity, settleOnAccount } = require('./_account');
 
 const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
 const MAX_LIMIT = 150000; // £1,500 in pence
@@ -124,6 +125,23 @@ exports.handler = async (event) => {
 
       var admin = (event._adminIdentity && event._adminIdentity.email) || null;
       var now = new Date().toISOString();
+
+      // Settle marks the account's on-account charges as paid, which frees the
+      // member's available balance. It does not change the business_accounts row,
+      // so it is handled on its own, before the field-patch actions below.
+      if (action === 'settle') {
+        var one = await fetch(SB_URL + '/rest/v1/business_accounts?id=eq.' + encodeURIComponent(id) + '&select=account_email&limit=1', {
+          headers: { apikey: key, Authorization: 'Bearer ' + key }
+        });
+        var orows = await one.json().catch(function () { return null; });
+        var acctEmail = (Array.isArray(orows) && orows[0] && orows[0].account_email) || null;
+        if (!acctEmail) return { statusCode: 404, headers: cors, body: JSON.stringify({ error: 'Account not found' }) };
+        var ident = await billingIdentity(acctEmail);
+        var settled = await settleOnAccount(ident.emails, key);
+        await logAudit(event, 'business-account:settle', { id: id, settled: settled });
+        return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, settled: settled }) };
+      }
+
       var fields;
 
       if (action === 'approve') {
