@@ -284,8 +284,10 @@ function requiresCqcRating(t) {
 function isNonCqcEligible(t) { return isCare(t) && !requiresCqcRating(t); }
 
 // Imported tenders awaiting approval (or rejected) belong only on the Tender Import
-// page. The main tabs, dashboard and counts show approved listings only.
-function isApproved(t) { return t.status !== 'pending_review' && t.status !== 'rejected'; }
+// page. Expired tenders belong only on the Expired tab. The main tabs (Care,
+// Commercial, Non-CQC), dashboard and counts show live listings only, so an
+// expired tender drops off those lists automatically the moment it expires.
+function isApproved(t) { return t.status !== 'pending_review' && t.status !== 'rejected' && t.status !== 'expired'; }
 
 function autoDetectCategory(text) {
   const t = (text||'').toLowerCase();
