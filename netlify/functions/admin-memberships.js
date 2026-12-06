@@ -67,25 +67,42 @@ function termFrom(sub) {
   };
 }
 
+// Business Account status per email, so a member row can flag a pending request
+// (the standalone Business accounts page was folded into the member profile).
+async function businessByEmail() {
+  try {
+    var r = await fetch(SB_URL + '/rest/v1/business_accounts?select=account_email,status&order=applied_at.desc', { headers: svcHeaders() });
+    if (!r.ok) return {};
+    var rows = await r.json();
+    if (!Array.isArray(rows)) return {};
+    var map = {};
+    rows.forEach(function (b) { var k = (b.account_email || '').toLowerCase(); if (k && !map[k]) map[k] = b.status; });
+    return map;
+  } catch (e) { return {}; }
+}
+
 async function listApplications() {
   var res = await fetch(SB_URL + '/rest/v1/membership_applications?select=*&order=applied_at.desc&limit=500', { headers: svcHeaders() });
   var rows = await res.json();
   if (!Array.isArray(rows)) rows = [];
   var invMap = await invoicesByApplication();
+  var baMap = await businessByEmail();
 
   var actEmails = [];
   rows.forEach(function (a) { if (a.status === 'activated' && a.email) actEmails.push((a.email || '').toLowerCase()); });
   var subMap = await subsByEmail(actEmails);
 
-  var pending = 0, approved = 0, activated = 0;
+  var pending = 0, approved = 0, activated = 0, baPending = 0;
   rows.forEach(function (a) {
     a.invoice = invMap[a.id] || null;
     a.term = (a.status === 'activated') ? termFrom(subMap[(a.email || '').toLowerCase()]) : null;
+    a.business_status = baMap[(a.email || '').toLowerCase()] || null;
+    if (a.business_status === 'pending') baPending++;
     if (a.status === 'pending') pending++;
     else if (a.status === 'approved') approved++;
     else if (a.status === 'activated') activated++;
   });
-  return { applications: rows, summary: { pending: pending, approved: approved, activated: activated } };
+  return { applications: rows, summary: { pending: pending, approved: approved, activated: activated, baPending: baPending } };
 }
 
 async function getApplication(id) {
