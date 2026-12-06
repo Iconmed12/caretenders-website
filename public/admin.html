@@ -76,9 +76,8 @@
 <button class="nav-item" id="navItx" onclick="showPage('itx',this)"><i class="ti ti-briefcase"></i> ITX Procurement <span class="nav-badge" id="sbItx">0</span></button>
 <button class="nav-item" id="navMemberships" onclick="showPage('memberships',this)"><i class="ti ti-id-badge-2"></i> Memberships <span class="nav-badge" id="sbMemberships">0</span></button>
 <button class="nav-item" id="navKnowledge" onclick="showPage('knowledge',this)"><i class="ti ti-brain"></i> Knowledge Base</button>
-      <button class="nav-item" id="navUsers" style="display:none" onclick="showPage('users',this)"><i class="ti ti-user-circle"></i> Users <span class="nav-badge" id="sbUsers">0</span></button>
       <button class="nav-item" id="navStaff" style="display:none" onclick="showPage('staff',this)"><i class="ti ti-users"></i> Staff</button>
-      <button class="nav-item" onclick="showPage('settings',this)"><i class="ti ti-settings"></i> Settings</button>
+      <button class="nav-item" id="navSettings" onclick="showPage('settings',this)"><i class="ti ti-settings"></i> Settings</button>
       <button class="nav-item" onclick="window.open('index.html','_blank')"><i class="ti ti-external-link"></i> View live site</button>
     </div>
     <div class="sidebar-footer">
@@ -420,6 +419,7 @@
     <!-- STAFF PAGE (owner/manager only) -->
     <div class="page" id="page-users">
       <div style="max-width:1100px">
+        <button onclick="showPage('settings', document.getElementById('navSettings'))" style="background:none;border:none;color:var(--text-light);font-size:0.84rem;cursor:pointer;font-family:inherit;padding:0 0 12px;display:inline-flex;align-items:center;gap:5px;"><i class="ti ti-arrow-left" style="font-size:15px;"></i> Back to settings</button>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.25rem">
           <div class="table-card" style="padding:16px"><div style="font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-light)">Total users</div><div style="font-size:26px;font-weight:700;margin-top:4px" id="uCountTotal">-</div></div>
           <div class="table-card" style="padding:16px"><div style="font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-light)">Members</div><div style="font-size:26px;font-weight:700;margin-top:4px;color:#1a7a3f" id="uCountMembers">-</div></div>
@@ -469,6 +469,11 @@
 
     <div class="page" id="page-settings">
       <div style="max-width:640px;">
+        <div id="settingsAccountsCard" style="display:none;background:#fff;border-radius:12px;box-shadow:var(--card-shadow);padding:1.5rem;margin-bottom:1.75rem;">
+          <h2 style="font-size:1.1rem;font-weight:600;margin-bottom:0.25rem;">User accounts</h2>
+          <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:1rem;line-height:1.6;">Your login and your staff logins. Members are managed on the Memberships board, where each member profile has its own password reset, membership and delete controls. Use this screen for staff, or to create a one-off test login.</p>
+          <button onclick="showPage('users', document.getElementById('navSettings'))" style="background:#1a7a3f;color:#fff;border:none;border-radius:8px;padding:10px 18px;font-weight:600;font-size:0.88rem;cursor:pointer;font-family:inherit;"><i class="ti ti-user-circle" style="font-size:14px;vertical-align:-2px;"></i> Open user accounts</button>
+        </div>
         <h2 style="font-size:1.1rem;font-weight:600;margin-bottom:0.25rem;">Integrations</h2>
         <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:1.75rem;">Your connected services and integration status.</p>
         <div style="background:#fff;border-radius:12px;box-shadow:var(--card-shadow);padding:1.5rem;margin-bottom:1rem;">

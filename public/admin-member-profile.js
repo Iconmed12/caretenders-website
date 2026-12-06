@@ -128,7 +128,50 @@ function mpOverview() {
     mpRow('Job title', jobTitle) +
     mpRow('Turnover', turnover) +
     mpRow('Applied', mpDate(app.applied_at)) +
-  '</div>';
+  '</div>' + mpAccount();
+}
+
+// Account controls, moved here from the old Users tab. Reuses the functions in
+// admin-users.js (resetUserPassword, openMembershipModal, deleteUser), which read
+// from ALL_USERS. That list is preloaded at login for owner/manager, and
+// mpAccountAction tops it up if needed.
+function mpAccount() {
+  var email = _mp.email || '';
+  if (!email) return '';
+  var u = mpFindUser(email);
+  var signIn = '';
+  if (u) {
+    var last = u.last_sign_in_at ? mpDate(u.last_sign_in_at) : 'Never signed in';
+    var conf = u.confirmed ? 'confirmed' : 'unconfirmed';
+    signIn = '<div style="border:0.5px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px;">' +
+      '<span style="color:var(--text-muted);">Last sign-in</span><div>' + mpEsc(last) + ' &middot; ' + conf + '</div></div>';
+  }
+  var e = mpEsc(email);
+  return '<p class="mp-sec-label" style="margin-top:1.4rem;">Account</p>' + signIn +
+    '<div style="display:flex;flex-direction:column;gap:8px;">' +
+      '<button class="ba-btn ba-decline" style="justify-content:center;" onclick="mpAccountAction(\'reset\',\'' + e + '\',this)"><i class="ti ti-mail" style="font-size:14px;vertical-align:-2px;margin-right:4px;"></i>Send password reset</button>' +
+      '<button class="ba-btn ba-decline" style="justify-content:center;" onclick="mpAccountAction(\'manage\',\'' + e + '\',this)"><i class="ti ti-id-badge-2" style="font-size:14px;vertical-align:-2px;margin-right:4px;"></i>Manage membership</button>' +
+      '<button class="ba-btn" style="justify-content:center;color:#c53030;border-color:#f0c2c2;" onclick="mpAccountAction(\'delete\',\'' + e + '\',this)"><i class="ti ti-trash" style="font-size:14px;vertical-align:-2px;margin-right:4px;"></i>Delete login</button>' +
+    '</div>';
+}
+
+function mpFindUser(email) {
+  var list = (typeof ALL_USERS !== 'undefined' && ALL_USERS) ? ALL_USERS : [];
+  var want = String(email || '').toLowerCase();
+  return list.filter(function (x) { return String(x.email || '').toLowerCase() === want; })[0];
+}
+
+async function mpAccountAction(kind, email, btn) {
+  if (kind === 'reset') { if (typeof resetUserPassword === 'function') resetUserPassword(email, btn); return; }
+  // manage / delete need the auth account from ALL_USERS. Make sure it is loaded.
+  var u = mpFindUser(email);
+  if (!u && typeof loadUsers === 'function') { try { await loadUsers(); } catch (e) {} u = mpFindUser(email); }
+  if (!u) { if (typeof showToast === 'function') showToast('No login found for ' + email + ' yet.', 'error'); else alert('No login found for ' + email + ' yet.'); return; }
+  if (kind === 'manage') { if (typeof openMembershipModal === 'function') openMembershipModal(email); return; }
+  if (kind === 'delete') {
+    var isMember = (u.membership && u.membership.member) ? '1' : '';
+    if (typeof deleteUser === 'function') deleteUser(u.id, email, isMember, btn);
+  }
 }
 
 // Application decision controls (moved off the main board into the profile).

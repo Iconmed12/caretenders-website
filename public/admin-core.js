@@ -149,8 +149,9 @@ function applyRoleVisibility() {
   if (kb) kb.style.display = isOwner ? '' : 'none';
   var staff = document.getElementById('navStaff');
   if (staff) staff.style.display = isManagerUp ? '' : 'none';
-  var usersNav = document.getElementById('navUsers');
-  if (usersNav) usersNav.style.display = isManagerUp ? '' : 'none';
+  // Users now lives inside Settings as a card, not a top-level nav item.
+  var usersCard = document.getElementById('settingsAccountsCard');
+  if (usersCard) usersCard.style.display = isManagerUp ? '' : 'none';
   // The account wipe (Danger zone, Settings) is owner-only.
   var danger = document.getElementById('dangerZone');
   if (danger) danger.style.display = isOwner ? '' : 'none';
@@ -322,7 +323,7 @@ function showPage(page, btn) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', itx:'ITX Procurement', memberships:'Memberships', staff:'Staff', users:'Users', settings:'Settings' };
   document.getElementById('topbarTitle').textContent = titles[page] || page;
   ['aiUploadBtn','addTenderBtn','aiCommercialBtn','addCommercialBtn','aiNonCqcBtn','addNonCqcBtn'].forEach(function(id) {

@@ -187,6 +187,9 @@ async function doDelete(id, email, mode) {
     if (typeof showToast === 'function') showToast(email + (mode === 'full' ? ' permanently deleted' : ' login deleted'), 'success');
     closeMembershipModal();
     loadUsers();
+    // If this was triggered from a member profile, close it and refresh the board.
+    if (typeof closeMemberProfile === 'function') closeMemberProfile();
+    if (typeof loadMemberships === 'function') loadMemberships();
   } catch (e) {
     if (btn) { btn.disabled = false; btn.textContent = mode === 'full' ? 'Delete permanently' : 'Delete login only'; }
     if (typeof showToast === 'function') showToast(e.message, 'error'); else alert(e.message);
@@ -389,6 +392,7 @@ async function mmSave() {
     if (typeof showToast === 'function') showToast('Membership set for ' + email, 'success');
     closeMembershipModal();
     loadUsers();
+    if (typeof mpRefresh === 'function') mpRefresh();
   } catch (e) {
     btn.disabled = false; btn.textContent = 'Save membership';
     if (typeof showToast === 'function') showToast(e.message, 'error'); else alert(e.message);
@@ -408,6 +412,7 @@ async function mmDowngrade() {
     if (typeof showToast === 'function') showToast(email + ' set to Free', 'success');
     closeMembershipModal();
     loadUsers();
+    if (typeof mpRefresh === 'function') mpRefresh();
   } catch (e) {
     if (btn) { btn.disabled = false; btn.textContent = 'Save membership'; }
     if (typeof showToast === 'function') showToast(e.message, 'error'); else alert(e.message);
