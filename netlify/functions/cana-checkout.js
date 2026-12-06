@@ -22,7 +22,7 @@ exports.handler = async (event) => {
     let chosenTier = tier || (wantsReview ? 'review' : 'none');
     if (['none','review','review_docs'].indexOf(chosenTier) === -1) chosenTier = 'none';
 
-    // Prices in pence: base bid 48000 (£480), Professional Response Review add-on
+    // Prices in pence: base bid 48000 (£480), Response Only Review add-on
     // 25000 (£250), Full Tender Review add-on 75000 (£750).
     // PRE-LAUNCH SAFETY: with a LIVE key everything is forced to £1 so no real
     // money can move before launch. TEST keys charge the real prices so the full

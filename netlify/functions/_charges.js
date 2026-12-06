@@ -1,11 +1,11 @@
 // Shared bits for pay-on-account review charges: prices + the Stripe calls to
 // charge a member's saved card off-session (server-side, no Apple/Google cut).
 // Prices match the add-on prices bought during a generation (see cana-checkout
-// / plan-checkout): Professional Response Review £250, Full Tender Review £750.
+// / plan-checkout): Response Only Review £250, Full Tender Review £750.
 
 // Pence. Kept in step with the review add-on prices site-wide.
 const REVIEW_PRICES = { response: 25000, full: 75000 };
-const REVIEW_LABEL = { response: 'Professional Response Review', full: 'Full Tender Review' };
+const REVIEW_LABEL = { response: 'Response Only Review', full: 'Full Tender Review' };
 
 function priceFor(type) { return REVIEW_PRICES[type] || 0; }
 function labelFor(type) { return REVIEW_LABEL[type] || 'Review'; }
