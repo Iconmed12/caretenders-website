@@ -421,6 +421,29 @@ function renderNonCqcTable() {
   }).join('');
 }
 
+// Permanently delete every expired tender. Expired listings are public tenders
+// whose deadline has passed; removing them does not touch member or billing data.
+// Deletes run server-side (clear-expired) with the service key.
+async function clearAllExpired() {
+  var expired = allTenders.filter(function(t){ return t.status === 'expired'; });
+  if (!expired.length) { if (typeof showToast==='function') showToast('No expired tenders to clear', 'success'); return; }
+  if (!confirm('Permanently delete all ' + expired.length + ' expired tenders?\n\nThey are removed from the database and cannot be recovered. The importer will still bring in fresh tenders at its next run.')) return;
+  var btn = document.getElementById('clearExpiredBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
+  try {
+    var res = await fetch('/.netlify/functions/clear-expired', { method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }), body: '{}' });
+    var data = await res.json();
+    if (!res.ok) throw new Error(data.error || ('Failed (' + res.status + ')'));
+    allTenders = allTenders.filter(function(t){ return t.status !== 'expired'; });
+    renderAll();
+    if (typeof showToast==='function') showToast('Cleared ' + (data.deleted || expired.length) + ' expired tenders', 'success');
+  } catch (e) {
+    if (typeof showToast==='function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message);
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="ti ti-trash" style="font-size:14px;vertical-align:-2px;"></i> Clear all expired'; }
+  }
+}
+
 function renderExpiredTable() {
   var q = (document.getElementById('expired-search').value||'').toLowerCase();
   var rows = allTenders.filter(function(t){

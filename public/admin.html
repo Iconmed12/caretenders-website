@@ -520,8 +520,9 @@
     </div>
   </div>
   <div class="table-card">
-    <div class="table-toolbar">
+    <div class="table-toolbar" style="display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;">
       <input class="table-search" id="expired-search" type="text" placeholder="Search expired..." oninput="renderExpiredTable()">
+      <button id="clearExpiredBtn" onclick="clearAllExpired()" style="background:#fef2f2;color:#dc2626;border:1px solid #fca5a5;padding:8px 14px;border-radius:8px;font-size:0.82rem;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;"><i class="ti ti-trash" style="font-size:14px;vertical-align:-2px;"></i> Clear all expired</button>
     </div>
     <table class="data-table">
       <thead><tr><th>Tender</th><th>Organisation</th><th>Deadline</th><th>Actions</th></tr></thead>
