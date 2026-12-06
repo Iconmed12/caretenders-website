@@ -93,7 +93,7 @@
 
     <!-- NO ENTERPRISE: create one -->
     <div id="view-create" style="display:none">
-      <div class="top"><div><h1>Create your company circle</h1><p>Set up your enterprise account and invite up to 5 people from your organisation.</p></div></div>
+      <div class="top"><div><h1>Create your company circle</h1><p>Set up your enterprise account and invite a colleague from your organisation.</p></div></div>
       <div class="panel">
         <h2>Company details</h2>
         <p>This groups your team under one account. Each person keeps their own profile and bids.</p>
@@ -196,12 +196,12 @@ async function load(){
   var ent=d.enterprise||{}; var members=d.members||[];
   document.getElementById('org-box').style.display='block';
   document.getElementById('org-name').textContent=ent.name||'';
-  document.getElementById('org-seats').textContent='Enterprise · '+(d.seats_used||0)+' of '+(ent.seat_limit||5)+' seats';
-  document.getElementById('t-seats').textContent=(d.seats_used||0)+' / '+(ent.seat_limit||5);
+  document.getElementById('org-seats').textContent='Enterprise · '+(d.seats_used||0)+' of '+(ent.seat_limit||2)+' seats';
+  document.getElementById('t-seats').textContent=(d.seats_used||0)+' / '+(ent.seat_limit||2);
   document.getElementById('t-bids').textContent=members.reduce((a,m)=>a+(m.bids||0),0);
   document.getElementById('t-active').textContent=members.filter(m=>m.status==='active').length;
   document.getElementById('t-depts').textContent=new Set(members.map(m=>(m.department||'').trim()).filter(Boolean)).size;
-  var full=(d.seats_used||0)>=(ent.seat_limit||5);
+  var full=(d.seats_used||0)>=(ent.seat_limit||2);
   document.getElementById('inv-btn').disabled=full;
   document.getElementById('inv-msg').textContent=full?'All seats are in use. Remove a member to free a seat.':'';
   document.getElementById('members-body').innerHTML=members.map(function(m){

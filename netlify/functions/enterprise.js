@@ -100,7 +100,7 @@ exports.handler = async (event) => {
       if (!name) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter a company name.' }) };
       var existing = await findEnterpriseForUser();
       if (existing) return { statusCode: 409, headers: cors, body: JSON.stringify({ error: 'You are already part of an enterprise.' }) };
-      var ins = await sb('/rest/v1/enterprises', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ name: name, owner_user_id: user.id, owner_email: user.email, seat_limit: 5 }) });
+      var ins = await sb('/rest/v1/enterprises', { method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ name: name, owner_user_id: user.id, owner_email: user.email, seat_limit: 2 }) });
       if (!ins.ok) { var et = await ins.text(); return { statusCode: 500, headers: cors, body: JSON.stringify({ error: et.substring(0, 150) }) }; }
       var ent = (await ins.json())[0];
       // Owner is seat #1.
@@ -120,7 +120,7 @@ exports.handler = async (event) => {
       // Seat limit check (invited + active).
       var cRes = await sb('/rest/v1/enterprise_members?enterprise_id=eq.' + encodeURIComponent(entId) + '&status=in.(invited,active)&select=id');
       var used = cRes.ok ? (await cRes.json()).length : 0;
-      if (used >= (mine.ent.seat_limit || 5)) return { statusCode: 409, headers: cors, body: JSON.stringify({ error: 'All ' + (mine.ent.seat_limit || 5) + ' seats are in use. Remove a member to free a seat.' }) };
+      if (used >= (mine.ent.seat_limit || 2)) return { statusCode: 409, headers: cors, body: JSON.stringify({ error: 'All ' + (mine.ent.seat_limit || 2) + ' seats are in use. Remove a member to free a seat.' }) };
       var tok = token();
       // A row may already exist for this email (unique per enterprise). If it is
       // active/invited, block. If it was removed/revoked earlier, reactivate it

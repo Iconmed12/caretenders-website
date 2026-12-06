@@ -102,7 +102,7 @@ exports.handler = async (event) => {
     // Team: the enterprise they OWN, or one they are a member of.
     var team = null;
     var entId = ownedEnt ? ownedEnt.id : null;
-    var seatCap = ownedEnt ? (ownedEnt.seat_limit || ownedEnt.seats || 5) : 5;
+    var seatCap = ownedEnt ? (ownedEnt.seat_limit || ownedEnt.seats || 2) : 2;
     if (!entId) {
       var seat = await sbGet('/rest/v1/enterprise_members?email=eq.' + e + '&select=enterprise_id&limit=1');
       if (seat[0]) entId = seat[0].enterprise_id;
