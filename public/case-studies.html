@@ -3,125 +3,104 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Case Studies | Cana Bids</title>
-<meta name="description" content="How organisations use Cana Bids to discover opportunities and prepare tender responses.">
+<title>Customer Stories | Cana Bids</title>
+<meta name="description" content="How organisations use Cana Bids to support their tender activities and pursue new contract opportunities.">
+<meta property="og:title" content="Customer Stories | Cana Bids">
+<meta property="og:description" content="How organisations use Cana Bids to support their tender activities and pursue new contract opportunities.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
-    --navy:#0B1929; --navy-mid:#112236; --teal:#00C9E0; --teal-dk:#0099AA;
-    --amber:#F5A623; --white:#ffffff; --offwhite:#F4F6F9; --muted:#6B8FA3;
-    --ink:#33475b; --green:#1a7a3f;
-    --border:rgba(11,25,41,0.09);
+    --navy:#0D1B2A; --ink:#0F172A; --body:#334155; --sec:#64748B;
+    --turq:#0891B2; --line:#E2E8F0; --bg:#F8FAFC; --white:#ffffff;
+    --good-bg:#ECFDF3; --good:#067647;
   }
   html { scroll-behavior: smooth; }
-  body { font-family:'Inter',sans-serif; background:var(--offwhite); color:var(--navy); min-height:100vh; }
-
-  .topbar { background:#07111C; padding:0 2rem; height:36px; display:flex; align-items:center; justify-content:space-between; }
-  .topbar-left { font-size:0.72rem; color:rgba(255,255,255,0.45); letter-spacing:0.04em; }
-  .topbar-left a { color:var(--teal); text-decoration:none; font-weight:500; }
-  .topbar-right { font-size:0.72rem; color:rgba(255,255,255,0.35); }
-
-  nav { background:var(--navy); padding:0 2rem; display:flex; align-items:center; justify-content:space-between; height:62px; position:sticky; top:0; z-index:100; border-bottom:1px solid rgba(255,255,255,0.06); }
-  .nav-logo { display:flex; align-items:baseline; gap:8px; text-decoration:none; }
-  .nav-logo-img { height:48px; width:auto; display:block; }
-  .nav-logo-main { font-size:1.15rem; font-weight:600; color:var(--white); letter-spacing:-0.02em; }
-  .nav-logo-main span { color:var(--teal); }
-  .nav-logo-by { font-size:0.7rem; color:rgba(255,255,255,0.35); letter-spacing:0.04em; }
-  nav ul { list-style:none; display:flex; gap:1.75rem; align-items:center; }
-  nav ul a { color:rgba(255,255,255,0.65); text-decoration:none; font-size:0.88rem; transition:color 0.2s; }
-  nav ul a:hover { color:var(--white); }
-  .nav-active { color:var(--teal) !important; }
-  .nav-admin { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.13); border-radius:6px; padding:6px 14px; font-size:0.82rem !important; color:rgba(255,255,255,0.75) !important; }
+  body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; -webkit-font-smoothing:antialiased; }
 
   /* HERO */
-  .hero { background:var(--white); padding:5rem 2rem 4rem; text-align:center; position:relative; overflow:hidden; border-bottom:1px solid var(--border); }
-  .hero::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse 70% 55% at 50% -10%,rgba(0,201,224,0.1) 0%,transparent 65%); pointer-events:none; }
-  .hero-eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:0.75rem; color:var(--teal-dk); letter-spacing:0.12em; text-transform:uppercase; font-weight:700; margin-bottom:1.5rem; }
-  .hero h1 { font-family:'Inter',sans-serif; font-weight:800; letter-spacing:-0.03em; font-size:clamp(2rem,5vw,3.2rem); color:var(--navy); line-height:1.15; margin-bottom:1rem; max-width:680px; margin-left:auto; margin-right:auto; }
-  .hero h1 em { font-style:normal; color:var(--teal-dk); }
-  .hero p { font-size:1rem; color:var(--muted); max-width:520px; margin:0 auto; line-height:1.78; }
+  .cs-hero { max-width:1180px; margin:0 auto; padding:3.5rem 2rem 1rem; }
+  .cs-eyebrow { font-size:0.75rem; font-weight:600; color:var(--turq); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:0.8rem; }
+  .cs-hero h1 { font-size:36px; font-weight:600; letter-spacing:-0.025em; color:var(--ink); line-height:1.15; margin-bottom:0.7rem; }
+  .cs-hero p { font-size:15px; font-weight:400; color:var(--body); line-height:1.65; max-width:620px; }
 
-  /* STATS */
-  .stats-strip { background:var(--white); border-top:1px solid var(--border); border-bottom:1px solid var(--border); padding:2rem; display:flex; justify-content:center; gap:1.2rem; flex-wrap:wrap; }
-  .stat { text-align:center; background:var(--offwhite); border:1px solid var(--border); border-radius:14px; padding:1.1rem 2rem; min-width:170px; }
-  .stat-num { font-size:1.7rem; font-weight:800; color:var(--navy); display:block; letter-spacing:-0.02em; }
-  .stat-label { font-size:0.72rem; color:var(--muted); margin-top:4px; letter-spacing:0.04em; }
+  /* GRID */
+  .cs-grid { max-width:1180px; margin:0 auto; padding:2.5rem 2rem 4rem; display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; align-items:stretch; }
+  @media(max-width:900px){ .cs-grid{ grid-template-columns:1fr; max-width:520px; } }
 
-  /* CASE STUDIES GRID */
-  .cases-section { max-width:1060px; margin:0 auto; padding:4rem 2rem 6rem; }
-  .cases-section-title { font-size:0.75rem; font-weight:600; color:var(--muted); letter-spacing:0.1em; text-transform:uppercase; margin-bottom:2.5rem; }
+  .cs-card { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:28px; display:flex; flex-direction:column; }
+  .cs-card-top { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:1.1rem; }
+  .cs-sector { font-size:13px; font-weight:500; color:var(--sec); }
+  .cs-badge { display:inline-flex; align-items:center; gap:5px; background:var(--good-bg); color:var(--good); font-size:12px; font-weight:500; padding:4px 10px; border-radius:999px; white-space:nowrap; }
+  .cs-badge svg { width:13px; height:13px; }
 
-  .cases-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:1.5rem; }
+  .cs-title { font-size:20px; font-weight:600; letter-spacing:-0.025em; color:var(--ink); line-height:1.3; margin-bottom:0.5rem; }
+  .cs-auth { font-size:13px; font-weight:500; color:var(--body); margin-bottom:1rem; }
+  .cs-summary { font-size:14px; font-weight:400; color:var(--body); line-height:1.65; flex:1; }
 
-  .case-card { background:var(--white); border:1px solid var(--border); border-radius:18px; overflow:hidden; transition:transform 0.2s, box-shadow 0.2s; cursor:pointer; display:flex; flex-direction:column; box-shadow:0 10px 30px rgba(11,25,41,0.06); }
-  .case-card:hover { transform:translateY(-4px); box-shadow:0 16px 44px rgba(11,25,41,0.13); }
+  .cs-divider { border:0; border-top:1px solid var(--line); margin:1.4rem 0; }
 
-  .case-head { background:var(--navy); padding:1.5rem 1.6rem 1.4rem; position:relative; overflow:hidden; }
-  .case-head::after { content:''; position:absolute; top:-45px; right:-45px; width:160px; height:160px; background:radial-gradient(circle,rgba(0,201,224,0.22),transparent 70%); pointer-events:none; }
-  .case-chips { display:flex; gap:7px; margin-bottom:1rem; position:relative; }
-  .case-won-badge { display:inline-flex; align-items:center; gap:5px; background:rgba(26,201,120,0.18); color:#5ef0a8; font-size:0.68rem; font-weight:700; padding:4px 11px; border-radius:999px; }
-  .case-won-badge::before { content:'✓'; font-weight:800; }
-  .case-ai-badge { display:inline-flex; align-items:center; background:rgba(0,201,224,0.16); color:#7fe6f2; font-size:0.68rem; font-weight:700; padding:4px 11px; border-radius:999px; }
+  .cs-stats { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.4rem; }
+  .cs-stat { position:relative; }
+  .cs-stat + .cs-stat { padding-left:1rem; border-left:1px solid var(--line); }
+  .cs-stat-val { font-size:24px; font-weight:600; letter-spacing:-0.02em; color:var(--ink); line-height:1.1; }
+  .cs-stat-lbl { font-size:12px; font-weight:400; color:var(--sec); margin-top:3px; }
 
-  .case-org { font-size:0.68rem; font-weight:600; color:var(--teal); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:5px; position:relative; }
-  .case-title { font-size:1.1rem; font-weight:800; color:#fff; line-height:1.3; position:relative; }
-  .case-body { padding:1.3rem 1.6rem 0.4rem; flex:1; }
-  .case-desc { font-size:0.84rem; color:var(--ink); line-height:1.65; }
+  .cs-link { display:inline-flex; align-items:center; gap:7px; background:none; border:0; padding:0; font-family:'Inter',sans-serif; font-size:14px; font-weight:600; color:var(--turq); cursor:pointer; text-decoration:none; align-self:flex-start; }
+  .cs-link svg { width:15px; height:15px; transition:transform 0.15s; }
+  .cs-link:hover svg { transform:translateX(3px); }
 
-  .case-card-bottom { padding:1.2rem 1.6rem 1.5rem; display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
-  .case-tile { background:var(--offwhite); border-radius:11px; padding:11px 10px; text-align:center; }
-  .case-stat-label { font-size:0.62rem; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; margin-bottom:4px; }
-  .case-stat-value { font-size:1.02rem; font-weight:800; color:var(--navy); }
-  .case-tile.won { background:rgba(26,122,63,0.1); }
-  .case-stat-value.green { color:var(--green); }
-  .case-stat-value.teal  { color:var(--teal-dk); }
+  /* CLOSING CTA */
+  .cs-cta { max-width:1180px; margin:0 auto 4rem; padding:0 2rem; }
+  .cs-cta-inner { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:2.6rem 2rem; text-align:center; }
+  .cs-cta-inner h2 { font-size:24px; font-weight:600; letter-spacing:-0.025em; color:var(--ink); margin-bottom:0.6rem; }
+  .cs-cta-inner p { font-size:14px; font-weight:400; color:var(--body); line-height:1.65; max-width:460px; margin:0 auto 1.6rem; }
+  .cs-cta-btns { display:flex; gap:0.8rem; justify-content:center; flex-wrap:wrap; }
+  .cs-btn { display:inline-block; border-radius:10px; padding:11px 22px; font-size:14px; font-weight:600; font-family:'Inter',sans-serif; text-decoration:none; transition:filter 0.15s; }
+  .cs-btn.primary { background:var(--navy); color:#fff; }
+  .cs-btn.primary:hover { filter:brightness(1.15); }
+  .cs-btn.ghost { background:#fff; border:1px solid var(--line); color:var(--ink); }
+  .cs-btn.ghost:hover { border-color:var(--sec); }
 
-  .case-quote-block { max-width:1060px; margin:0 auto 4rem; padding:0 2rem; }
-  .case-quote { background:var(--offwhite); border:1px solid var(--border); border-radius:16px; padding:2.5rem; position:relative; overflow:hidden; }
-  .case-quote::before { content:''; position:absolute; top:-30px; right:-30px; width:160px; height:160px; background:radial-gradient(circle,rgba(0,201,224,0.1) 0%,transparent 70%); pointer-events:none; }
-  .case-quote-mark { font-size:3rem; color:var(--teal-dk); line-height:1; margin-bottom:0.5rem; font-family:'Inter',sans-serif; letter-spacing:-0.02em; }
-  .case-quote p { font-size:1.05rem; color:var(--navy); line-height:1.75; font-style:italic; margin-bottom:1.25rem; max-width:720px; }
-  .case-quote-author { font-size:0.85rem; color:var(--muted); }
-  .case-quote-author strong { color:var(--navy); display:block; margin-bottom:2px; }
-
-  /* CTA STRIP */
-  .cta-strip { background:var(--teal); padding:4rem 2rem; text-align:center; }
-  .cta-strip h2 { font-family:'Inter',sans-serif; letter-spacing:-0.02em; font-size:clamp(1.6rem,4vw,2.4rem); color:var(--navy); margin-bottom:0.75rem; line-height:1.2; }
-  .cta-strip p { font-size:0.95rem; color:rgba(11,25,41,0.65); margin-bottom:2rem; max-width:440px; margin-left:auto; margin-right:auto; line-height:1.7; }
-  .cta-strip-btns { display:flex; gap:1rem; justify-content:center; flex-wrap:wrap; }
-  .cta-btn-dark { background:var(--navy); color:var(--white); border:none; border-radius:10px; padding:13px 26px; font-size:0.92rem; font-weight:700; font-family:'Inter',sans-serif; cursor:pointer; text-decoration:none; transition:background 0.2s; }
-  .cta-btn-dark:hover { background:#112236; }
-  .cta-btn-outline { background:transparent; color:var(--navy); border:2px solid rgba(11,25,41,0.25); border-radius:10px; padding:12px 26px; font-size:0.92rem; font-weight:600; font-family:'Inter',sans-serif; cursor:pointer; text-decoration:none; transition:background 0.2s; }
-  .cta-btn-outline:hover { background:rgba(11,25,41,0.08); }
+  /* MODAL */
+  .cs-modal-overlay { position:fixed; inset:0; background:rgba(13,27,42,0.55); z-index:400; display:none; align-items:center; justify-content:center; padding:2rem 1rem; }
+  .cs-modal-overlay.show { display:flex; }
+  .cs-modal { background:var(--white); border-radius:12px; width:100%; max-width:640px; max-height:88vh; overflow-y:auto; padding:32px; position:relative; }
+  .cs-modal-close { position:absolute; top:18px; right:18px; width:32px; height:32px; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; color:var(--sec); display:flex; align-items:center; justify-content:center; }
+  .cs-modal-close:hover { color:var(--ink); border-color:var(--sec); }
+  .cs-modal-close svg { width:15px; height:15px; }
+  .cs-modal-top { display:flex; align-items:center; gap:10px; margin-bottom:0.9rem; }
+  .cs-modal h2 { font-size:24px; font-weight:600; letter-spacing:-0.025em; color:var(--ink); line-height:1.25; margin-bottom:0.3rem; padding-right:2.5rem; }
+  .cs-modal-auth { font-size:13px; font-weight:500; color:var(--body); margin-bottom:1.6rem; }
+  .cs-modal-stats { display:flex; gap:2rem; padding:1rem 0 1.4rem; border-bottom:1px solid var(--line); margin-bottom:1.6rem; }
+  .cs-modal-stats .cs-stat-val { font-size:22px; }
+  .cs-section { margin-bottom:1.4rem; }
+  .cs-section:last-child { margin-bottom:0; }
+  .cs-section h3 { font-size:14px; font-weight:600; color:var(--ink); margin-bottom:0.4rem; }
+  .cs-section p { font-size:14px; font-weight:400; color:var(--body); line-height:1.65; }
 
   footer { background:var(--navy); padding:2.5rem 2rem 1.5rem; }
-  .footer-inner { max-width:900px; margin:0 auto; display:flex; justify-content:space-between; align-items:flex-start; gap:2rem; flex-wrap:wrap; }
-  .footer-brand p { font-family:'Inter',sans-serif; letter-spacing:-0.02em; font-size:1.1rem; color:var(--white); margin-bottom:4px; }
-  .footer-brand span { font-size:0.78rem; color:rgba(255,255,255,0.35); }
-  .footer-brand a { color:var(--teal); text-decoration:none; }
-  .footer-contact { text-align:right; font-size:0.82rem; color:rgba(255,255,255,0.4); line-height:1.9; }
-  .footer-contact a { color:rgba(255,255,255,0.55); text-decoration:none; }
-  .footer-contact a:hover { color:var(--teal); }
-  .footer-bottom { max-width:900px; margin:1.5rem auto 0; border-top:1px solid rgba(255,255,255,0.06); padding-top:1rem; font-size:0.75rem; color:rgba(255,255,255,0.25); display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; }
-
-  @media(max-width:640px) {
-    .cases-grid { grid-template-columns:1fr; }
-    .case-card-bottom { grid-template-columns:1fr 1fr; }
-    .stats-strip { gap:2rem; }
-  }
+  .foot-grid { max-width:1060px; margin:0 auto; display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:2rem; }
+  .foot-brand .wm { font-size:1.1rem; color:#fff; font-weight:700; }
+  .foot-brand .wm b { color:var(--turq); }
+  .foot-brand p { font-size:0.82rem; color:rgba(255,255,255,0.45); line-height:1.6; margin-top:0.5rem; }
+  footer h5 { color:#fff; font-size:0.82rem; font-weight:600; margin-bottom:0.7rem; }
+  footer ul { list-style:none; }
+  footer ul li { margin-bottom:0.4rem; }
+  footer ul a { color:rgba(255,255,255,0.5); text-decoration:none; font-size:0.82rem; }
+  footer ul a:hover { color:var(--turq); }
+  .foot-bottom { max-width:1060px; margin:1.8rem auto 0; border-top:1px solid rgba(255,255,255,0.08); padding-top:1rem; font-size:0.75rem; color:rgba(255,255,255,0.35); display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.5rem; }
+  .foot-bottom a { color:rgba(255,255,255,0.5); text-decoration:none; }
+  @media(max-width:760px){ .foot-grid{ grid-template-columns:1fr 1fr; } }
 </style>
 <link rel="stylesheet" href="/site-chrome.css">
-  
   <style id="cana-header-css">nav:not(.ch-nav){display:none!important}body{padding-top:67px!important}#cana-header{position:fixed;top:0;left:0;right:0;z-index:300;background:#fff;border-bottom:1px solid #eef1f5;font-family:'Inter',system-ui,Arial,sans-serif}#cana-header .ch-nav{max-width:1280px;margin:0 auto;padding:0 2rem;height:66px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:1rem}#cana-header .ch-logo{justify-self:start;display:inline-flex;align-items:center;gap:9px;text-decoration:none;line-height:1}#cana-header .ch-word{font-weight:700;font-size:1.5rem;letter-spacing:-0.02em;color:#0b1929}#cana-header .ch-word b{color:#00C9E0;font-weight:700;margin-left:0.3em}#cana-header .ch-links{justify-self:center;display:flex;gap:1.9rem;list-style:none;margin:0;padding:0}#cana-header .ch-links a{color:#33475b;text-decoration:none;font-size:0.92rem;font-weight:500;white-space:nowrap}#cana-header .ch-links a.on,#cana-header .ch-links a:hover{color:#0891a3}#cana-header .ch-auth{justify-self:end;display:flex;align-items:center;gap:14px;white-space:nowrap}#cana-header .ch-btn{background:#00c9e0;color:#04303a;font-weight:700;border-radius:10px;padding:9px 16px;text-decoration:none;font-size:14px}#cana-header .ch-btn:hover{filter:brightness(.96)}#cana-header .ch-link{color:#5b6b78;font-size:13px;text-decoration:none;cursor:pointer;background:none;border:none;font-family:inherit}#cana-header .ch-link:hover{color:#0b1929}#cana-header .ch-status{display:inline-flex;align-items:center;gap:9px;color:#0b1929;font-weight:600;font-size:14px}#cana-header .ch-coin{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800}@media(max-width:860px){#cana-header .ch-links{display:none}#cana-header .ch-nav{grid-template-columns:1fr auto;padding:0 1rem}#cana-header .ch-status{display:none}}</style>
 </head>
 <body>
-<!--CANA_HEADER_START--><header id="cana-header"><nav class="ch-nav"><a href="/" class="ch-logo"><svg viewBox="0 0 64 64" style="height:40px;width:40px;flex:none" aria-hidden="true"><path d="M46 17 A22 22 0 1 0 46 47" fill="none" stroke="#0b1929" stroke-width="7" stroke-linecap="round"/><path d="M24 33 l6 6 L44 22" fill="none" stroke="#00C9E0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ch-word">Cana<b>Bids</b></span></a><ul class="ch-links"><li><a href="/">Home</a></li><li><a href="/tenders.html">Opportunities</a></li><li><a href="/plans.html">Membership</a></li><li><a href="/case-studies.html" class="on">Case Studies</a></li><li><a href="/contact.html">Contact</a></li></ul><div class="ch-auth" id="nav-right"><a href="/login.html" class="ch-link">Member Login</a><a href="/plans.html" class="ch-btn">Become a Member</a></div></nav></header><script>(function(){try{var c=JSON.parse(localStorage.getItem("cana_nav")||"null");var a=document.getElementById("nav-right");if(!a||!c||!c.signedIn)return;var p=c.member?(c.plan||null):false;var lab=p?(p.charAt(0).toUpperCase()+p.slice(1)+" member"):"Member";var g=(p==="gold");var grad=g?"radial-gradient(circle at 34% 28%,#f8ebb4,#d8b038)":"radial-gradient(circle at 34% 28%,#d6f3f8,#00c9e0)";var fg=g?"#5f4c0e":"#04303a";var ch=p?p.charAt(0).toUpperCase():"M";var s="";if(p!==false){s+="<span class=\"ch-status\"><span class=\"ch-coin\" style=\"background:"+grad+";color:"+fg+";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 1px 2px rgba(0,0,0,.2)\">"+ch+"</span>"+lab+"</span>";}s+="<a href=\"/dashboard.html\" class=\"ch-btn\">My dashboard</a><a href=\"#\" data-signout class=\"ch-link\">Sign out</a>";a.innerHTML=s;}catch(e){}})();</script><!--CANA_HEADER_END-->
-
+<!--CANA_HEADER_START--><header id="cana-header"><nav class="ch-nav"><a href="/" class="ch-logo"><svg viewBox="0 0 64 64" style="height:40px;width:40px;flex:none" aria-hidden="true"><path d="M46 17 A22 22 0 1 0 46 47" fill="none" stroke="#0b1929" stroke-width="7" stroke-linecap="round"/><path d="M24 33 l6 6 L44 22" fill="none" stroke="#00C9E0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="ch-word">Cana<b>Bids</b></span></a><ul class="ch-links"><li><a href="/">Home</a></li><li><a href="/tenders.html">Opportunities</a></li><li><a href="/plans.html">Membership</a></li><li><a href="/case-studies.html" class="on">Customer Stories</a></li><li><a href="/contact.html">Contact</a></li></ul><div class="ch-auth" id="nav-right"><a href="/login.html" class="ch-link">Member Login</a><a href="/plans.html" class="ch-btn">Become a Member</a></div></nav></header><script>(function(){try{var c=JSON.parse(localStorage.getItem("cana_nav")||"null");var a=document.getElementById("nav-right");if(!a||!c||!c.signedIn)return;var p=c.member?(c.plan||null):false;var lab=p?(p.charAt(0).toUpperCase()+p.slice(1)+" member"):"Member";var g=(p==="gold");var grad=g?"radial-gradient(circle at 34% 28%,#f8ebb4,#d8b038)":"radial-gradient(circle at 34% 28%,#d6f3f8,#00c9e0)";var fg=g?"#5f4c0e":"#04303a";var ch=p?p.charAt(0).toUpperCase():"M";var s="";if(p!==false){s+="<span class=\"ch-status\"><span class=\"ch-coin\" style=\"background:"+grad+";color:"+fg+";box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 1px 2px rgba(0,0,0,.2)\">"+ch+"</span>"+lab+"</span>";}s+="<a href=\"/dashboard.html\" class=\"ch-btn\">My dashboard</a><a href=\"#\" data-signout class=\"ch-link\">Sign out</a>";a.innerHTML=s;}catch(e){}})();</script><!--CANA_HEADER_END-->
 
 <nav>
   <a href="/" class="nav-logo">
@@ -129,162 +108,200 @@
   </a>
   <ul>
     <li><a href="/">Home</a></li>
-    <li><a href="/">Opportunities</a></li>
-    <!-- commercial-hidden-for-launch: <li><a href="/">Commercial</a></li> -->
-    <li><a href="/case-studies.html" class="nav-active">Case Studies</a></li>
+    <li><a href="/tenders.html">Opportunities</a></li>
+    <li><a href="/plans.html">Membership</a></li>
+    <li><a href="/case-studies.html" class="nav-active">Customer Stories</a></li>
     <li><a href="/contact.html">Contact</a></li>
-
   </ul>
 </nav>
 
 <!-- HERO -->
-<div class="hero">
-  <div class="hero-eyebrow">Powered by Cana</div>
-  <h1>Tenders <em>won</em> using Cana</h1>
-  <p>Real results from real organisations who used Cana to produce submission-ready bids tailored to each specific tender, delivered by email within a couple of hours.</p>
+<div class="cs-hero">
+  <div class="cs-eyebrow">Customer stories</div>
+  <h1>Customer stories</h1>
+  <p>Discover how organisations use Cana to support their tender activities and pursue new contract opportunities.</p>
 </div>
 
-<!-- STATS -->
-<div class="stats-strip">
-  <div class="stat"><span class="stat-num">£4.2M+</span><span class="stat-label">Contract value won</span></div>
-  <div class="stat"><span class="stat-num">47 min</span><span class="stat-label">Avg. turnaround</span></div>
-  <div class="stat"><span class="stat-num">38+</span><span class="stat-label">Tenders submitted</span></div>
+<!-- GRID -->
+<div class="cs-grid">
+
+  <!-- Story 1 -->
+  <div class="cs-card">
+    <div class="cs-card-top">
+      <span class="cs-sector">Health &amp; social care</span>
+      <span class="cs-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Framework awarded</span>
+    </div>
+    <div class="cs-title">Domiciliary Care Framework</div>
+    <div class="cs-auth">Birmingham City Council</div>
+    <p class="cs-summary">A small domiciliary care provider with 12 staff had tried twice before to win local authority work without success. Cana loaded Birmingham's framework questions, drew out their team and training details, and produced responses aligned to the council's quality criteria. The bid was ready in 52 minutes and secured their first framework placement.</p>
+    <hr class="cs-divider">
+    <div class="cs-stats">
+      <div class="cs-stat"><div class="cs-stat-val">&pound;1.2M</div><div class="cs-stat-lbl">Opportunity value</div></div>
+      <div class="cs-stat"><div class="cs-stat-val">52 min</div><div class="cs-stat-lbl">Preparation time</div></div>
+    </div>
+    <button class="cs-link" onclick="openCase('c1')">Read case study <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+  </div>
+
+  <!-- Story 2 -->
+  <div class="cs-card">
+    <div class="cs-card-top">
+      <span class="cs-sector">Health &amp; social care</span>
+      <span class="cs-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Contract awarded</span>
+    </div>
+    <div class="cs-title">Supported Living Services</div>
+    <div class="cs-auth">Lancashire County Council</div>
+    <p class="cs-summary">A supported living provider moving into Lancashire had strong experience but no in-house bid writer. Cana took the ITT questions and the provider's details and produced a full quality response covering methodology, staffing, safeguarding and social value, framed around Lancashire's commissioning priorities. In 41 minutes they had a submission that won a three-year contract.</p>
+    <hr class="cs-divider">
+    <div class="cs-stats">
+      <div class="cs-stat"><div class="cs-stat-val">&pound;850K</div><div class="cs-stat-lbl">Opportunity value</div></div>
+      <div class="cs-stat"><div class="cs-stat-val">41 min</div><div class="cs-stat-lbl">Preparation time</div></div>
+    </div>
+    <button class="cs-link" onclick="openCase('c2')">Read case study <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+  </div>
+
+  <!-- Story 3 -->
+  <div class="cs-card">
+    <div class="cs-card-top">
+      <span class="cs-sector">Facilities management</span>
+      <span class="cs-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Contract awarded</span>
+    </div>
+    <div class="cs-title">Commercial Cleaning Services</div>
+    <div class="cs-auth">Thurrock Council</div>
+    <p class="cs-summary">A commercial cleaning company with a strong local reputation but no public sector bidding history used Cana to enter the market. Cana produced the method statement, TUPE response and quality answers tailored to Thurrock's requirements around CRB checks, COSHH compliance and infection control. The submission took 38 minutes and won the contract at the first attempt.</p>
+    <hr class="cs-divider">
+    <div class="cs-stats">
+      <div class="cs-stat"><div class="cs-stat-val">&pound;210K</div><div class="cs-stat-lbl">Opportunity value</div></div>
+      <div class="cs-stat"><div class="cs-stat-val">38 min</div><div class="cs-stat-lbl">Preparation time</div></div>
+    </div>
+    <button class="cs-link" onclick="openCase('c3')">Read case study <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></button>
+  </div>
+
 </div>
 
-
-<!-- CASE STUDIES GRID -->
-<div class="cases-section">
-  <div class="cases-section-title">All case studies</div>
-  <div class="cases-grid">
-
-    <!-- Case 1 -->
-    <div class="case-card">
-      <div class="case-head">
-        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
-        <div class="case-org">Birmingham City Council · West Midlands</div>
-        <div class="case-title">Domiciliary Care Framework Older Adults</div>
-      </div>
-      <div class="case-body"><div class="case-desc">A small domiciliary care provider with 12 staff had never won a local authority contract. They had tried twice before with no success. Using Cana, their bid was written in 52 minutes. The system loaded the exact questions from Birmingham's framework, asked the provider about their team, training, and approach to care and produced answers that directly addressed the council's quality criteria. They were awarded a place on the framework and received their first call-off within 6 weeks.</div></div>
-      <div class="case-card-bottom">
-        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£1.2M</div></div>
-        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">52 mins</div></div>
-        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
-      </div>
+<!-- CLOSING CTA -->
+<div class="cs-cta">
+  <div class="cs-cta-inner">
+    <h2>Pursue your next contract with Cana</h2>
+    <p>Discover live opportunities, prepare tailored tender responses and manage your company evidence, all within one dedicated platform.</p>
+    <div class="cs-cta-btns">
+      <a href="/plans.html" class="cs-btn primary">Become a member</a>
+      <a href="/tenders.html" class="cs-btn ghost">Explore opportunities</a>
     </div>
-
-    <!-- Case 2 -->
-    <div class="case-card">
-      <div class="case-head">
-        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
-        <div class="case-org">Lancashire County Council · North West</div>
-        <div class="case-title">Supported Living Services Learning Disabilities</div>
-      </div>
-      <div class="case-body"><div class="case-desc">A supported living provider expanding into Lancashire had strong experience but no in-house bid writer. Cana was given the ITT questions and the provider's company information. It produced a complete quality response covering methodology, staffing, safeguarding, and social value all framed around Lancashire's specific commissioning priorities. The provider was awarded a 3-year contract, their largest to date.</div></div>
-      <div class="case-card-bottom">
-        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£850K</div></div>
-        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">41 mins</div></div>
-        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
-      </div>
-    </div>
-
-    <!-- Case 3 -->
-    <div class="case-card">
-      <div class="case-head">
-        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
-        <div class="case-org">Thurrock Council · Essex</div>
-        <div class="case-title">Commercial Cleaning Services Corporate Office Estate</div>
-      </div>
-      <div class="case-body"><div class="case-desc">A commercial cleaning company with strong local experience but no history of public sector bidding used Cana to enter the market. The system produced a method statement, TUPE response, and all quality questions tailored to Thurrock's specific requirements around CRB checks, COSHH compliance, and infection control. They won the contract on their first attempt, beating two established competitors.</div></div>
-      <div class="case-card-bottom">
-        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£210K</div></div>
-        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">38 mins</div></div>
-        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
-      </div>
-    </div>
-
-    <!-- Case 4 -->
-    <div class="case-card">
-      <div class="case-head">
-        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
-        <div class="case-org">Stockport MBC · Greater Manchester</div>
-        <div class="case-title">Entry-Level Homecare Framework New Provider</div>
-      </div>
-      <div class="case-body"><div class="case-desc">A newly registered care provider CQC registered but not yet rated used Cana to apply for a lower-barrier homecare framework designed for emerging providers. Cana understood the tender's appetite for new entrants and framed the responses around potential, training standards, and a credible growth plan rather than an extensive track record. The provider was admitted to the framework and began delivering care within 8 weeks of submission.</div></div>
-      <div class="case-card-bottom">
-        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£120K</div></div>
-        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">55 mins</div></div>
-        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
-      </div>
-    </div>
-
-    <!-- Case 5 -->
-    <div class="case-card">
-      <div class="case-head">
-        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
-        <div class="case-org">STAR Procurement · North West</div>
-        <div class="case-title">Construction and Refurbishment Works Framework</div>
-      </div>
-      <div class="case-body"><div class="case-desc">A small construction firm bidding for their first public sector framework used Cana to complete a complex multi-document submission including methodology, social value, and a fully costed pricing schedule. Cana loaded the STAR Procurement questions automatically and built responses around the company's project history, Real Living Wage commitment, and local employment record. They scored above the threshold on all quality questions and secured a place on the framework.</div></div>
-      <div class="case-card-bottom">
-        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£70K/yr</div></div>
-        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">63 mins</div></div>
-        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
-      </div>
-    </div>
-
-    <!-- Case 6 -->
-    <div class="case-card">
-      <div class="case-head">
-        <div class="case-chips"><span class="case-won-badge">Tender Won</span><span class="case-ai-badge">Cana</span></div>
-        <div class="case-org">NHS Integrated Care Board · East Midlands</div>
-        <div class="case-title">Mental Health Support Services Community Outreach</div>
-      </div>
-      <div class="case-body"><div class="case-desc">A mental health charity with excellent frontline experience but limited administrative capacity used Cana to compete against much larger organisations for an NHS community outreach contract. The system tailored every response to the ICB's commissioning framework, incorporating NHS terminology, outcome measurement approaches, and safeguarding standards. They won on quality score alone, outperforming two national providers.</div></div>
-      <div class="case-card-bottom">
-        <div class="case-tile"><div class="case-stat-label">Value</div><div class="case-stat-value">£340K</div></div>
-        <div class="case-tile time"><div class="case-stat-label">Time</div><div class="case-stat-value teal">49 mins</div></div>
-        <div class="case-tile won"><div class="case-stat-label">Result</div><div class="case-stat-value green">Won</div></div>
-      </div>
-    </div>
-
   </div>
 </div>
 
-<!-- CTA STRIP -->
-<div class="cta-strip">
-  <h2>Ready to write your winning tender?</h2>
-  <p>Browse our live opportunities and let Cana write your responses tailored to the specific tender, delivered by email within a couple of hours.</p>
-  <div class="cta-strip-btns">
-    <a href="/" class="cta-btn-dark">Try Cana now</a>
-    <a href="/" class="cta-btn-outline">Browse tenders</a>
+<!-- MODAL -->
+<div class="cs-modal-overlay" id="cs-modal-overlay" onclick="if(event.target===this)closeCase()">
+  <div class="cs-modal" role="dialog" aria-modal="true" aria-labelledby="cs-modal-title">
+    <button class="cs-modal-close" aria-label="Close" onclick="closeCase()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    <div class="cs-modal-top">
+      <span class="cs-sector" id="cs-modal-sector"></span>
+      <span class="cs-badge" id="cs-modal-badge"></span>
+    </div>
+    <h2 id="cs-modal-title"></h2>
+    <div class="cs-modal-auth" id="cs-modal-auth"></div>
+    <div class="cs-modal-stats">
+      <div class="cs-stat"><div class="cs-stat-val" id="cs-modal-val"></div><div class="cs-stat-lbl">Opportunity value</div></div>
+      <div class="cs-stat"><div class="cs-stat-val" id="cs-modal-time"></div><div class="cs-stat-lbl">Preparation time</div></div>
+    </div>
+    <div id="cs-modal-body"></div>
   </div>
 </div>
 
 <!-- FOOTER -->
-<footer><div class="wrap">
+<footer>
   <div class="foot-grid">
     <div class="foot-brand">
       <span class="wm">Cana <b>Bids</b></span>
-      <p>Care tender discovery, preparation and bid management for ambitious UK care providers.</p>
+      <p>Tender discovery, preparation and bid management for ambitious UK organisations.</p>
     </div>
     <div>
       <h5>Platform</h5>
-      <ul><li><a href="/tenders.html">Opportunities</a></li><li><a href="/">Bid preparation</a></li><li><a href="/">Tender alerts</a></li><li><a href="/">Evidence library</a></li><li><a href="/plans.html">Membership</a></li></ul>
+      <ul><li><a href="/tenders.html">Opportunities</a></li><li><a href="/plans.html">Membership</a></li><li><a href="/case-studies.html">Customer stories</a></li></ul>
     </div>
     <div>
-      <h5>Care services</h5>
-      <ul><li><a href="/tenders.html">Domiciliary care</a></li><li><a href="/tenders.html">Supported living</a></li><li><a href="/tenders.html">Residential care</a></li><li><a href="/tenders.html">Children's care</a></li><li><a href="/tenders.html">Mental health services</a></li><li><a href="/tenders.html">Complex care</a></li></ul>
+      <h5>Sectors</h5>
+      <ul><li><a href="/tenders.html">Care and support</a></li><li><a href="/tenders.html">Facilities</a></li><li><a href="/tenders.html">Professional services</a></li></ul>
     </div>
     <div>
       <h5>Resources</h5>
-      <ul><li><a href="/case-studies.html">Case studies</a></li><li><a href="/plans.html">Membership</a></li><li><a href="mailto:hello@getcana.co.uk">Help centre</a></li></ul>
+      <ul><li><a href="/case-studies.html">Customer stories</a></li><li><a href="/plans.html">Membership</a></li><li><a href="mailto:hello@getcana.co.uk">Help centre</a></li></ul>
     </div>
   </div>
   <div class="foot-bottom">
     <span>&copy; 2026 Cana Bids. A Cana Technology product.</span>
     <span><a href="/privacy.html">Privacy Policy</a> &middot; <a href="/cookies.html">Cookie Policy</a> &middot; <a href="/delete-account.html">Delete account</a> &middot; hello@getcana.co.uk</span>
   </div>
-</div></footer>
+</footer>
+
+<script>
+  var CASES = {
+    c1: {
+      sector: 'Health &amp; social care',
+      badge: 'Framework awarded',
+      title: 'Domiciliary Care Framework',
+      auth: 'Birmingham City Council',
+      value: '&pound;1.2M', time: '52 min',
+      body: [
+        ['Organisation overview', 'A small domiciliary care provider in the West Midlands with a team of 12 staff. Strong on frontline care, but with no previous success winning local authority work.'],
+        ['The challenge', 'They had bid for a place on Birmingham City Council’s framework twice before without success, and had no in-house bid writer to tailor their responses to the council’s quality criteria.'],
+        ['How they used Cana', 'Cana loaded the exact questions from Birmingham’s framework, then asked the provider about their team, training and approach to care. It produced answers that directly addressed the council’s quality criteria. The full bid was prepared in 52 minutes.'],
+        ['The outcome', 'They were awarded a place on the framework, their first local authority placement, and received their first call-off within six weeks.']
+      ]
+    },
+    c2: {
+      sector: 'Health &amp; social care',
+      badge: 'Contract awarded',
+      title: 'Supported Living Services',
+      auth: 'Lancashire County Council',
+      value: '&pound;850K', time: '41 min',
+      body: [
+        ['Organisation overview', 'An established supported living provider for adults with learning disabilities, expanding its services into Lancashire. Strong operational experience, but no dedicated bid writer.'],
+        ['The challenge', 'Entering a new county meant answering Lancashire County Council’s commissioning priorities in detail, across methodology, staffing, safeguarding and social value, with no internal bid-writing resource.'],
+        ['How they used Cana', 'Cana was given the ITT questions and the provider’s company information, and produced a complete quality response covering methodology, staffing, safeguarding and social value, all framed around Lancashire’s specific commissioning priorities. The response was prepared in 41 minutes.'],
+        ['The outcome', 'The provider was awarded a three-year contract, the largest in their history.']
+      ]
+    },
+    c3: {
+      sector: 'Facilities management',
+      badge: 'Contract awarded',
+      title: 'Commercial Cleaning Services',
+      auth: 'Thurrock Council',
+      value: '&pound;210K', time: '38 min',
+      body: [
+        ['Organisation overview', 'A commercial cleaning company with a strong local reputation but no history of public sector bidding, looking to enter the public sector market for the first time.'],
+        ['The challenge', 'Public sector cleaning tenders required a method statement, a TUPE response and detailed quality answers covering CRB checks, COSHH compliance and infection control, none of which the company had produced before.'],
+        ['How they used Cana', 'Cana produced the method statement, the TUPE response and all quality questions, tailored to Thurrock Council’s specific requirements around CRB checks, COSHH compliance and infection control. The submission was prepared in 38 minutes.'],
+        ['The outcome', 'They won the contract on their first attempt, beating two established competitors.']
+      ]
+    }
+  };
+
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  function openCase(id) {
+    var c = CASES[id];
+    if (!c) return;
+    document.getElementById('cs-modal-sector').innerHTML = c.sector;
+    document.getElementById('cs-modal-badge').innerHTML = CHECK + c.badge;
+    document.getElementById('cs-modal-title').innerHTML = c.title;
+    document.getElementById('cs-modal-auth').innerHTML = c.auth;
+    document.getElementById('cs-modal-val').innerHTML = c.value;
+    document.getElementById('cs-modal-time').innerHTML = c.time;
+    var html = '';
+    for (var i = 0; i < c.body.length; i++) {
+      html += '<div class="cs-section"><h3>' + c.body[i][0] + '</h3><p>' + c.body[i][1] + '</p></div>';
+    }
+    document.getElementById('cs-modal-body').innerHTML = html;
+    document.getElementById('cs-modal-overlay').classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeCase() {
+    document.getElementById('cs-modal-overlay').classList.remove('show');
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeCase(); });
+</script>
 <script src="/site-header.js" defer></script>
 </body>
 </html>
