@@ -528,65 +528,66 @@ body.ct .loading-msg,body.ct .empty-state{color:var(--ct-muted);padding:20px 4px
 
 <!-- ══ TENDER DETAIL MODAL ══ -->
 <div class="modal-overlay" id="modal-overlay" onclick="closeModalOnBg(event)">
-  <div class="modal" id="modal">
-    <button class="modal-close" onclick="closeModal()">✕</button>
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" onclick="closeModal()" aria-label="Close">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
 
     <div class="modal-header">
       <div class="modal-badge">
-        <span id="modal-status-badge"></span>
-        <span id="modal-category-badge" style="background:rgba(0,201,224,0.15);border:1px solid rgba(0,201,224,0.25);border-radius:999px;padding:3px 10px;font-size:0.72rem;color:var(--teal);font-weight:500;"></span>
+        <span id="modal-status-badge" class="modal-status"></span>
+        <span id="modal-category-badge" class="modal-cat"></span>
       </div>
       <div class="modal-org" id="modal-org"></div>
-      <div class="modal-title" id="modal-title"></div>
-      <div class="modal-meta-row">
-        <div class="modal-meta-pill" id="modal-value-pill"></div>
-        <div class="modal-meta-pill" id="modal-region-pill"></div>
-        <div class="modal-meta-pill" id="modal-deadline-pill"></div>
-        <div class="modal-meta-pill" id="modal-duration-pill"></div>
+      <h2 class="modal-title" id="modal-title"></h2>
+
+      <div class="modal-value" id="modal-value">
+        <span class="modal-value-label">Contract value</span>
+        <span class="modal-value-figure" id="modal-value-figure"></span>
+      </div>
+
+      <div class="modal-facts" id="modal-facts">
+        <div class="modal-fact" id="modal-fact-deadline"><span class="fact-l">Submission deadline</span><span class="fact-v" id="modal-deadline-v"></span></div>
+        <div class="modal-fact" id="modal-fact-region"><span class="fact-l">Region</span><span class="fact-v" id="modal-region-v"></span></div>
+        <div class="modal-fact" id="modal-fact-duration"><span class="fact-l">Contract duration</span><span class="fact-v" id="modal-duration-v"></span></div>
       </div>
     </div>
 
     <div class="modal-body">
 
-      <!-- Description -->
+      <!-- Opportunity overview -->
       <div class="modal-section" id="modal-desc-section">
-        <div class="modal-section-title">About this tender</div>
-        <p id="modal-desc"></p>
+        <h3 class="modal-section-title">Opportunity overview</h3>
+        <p id="modal-desc" class="modal-desc clamp"></p>
+        <button type="button" id="modal-desc-toggle" class="modal-readmore" onclick="toggleDesc()">Read full description</button>
       </div>
 
-      <!-- Eligibility -->
+      <div class="modal-divider"></div>
+
+      <!-- Eligibility & requirements -->
       <div class="modal-section" id="modal-req-section">
-        <div class="modal-section-title">Eligibility requirements</div>
+        <h3 class="modal-section-title">Eligibility &amp; requirements</h3>
         <ul class="req-list" id="modal-req-list"></ul>
       </div>
 
-      <!-- RUNG 1: CANA (hero) -->
-      <div style="position:relative;background:#fff;border:1px solid var(--border);border-radius:14px;padding:22px;margin-bottom:1.25rem;">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin:0 0 0.65rem;">
-          <div>
-            <div style="font-size:1.05rem;font-weight:700;color:var(--navy);margin-bottom:4px;">Write with Cana</div>
-            <div style="font-size:0.84rem;color:var(--muted);line-height:1.55;">Cana writes your tender responses, tailored to this specific tender using your company information. You review and submit.</div>
-          </div>
-          <div id="modal-price-badge" style="font-size:0.8rem;font-weight:600;color:var(--teal-dk);background:rgba(0,201,224,0.1);padding:5px 12px;border-radius:999px;white-space:nowrap;flex-shrink:0;">Members only</div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:1.1rem;">
-          <div style="display:flex;align-items:flex-start;gap:8px;font-size:0.82rem;color:#33475b;line-height:1.5;"><span style="color:var(--teal-dk);font-weight:700;">✓</span> Tender questions already loaded, nothing to copy</div>
-          <div style="display:flex;align-items:flex-start;gap:8px;font-size:0.82rem;color:#33475b;line-height:1.5;"><span style="color:var(--teal-dk);font-weight:700;">✓</span> Answers tailored to your company and this tender</div>
-          <div style="display:flex;align-items:flex-start;gap:8px;font-size:0.82rem;color:#33475b;line-height:1.5;"><span style="color:var(--teal-dk);font-weight:700;">✓</span> Submission checklist, portal link and completion documents included</div>
-        </div>
-        <!-- Source link, populated by openModal() -->
-        <div id="modal-source-link" style="display:none;margin-bottom:1rem;"></div>
+      <div class="modal-divider"></div>
 
-        <a id="modal-apply-btn" href="/become-member.html"
-           style="display:flex;align-items:center;justify-content:center;gap:9px;background:var(--navy);color:#fff;border-radius:10px;padding:13px 16px;text-decoration:none;font-weight:600;font-size:0.9rem;">
-          <span>Become a Member to bid</span>
-        </a>
-
-        <!-- MEMBERSHIP STRIP. Hidden for members by openModal(). -->
-        <a href="/plans.html" id="modal-upsell" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid #EEF1F5;margin-top:16px;padding-top:16px;text-decoration:none;">
-          <span style="font-size:0.8rem;color:#5a6b7a;line-height:1.5;"><strong style="color:var(--navy);font-weight:600;">Bidding regularly?</strong> Cana Gold covers unlimited bids for your team.</span>
-          <span style="font-size:0.82rem;font-weight:600;color:var(--teal-dk);white-space:nowrap;">View plans &rarr;</span>
-        </a>
+      <!-- Generate with Cana -->
+      <div class="cana-cta" id="modal-cana">
+        <h3 class="cana-cta-title">Generate with Cana</h3>
+        <p class="cana-cta-sub">Move from opportunity to a tailored tender response without the manual preparation.</p>
+        <ul class="cana-cta-list">
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891B2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Tender questions prepared and ready</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891B2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Responses tailored to your organisation</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891B2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Original tender documentation included</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891B2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>Complete tender pack delivered to your inbox</span></li>
+        </ul>
+        <div class="cana-cta-note">
+          <span class="cana-cta-note-main">Unlimited tender generation</span>
+          <span class="cana-cta-note-sub">Included with Cana Gold membership.</span>
+        </div>
+        <a id="modal-apply-btn" class="cana-cta-btn" href="/plans.html"><span>Become a member</span></a>
+        <a id="modal-signin-link" class="cana-cta-secondary" href="/login.html">Already a member? Sign in to generate.</a>
       </div>
 
     </div>

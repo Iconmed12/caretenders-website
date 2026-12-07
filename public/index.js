@@ -164,121 +164,117 @@
 
   /* ── MODAL ── */
   function openModal(t) {
-    // Header
-    document.getElementById('modal-status-badge').outerHTML=`<span id="modal-status-badge">${statusBadge(t.status)}</span>`;
-    document.getElementById('modal-category-badge').textContent=t.category||'';
-    document.getElementById('modal-org').textContent=t.org||t.org||t.organisation||'';
-    document.getElementById('modal-title').textContent=t.title||'';
+    var org = t.org || t.organisation || '';
 
-    // Meta pills
-    setpill('modal-value-pill',   t.value,    'Contract value');
-    setpill('modal-region-pill',  t.region,   'Region');
-    setpill('modal-deadline-pill',t.deadline, 'Deadline');
-    setpill('modal-duration-pill',t.duration, 'Duration');
+    // Status chip: "Open for bidding" for live/open tenders, a plain label otherwise.
+    var st = (t.status || '').toString().toLowerCase();
+    var statusLabel = 'Open for bidding';
+    if (st.indexOf('soon') !== -1) statusLabel = 'Closing soon';
+    else if (st.indexOf('clos') !== -1 || st.indexOf('expired') !== -1) statusLabel = 'Closed';
+    else if (st === 'draft') statusLabel = 'Coming soon';
+    var statusEl = document.getElementById('modal-status-badge');
+    if (statusEl) statusEl.innerHTML = '<span class="dot"></span>' + statusLabel;
 
-    // Description
-    const descEl=document.getElementById('modal-desc');
-    const descSec=document.getElementById('modal-desc-section');
-    if(t.description){ descEl.textContent=t.description; descSec.style.display=''; }
-    else { descEl.textContent='Full tender details available on request. Contact our team for more information.'; descSec.style.display=''; }
+    // Category
+    var catEl = document.getElementById('modal-category-badge');
+    if (catEl) { if (t.category) { catEl.textContent = t.category; catEl.style.display = ''; } else { catEl.style.display = 'none'; } }
 
-    // Eligibility check both field names used across sample data and Supabase
-    const reqSec=document.getElementById('modal-req-section');
-    const reqList=document.getElementById('modal-req-list');
-    const reqs=Array.isArray(t.eligibility) ? t.eligibility :
-               Array.isArray(t.eligibility_requirements) ? t.eligibility_requirements : [];
-    if(reqs.length){
-      reqList.innerHTML=reqs.map(r=>`<li>${r}</li>`).join('');
-      reqSec.style.display='';
-    } else { reqSec.style.display=''; reqList.innerHTML='<li>Please contact us for full eligibility details</li>'; }
+    // Contracting authority above the title
+    var orgEl = document.getElementById('modal-org');
+    if (orgEl) { orgEl.textContent = org; orgEl.style.display = org ? '' : 'none'; }
 
-    // Pricing stored as object in Supabase e.g. { items:[{label,amount}], total, note }
-    const pricingEl=document.getElementById('modal-pricing-items');
-    const pricing=t.pricing||{};
+    // Title, with the authority removed if the data repeats it at the end
+    var title = t.title || '';
+    if (org) {
+      var esc = org.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      title = title.replace(new RegExp('[\\s\\-:,]+' + esc + '\\s*$', 'i'), '').trim();
+    }
+    document.getElementById('modal-title').textContent = title;
 
-    // Handle all pricing formats from Supabase
-    let pricingItems=[];
-    if(Array.isArray(pricing)){
-      pricingItems=pricing;
-    } else if(pricing.items && Array.isArray(pricing.items)){
-      pricingItems=pricing.items;
-    } else if(typeof pricing==='object' && Object.keys(pricing).length){
-      pricingItems=Object.entries(pricing)
-        .filter(([k])=>k!=='total'&&k!=='note'&&k!=='fee_note'&&k!=='price'&&k!=='stripe_link')
-        .map(([k,v])=>({label:k,amount:v}));
+    // Contract value (most prominent figure)
+    var valWrap = document.getElementById('modal-value');
+    var valFig = document.getElementById('modal-value-figure');
+    if (valWrap && valFig) {
+      if (t.value) { valFig.textContent = t.value; valWrap.style.display = ''; }
+      else { valWrap.style.display = 'none'; }
     }
 
-    // Calculate subtotal
-    window._currentTenderSubtotal = 0;
-    window._currentTenderTitle = t.title||'';
-    const itemsSum = sumPricing(pricingItems);
+    // Facts: submission deadline (UK format), region, contract duration
+    setFact('modal-fact-deadline', 'modal-deadline-v', ukDate(t.deadline));
+    setFact('modal-fact-region',   'modal-region-v',   t.region);
+    setFact('modal-fact-duration', 'modal-duration-v', t.duration);
 
-    // Strip currency symbols before parsing
-    function parseFee(v){ return Number(String(v||0).replace(/[^0-9.]/g,''))||0; }
-    const explicitTotal = parseFee(pricing.total) || parseFee(pricing.price) ||
-                          parseFee(t.total_fee)   || parseFee(t.fee) ||
-                          parseFee(t.our_fee)     || parseFee(t.price) || 0;
-
-    const subtotal = explicitTotal || itemsSum || 0;
-    window._currentTenderSubtotal = subtotal;
-    window._currentStripeLink = t.stripe_link||'';
-    const totalIncVat = subtotal ? subtotal : 0;
-
-    // Full bid support was withdrawn, so these elements no longer exist on the
-    // page. Keep the writes guarded so the modal still opens cleanly.
-    if(pricingEl){
-      if(pricingItems.length){
-        pricingEl.innerHTML=pricingItems.map(p=>`
-          <div class="pricing-row">
-            <span class="pricing-label">${p.label||p.name||p.description||''}</span>
-            <span class="pricing-amount">${formatFee(Number(p.amount||p.price||p.value)||0)}</span>
-          </div>
-        `).join('');
-      } else if(subtotal){
-        pricingEl.innerHTML=`<div class="pricing-row"><span class="pricing-label">Tender completion fee</span><span class="pricing-amount">${formatFee(subtotal)}</span></div>`;
-      } else {
-        pricingEl.innerHTML='<div class="pricing-row"><span class="pricing-label">Tender completion fee</span><span class="pricing-amount">Contact us for pricing</span></div>';
-      }
+    // Opportunity overview, with "Read full description" when the text overflows
+    var descEl = document.getElementById('modal-desc');
+    var descToggle = document.getElementById('modal-desc-toggle');
+    descEl.textContent = t.description
+      ? t.description
+      : 'Full tender details available on request. Contact our team for more information.';
+    descEl.classList.add('clamp');
+    if (descToggle) {
+      descToggle.textContent = 'Read full description';
+      descToggle.style.display = 'none';
+      requestAnimationFrame(function () {
+        if (descEl.scrollHeight > descEl.clientHeight + 4) descToggle.style.display = '';
+      });
     }
 
-    var totalFeeEl=document.getElementById('modal-total-fee');
-    if(totalFeeEl) totalFeeEl.textContent=totalIncVat?'£'+totalIncVat.toLocaleString('en-GB'):'Contact us for pricing';
-    var feeNoteEl=document.getElementById('modal-fee-note');
-    if(feeNoteEl) feeNoteEl.textContent=pricing.note||pricing.fee_note||t.fee_note||'Payable on engagement.';
-    // Store stripe link for Pay Now button
-    window._currentStripeLink = t.stripe_link || '';
+    // Eligibility & requirements. No tick is shown when nothing is confirmed.
+    var reqList = document.getElementById('modal-req-list');
+    var reqs = Array.isArray(t.eligibility) ? t.eligibility
+             : Array.isArray(t.eligibility_requirements) ? t.eligibility_requirements : [];
+    var check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0891B2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+    if (reqs.length) {
+      reqList.innerHTML = reqs.map(function (r) { return '<li>' + check + '<span>' + r + '</span></li>'; }).join('');
+    } else {
+      reqList.innerHTML = '<li class="req-note">Eligibility details to be confirmed. Please contact us for the full requirements.</li>';
+    }
 
-    // Cana button. Membership-only: members generate the bid (included), while
-    // everyone else is sent to join. Decide from the cached login state so it is
-    // right on first paint.
+    // Generate with Cana: members generate; everyone else joins. Decide from the
+    // cached login state so it is right on first paint.
     var navCache = {};
     try { navCache = JSON.parse(localStorage.getItem('cana_nav') || '{}') || {}; } catch (e) {}
     var isMember = !!(navCache.signedIn && navCache.tier);
 
-    const applyBtn=document.getElementById('modal-apply-btn');
-    var priceBadge = document.getElementById('modal-price-badge');
-    var upsell = document.getElementById('modal-upsell');
-    // Membership-only: members generate the bid (included); everyone else is
-    // sent to join, there is no per-tender one-off purchase.
+    var applyBtn = document.getElementById('modal-apply-btn');
+    var signinLink = document.getElementById('modal-signin-link');
     if (isMember) {
-      applyBtn.href = '/cana.html?tender=' + (t.id||'');
-      applyBtn.innerHTML = '<span>Write with Cana</span>';
-      if (priceBadge) priceBadge.textContent = 'Included';
+      applyBtn.href = '/cana.html?tender=' + (t.id || '');
+      applyBtn.innerHTML = '<span>Generate this tender</span>';
+      if (signinLink) signinLink.style.display = 'none';
     } else {
-      applyBtn.href = '/become-member.html';
-      applyBtn.innerHTML = '<span>Become a Member to bid</span>';
-      if (priceBadge) priceBadge.textContent = 'Members only';
+      applyBtn.href = '/plans.html';
+      applyBtn.innerHTML = '<span>Become a member</span>';
+      if (signinLink) signinLink.style.display = '';
     }
-    if (upsell) upsell.style.display = 'none';
 
-    // Source link removed from the customer view: customers should not be sent
-    // to the original government notice (they could bypass Cana). The admin has
-    // its own source links for the team.
-    var srcEl = document.getElementById('modal-source-link');
-    if (srcEl) srcEl.style.display = 'none';
+    window._currentTenderTitle = t.title || '';
 
     document.getElementById('modal-overlay').classList.add('open');
-    document.body.style.overflow='hidden';
+    document.body.style.overflow = 'hidden';
+  }
+
+  function setFact(wrapId, valId, val) {
+    var wrap = document.getElementById(wrapId);
+    var el = document.getElementById(valId);
+    if (!wrap || !el) return;
+    if (val) { el.textContent = val; wrap.style.display = ''; }
+    else { wrap.style.display = 'none'; }
+  }
+
+  function ukDate(d) {
+    if (!d) return '';
+    var dt = new Date(d);
+    if (isNaN(dt.getTime())) return String(d);
+    return dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function toggleDesc() {
+    var descEl = document.getElementById('modal-desc');
+    var btn = document.getElementById('modal-desc-toggle');
+    if (!descEl || !btn) return;
+    if (descEl.classList.contains('clamp')) { descEl.classList.remove('clamp'); btn.textContent = 'Show less'; }
+    else { descEl.classList.add('clamp'); btn.textContent = 'Read full description'; }
   }
 
   function setpill(id,val,label){
