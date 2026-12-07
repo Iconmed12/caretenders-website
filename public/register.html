@@ -4,6 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Create Account | Cana Bids</title>
+<script>
+  // Membership-only: public self-serve registration is closed. A visitor with no
+  // invite or purchase context is sent to the Membership page to apply. Arrivals
+  // that carry an email (post-purchase welcome link) or a redirect (invite round
+  // trip) still reach the form so legitimate account creation keeps working.
+  (function(){
+    try {
+      var p = new URLSearchParams(window.location.search);
+      if (!p.get('email') && !p.get('redirect')) {
+        window.location.replace('/plans.html');
+      }
+    } catch(e){}
+  })();
+</script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
