@@ -238,7 +238,7 @@
     // cached login state so it is right on first paint.
     var navCache = {};
     try { navCache = JSON.parse(localStorage.getItem('cana_nav') || '{}') || {}; } catch (e) {}
-    var isMember = !!(navCache.signedIn && navCache.tier);
+    var isMember = !!(navCache.signedIn && navCache.member);
 
     var applyBtn = document.getElementById('modal-apply-btn');
     var signinLink = document.getElementById('modal-signin-link');
