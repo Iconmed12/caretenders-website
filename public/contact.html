@@ -20,7 +20,7 @@
      tidy, centred column capped at a comfortable width. */
   @media(max-width:900px){ .contact-grid{ grid-template-columns:1fr; max-width:560px; gap:26px; } }
 
-  .contact-card{ background:#fff; border:1px solid var(--lg-line); border-radius:16px;
+  .contact-card{ background:#fff; border:1px solid var(--lg-line); border-radius:0;
     padding:26px 24px; box-shadow:0 4px 24px rgba(11,25,41,.05); }
   .contact-card h2{ font-family:'Inter',sans-serif; font-size:20px; font-weight:700;
     color:var(--lg-navy); margin:0 0 4px; }
@@ -30,7 +30,7 @@
   .field label{ display:block; font-size:13px; font-weight:600; color:var(--lg-navy); margin-bottom:6px; }
   .field label .opt{ font-weight:400; color:var(--lg-muted); }
   .field input, .field select, .field textarea{ width:100%; box-sizing:border-box; border:1.5px solid var(--lg-line);
-    border-radius:10px; padding:10px 13px; font-size:14px; font-family:'Inter',sans-serif;
+    border-radius:0; padding:10px 13px; font-size:14px; font-family:'Inter',sans-serif;
     color:var(--lg-ink); background:#fff; outline:none; transition:border-color .15s, box-shadow .15s; }
   .field input:focus, .field select:focus, .field textarea:focus{ border-color:var(--lg-teal);
     box-shadow:0 0 0 3px rgba(8,145,163,.10); }
@@ -42,7 +42,7 @@
   /* Spam trap: a field real people never see or fill. */
   .hp{ position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
 
-  .send-btn{ width:100%; background:var(--lg-navy); color:#fff; border:0; border-radius:11px;
+  .send-btn{ width:100%; background:var(--lg-navy); color:#fff; border:0; border-radius:0;
     padding:14px; font-size:15px; font-weight:700; font-family:'Inter',sans-serif; cursor:pointer;
     transition:background .15s, opacity .15s; }
   .send-btn:hover{ background:#16324b; }
@@ -51,7 +51,7 @@
   /* Hidden until the script shows it with an inline style on a real error. The
      err class only carries the colours, so it must not force display:block or
      the empty box sits there permanently. */
-  .form-alert{ display:none; border-radius:10px; padding:12px 14px; font-size:14px; margin-bottom:16px; line-height:1.5; }
+  .form-alert{ display:none; border-radius:0; padding:12px 14px; font-size:14px; margin-bottom:16px; line-height:1.5; }
   .form-alert.err{ background:#fdeaea; border:1px solid #f3c2c2; color:#a11c22; }
 
   .sent-state{ display:none; text-align:center; padding:20px 6px; }
@@ -65,7 +65,7 @@
   .reach h3{ font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase;
     color:var(--lg-muted); margin:0 0 14px; }
   .reach-item{ display:flex; gap:12px; align-items:flex-start; margin-bottom:20px; }
-  .reach-item .ic{ width:38px; height:38px; border-radius:10px; background:#e7f6f9; color:var(--lg-teal-dk);
+  .reach-item .ic{ width:38px; height:38px; border-radius:0; background:#e7f6f9; color:var(--lg-teal-dk);
     display:flex; align-items:center; justify-content:center; flex:none; }
   .reach-item .ic svg{ width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:1.9;
     stroke-linecap:round; stroke-linejoin:round; }
