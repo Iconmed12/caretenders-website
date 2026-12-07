@@ -169,11 +169,15 @@
     // Status chip: "Open for bidding" for live/open tenders, a plain label otherwise.
     var st = (t.status || '').toString().toLowerCase();
     var statusLabel = 'Open for bidding';
-    if (st.indexOf('soon') !== -1) statusLabel = 'Closing soon';
-    else if (st.indexOf('clos') !== -1 || st.indexOf('expired') !== -1) statusLabel = 'Closed';
-    else if (st === 'draft') statusLabel = 'Coming soon';
+    var statusState = 'is-open';
+    if (st.indexOf('soon') !== -1) { statusLabel = 'Closing soon'; statusState = 'is-soon'; }
+    else if (st.indexOf('clos') !== -1 || st.indexOf('expired') !== -1) { statusLabel = 'Closed'; statusState = 'is-closed'; }
+    else if (st === 'draft') { statusLabel = 'Coming soon'; statusState = 'is-closed'; }
     var statusEl = document.getElementById('modal-status-badge');
-    if (statusEl) statusEl.innerHTML = '<span class="dot"></span>' + statusLabel;
+    if (statusEl) {
+      statusEl.className = 'modal-status ' + statusState;
+      statusEl.innerHTML = '<span class="dot"></span>' + statusLabel;
+    }
 
     // Category
     var catEl = document.getElementById('modal-category-badge');

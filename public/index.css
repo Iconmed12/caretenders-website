@@ -152,8 +152,11 @@
 
   .modal-header { background:#0D1B2A; padding:32px; border-radius:12px 12px 0 0; }
   .modal-badge { display:inline-flex; align-items:center; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
-  .modal-status { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:500; color:#0D1B2A; background:#5ee0ef; border-radius:999px; padding:4px 11px; }
-  .modal-status .dot { width:6px; height:6px; border-radius:50%; background:#0D1B2A; }
+  .modal-status { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:500; border-radius:999px; padding:4px 11px; }
+  .modal-status .dot { width:6px; height:6px; border-radius:50%; background:currentColor; }
+  .modal-status.is-open { color:#064e2b; background:#4ade80; }
+  .modal-status.is-soon { color:#7c2d12; background:#fbbf24; }
+  .modal-status.is-closed { color:#cbd5e1; background:rgba(148,163,184,0.2); border:1px solid rgba(148,163,184,0.35); }
   .modal-cat { font-size:12px; font-weight:500; color:#67e8f9; background:rgba(8,145,178,0.18); border:1px solid rgba(8,145,178,0.4); border-radius:999px; padding:4px 11px; }
   .modal-org { font-size:12px; font-weight:500; letter-spacing:0.04em; text-transform:uppercase; color:#94a3b8; margin-bottom:8px; }
   .modal-title { font-size:26px; font-weight:600; letter-spacing:-0.025em; color:#fff; line-height:1.3; margin:0 0 24px; }
