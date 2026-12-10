@@ -16,6 +16,11 @@ create table if not exists membership_applications (
   phone                text,
   job_title            text,
   company_number       text,
+  address_line1        text,
+  address_line2        text,
+  city                 text,
+  postcode             text,
+  website              text,
   agreement_accepted_at timestamptz,
   status               text not null default 'pending',   -- pending | approved | declined | activated
   note                 text,                              -- optional admin note
@@ -30,6 +35,13 @@ create table if not exists membership_applications (
 
 -- Safe to run on an existing table (adds the column only if missing).
 alter table membership_applications add column if not exists job_title text;
+
+-- Organisation / invoicing details captured on become-member.html (2026-12-10).
+alter table membership_applications add column if not exists address_line1 text;
+alter table membership_applications add column if not exists address_line2 text;
+alter table membership_applications add column if not exists city text;
+alter table membership_applications add column if not exists postcode text;
+alter table membership_applications add column if not exists website text;
 
 alter table membership_applications enable row level security;
 

@@ -26,19 +26,19 @@
   .bs-h1 { font-size:2.1rem; line-height:1.15; letter-spacing:-0.02em; font-weight:800; margin-bottom:1rem; }
   .bs-h1 .g { color:var(--teal); }
   .bs-sub { font-size:0.95rem; line-height:1.65; color:rgba(255,255,255,0.72); margin-bottom:2rem; max-width:34ch; }
-  .plan-card { border:1px solid rgba(255,255,255,0.12); border-radius:16px; padding:1.4rem 1.5rem; background:rgba(255,255,255,0.02); }
+  .plan-card { border:1px solid rgba(255,255,255,0.12); border-radius:0; padding:1.4rem 1.5rem; background:rgba(255,255,255,0.02); }
   .plan-price { display:flex; align-items:baseline; gap:8px; border-left:3px solid var(--teal); padding-left:14px; margin-bottom:2px; }
   .plan-price b { font-size:2rem; font-weight:800; letter-spacing:-0.02em; }
   .plan-price span { font-size:0.95rem; color:rgba(255,255,255,0.75); }
   .plan-term { padding-left:17px; font-size:0.85rem; color:rgba(255,255,255,0.55); margin-bottom:1.1rem; }
   .plan-feat { list-style:none; }
   .plan-feat li { display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid rgba(255,255,255,0.08); font-size:0.9rem; color:rgba(255,255,255,0.9); }
-  .plan-feat li .fi { width:34px; height:34px; border-radius:9px; background:rgba(0,201,224,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .plan-feat li .fi { width:34px; height:34px; border-radius:0; background:rgba(0,201,224,0.12); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
   .plan-feat li .fi svg { width:17px; height:17px; stroke:var(--teal); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 
   /* RIGHT FORM */
   .formside { display:flex; align-items:center; justify-content:center; padding:2.5rem 2rem; }
-  .card { background:#fff; border:1px solid var(--line); border-radius:20px; box-shadow:0 10px 40px rgba(11,25,41,0.06); width:100%; max-width:720px; padding:2.5rem 2.75rem; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:0; box-shadow:0 10px 40px rgba(11,25,41,0.06); width:100%; max-width:720px; padding:2.5rem 2.75rem; }
   @media (max-width:520px){ .card { padding:1.75rem 1.5rem; } }
   .card h1 { font-size:2rem; letter-spacing:-0.02em; font-weight:800; margin-bottom:0.6rem; }
   .card .lead { font-size:0.92rem; color:var(--muted); line-height:1.6; margin-bottom:1.75rem; }
@@ -63,7 +63,7 @@
   .fg label { font-size:0.84rem; font-weight:700; color:var(--ink); }
   .fg label .opt { font-weight:400; color:var(--muted); }
   .inp { position:relative; }
-  .inp input, .inp textarea { width:100%; border:1.5px solid var(--field-line); background:var(--field); border-radius:11px; padding:13px 15px; font-size:0.92rem; font-family:'Inter',sans-serif; color:var(--ink); outline:none; transition:border-color .15s, box-shadow .15s; }
+  .inp input, .inp textarea { width:100%; border:1.5px solid var(--field-line); background:var(--field); border-radius:0; padding:13px 15px; font-size:0.92rem; font-family:'Inter',sans-serif; color:var(--ink); outline:none; transition:border-color .15s, box-shadow .15s; }
   .inp.has-ic input { padding-left:44px; }
   .inp input:focus, .inp textarea:focus { border-color:var(--teal); background:#fff; box-shadow:0 0 0 3px rgba(0,201,224,0.1); }
   .inp input.bad { border-color:var(--error); }
@@ -72,7 +72,7 @@
   .ferr { font-size:0.78rem; color:var(--error); display:none; margin-top:2px; }
   .ferr.show { display:block; }
 
-  .agree-box { background:var(--field); border:1px solid var(--field-line); border-radius:12px; padding:16px 18px; max-height:200px; overflow-y:auto; font-size:0.84rem; color:var(--muted); line-height:1.65; margin-bottom:1rem; }
+  .agree-box { background:var(--field); border:1px solid var(--field-line); border-radius:0; padding:16px 18px; max-height:200px; overflow-y:auto; font-size:0.84rem; color:var(--muted); line-height:1.65; margin-bottom:1rem; }
   .agree-box h3 { font-size:0.9rem; color:var(--ink); margin:0 0 8px; }
   .agree-box p { margin:0 0 9px; }
   .agree-box .draft { font-style:italic; color:var(--teal-dk); }
@@ -82,11 +82,11 @@
   .chk input { margin-top:3px; accent-color:var(--teal); width:16px; height:16px; flex-shrink:0; cursor:pointer; }
   .chk label { font-size:0.86rem; color:var(--muted); line-height:1.5; cursor:pointer; }
 
-  .alert { border-radius:11px; padding:12px 16px; font-size:0.87rem; margin-bottom:1.25rem; display:none; line-height:1.5; background:rgba(229,62,62,0.08); border:1px solid rgba(229,62,62,0.25); color:#c53030; }
+  .alert { border-radius:0; padding:12px 16px; font-size:0.87rem; margin-bottom:1.25rem; display:none; line-height:1.5; background:rgba(229,62,62,0.08); border:1px solid rgba(229,62,62,0.25); color:#c53030; }
   .alert.show { display:block; }
 
   .nav-row { display:flex; gap:12px; align-items:center; margin-top:1.5rem; }
-  .btn { border:none; border-radius:12px; padding:15px 22px; font-size:0.95rem; font-weight:700; font-family:'Inter',sans-serif; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:9px; transition:filter .15s, background .15s; }
+  .btn { border:none; border-radius:0; padding:15px 22px; font-size:0.95rem; font-weight:700; font-family:'Inter',sans-serif; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:9px; transition:filter .15s, background .15s; }
   .btn svg { width:18px; height:18px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   .btn-primary { background:var(--teal); color:#042d35; flex:1; }
   .btn-primary:hover { filter:brightness(0.96); }
@@ -145,7 +145,7 @@
 
       <div id="wizard">
         <h1>Become a Member</h1>
-        <p class="lead">Businesses apply for Cana Gold membership. We review each application by hand. Once approved, we invoice the membership fee, and when payment is received we activate your account.</p>
+        <p class="lead">Apply for Cana Gold membership to unlock full access to our procurement software. Once your application is approved, an invoice will be issued and your membership activated upon receipt of payment.</p>
 
         <div class="steps">
           <div class="step active" id="step-ind-1"><div class="dot">1</div><div class="lbl">Your details</div></div>
@@ -187,6 +187,12 @@
           <div class="sec-title">Organisation</div>
           <div class="sec-sub">The organisation that will hold the membership.</div>
           <div class="fg"><label for="company">Company name</label><div class="inp"><input type="text" id="company" autocomplete="organization" placeholder="Your organisation's name"></div><div class="ferr" id="company-err">Please enter your company name.</div></div>
+          <div class="fg"><label for="addr1">Address</label><div class="inp"><input type="text" id="addr1" autocomplete="address-line1" placeholder="Building and street"></div><div class="ferr" id="addr1-err">Please enter your company address.</div></div>
+          <div class="fg"><label for="addr2">Address line 2 <span class="opt">(optional)</span></label><div class="inp"><input type="text" id="addr2" autocomplete="address-line2" placeholder="Suite, unit, floor"></div></div>
+          <div class="grid2">
+            <div class="fg"><label for="city">Town or city</label><div class="inp"><input type="text" id="city" autocomplete="address-level2" placeholder="e.g. Manchester"></div><div class="ferr" id="city-err">Please enter your town or city.</div></div>
+            <div class="fg"><label for="postcode">Postcode</label><div class="inp"><input type="text" id="postcode" autocomplete="postal-code" placeholder="e.g. M1 2AB"></div><div class="ferr" id="postcode-err">Please enter your postcode.</div></div>
+          </div>
           <div class="grid2">
             <div class="fg"><label for="chno">Companies House no. <span class="opt">(optional)</span></label><div class="inp"><input type="text" id="chno" placeholder="e.g. 09876543"></div></div>
             <div class="fg"><label for="website">Website <span class="opt">(optional)</span></label><div class="inp"><input type="text" id="website" placeholder="yourcompany.co.uk"></div></div>
@@ -203,12 +209,10 @@
           <div class="sec-sub">Review and accept the membership agreement to submit your application.</div>
           <div class="agree-box">
             <h3>Cana Gold Membership Agreement</h3>
-            <p>Membership is a 12 month commitment to Cana Gold at the agreed fee. It gives your organisation access to the member dashboard, bid generation and the included reviews and requests for up to 2 named users. The term does not renew automatically and the fee covers the full 12 months.</p>
-            <p>You agree that the information you provide is accurate, that generated bids are drafts to be checked before submission, and that access may be suspended for non-payment or misuse. The full terms are set out in our <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>, and how we handle your data is set out in our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
-          </div>
-          <div class="pay-note">
-            <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-            <span>No payment is taken now. After we review your application we will send an invoice for the Cana Gold membership. Once payment is received we activate your account and email your secure login link.</span>
+            <p>By registering for Cana Gold, your organisation agrees to a fixed 12-month membership at the agreed annual fee. Membership provides access to the Cana Bids software, including the member dashboard, bid generation, and all reviews and services included within your membership, for up to two authorised users.</p>
+            <p>The membership fee covers the full 12-month term. Membership does not renew automatically, and any renewal will be subject to your organisation's approval.</p>
+            <p>By accepting this agreement, you confirm that the information provided is accurate and that your organisation accepts responsibility for reviewing and approving all generated bid content before submission. Cana reserves the right to suspend or restrict access in cases of non-payment, misuse or breach of the membership terms.</p>
+            <p>Your membership is governed by our <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
           </div>
           <div class="chk"><input type="checkbox" id="agree"><label for="agree">I have read and accept the Cana Gold Membership Agreement, and I am authorised to apply on behalf of this organisation.</label></div>
           <div class="ferr" id="agree-err">Please accept the agreement to continue.</div>
@@ -224,9 +228,11 @@
       <!-- SUCCESS -->
       <div class="success" id="success">
         <div class="ic"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
-        <h2>Application received</h2>
-        <p>Thanks. We have your application for <span class="hl" id="success-email"></span>. We review these by hand. If approved, we will send you an invoice for the membership, and once it is paid we will activate your account and email your secure login link.</p>
-        <p style="margin-top:1rem;"><a href="/" style="color:var(--teal-dk);font-weight:700;text-decoration:none;">Back to home</a></p>
+        <h2>Application successfully submitted</h2>
+        <p>Thank you for applying for Cana Gold membership.</p>
+        <p style="margin-top:0.75rem;">Your application has been received and is now under review. Upon approval, we will issue your membership invoice. Once payment has been received, your account will be activated and secure access instructions will be sent to your registered email address.</p>
+        <p style="margin-top:0.75rem;">We look forward to welcoming your organisation to Cana Gold.</p>
+        <p style="margin-top:1.5rem;"><a href="/" style="color:var(--teal-dk);font-weight:700;text-decoration:none;">Return to homepage</a></p>
       </div>
 
     </div>
@@ -261,8 +267,11 @@
       if(!val('last')){ setErr('last',true); ok=false; }
       if(!validEmail(val('email'))){ setErr('email',true); ok=false; }
     } else if (n===2){
-      setErr('company',false);
+      setErr('company',false); setErr('addr1',false); setErr('city',false); setErr('postcode',false);
       if(!val('company')){ setErr('company',true); ok=false; }
+      if(!val('addr1')){ setErr('addr1',true); ok=false; }
+      if(!val('city')){ setErr('city',true); ok=false; }
+      if(!val('postcode')){ setErr('postcode',true); ok=false; }
     }
     return ok;
   }
@@ -282,6 +291,11 @@
       phone: val('phone'),
       company_number: val('chno'),
       job_title: val('job'),
+      address_line1: val('addr1'),
+      address_line2: val('addr2'),
+      city: val('city'),
+      postcode: val('postcode'),
+      website: val('website'),
       agreement_accepted: true
     };
 
@@ -293,7 +307,6 @@
       });
       var d = await res.json();
       if(!res.ok) throw new Error((d && d.error) || 'Something went wrong. Please try again.');
-      document.getElementById('success-email').textContent = payload.email;
       document.getElementById('wizard').style.display = 'none';
       document.getElementById('success').classList.add('on');
     } catch(e){

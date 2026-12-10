@@ -19,7 +19,14 @@ const TOKEN_TTL_DAYS = 7;
 
 function svcKey() { return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY; }
 function svcHeaders() { var k = svcKey(); return { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }; }
-function siteUrl() { return (process.env.SITE_URL || 'https://getcana.co.uk').replace(/\/$/, ''); }
+// Public links in member emails must use the real site domain. SITE_URL in the
+// environment is currently the raw netlify.app address, which we never want in an
+// email, so any netlify.app value is ignored in favour of getcana.co.uk.
+function siteUrl() {
+  var u = (process.env.SITE_URL || '').replace(/\/$/, '');
+  if (!u || /netlify\.app/i.test(u)) u = 'https://getcana.co.uk';
+  return u;
+}
 function sha256(s) { return crypto.createHash('sha256').update(s).digest('hex'); }
 
 // Latest invoice per application_id, keyed for quick attach. Degrades to an empty
@@ -140,18 +147,74 @@ async function sendActivationEmail(application, rawToken) {
   if (!RESEND) return { sent: false, reason: 'no RESEND key' };
   var link = siteUrl() + '/activate.html?token=' + rawToken;
   var name = (application.contact_name || '').split(' ')[0] || 'there';
-  var html = '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">' +
-    '<div style="background:#0B1929;padding:24px;border-radius:8px 8px 0 0;"><h1 style="color:#00C9E0;margin:0;">Cana</h1></div>' +
-    '<div style="background:#fff;padding:28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;">' +
-    '<h2 style="color:#0B1929;margin:0 0 12px;">Your Cana Gold membership is approved</h2>' +
-    '<p style="color:#374151;margin:0 0 16px;">Hi ' + name + ', your application for ' + (application.company_name || 'your organisation') + ' has been approved. Click below to activate your account and set your password.</p>' +
-    '<p style="margin:0 0 20px;"><a href="' + link + '" style="background:#00C9E0;color:#04303a;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:8px;display:inline-block;">Activate my account</a></p>' +
-    '<p style="color:#6b7280;font-size:13px;margin:0;">This link is valid for ' + TOKEN_TTL_DAYS + ' days and can be used once. If the button does not work, paste this into your browser:<br>' + link + '</p>' +
+  var company = application.company_name || 'your organisation';
+  var row = function (label, value) {
+    return '<tr>' +
+      '<td style="padding:13px 0;border-bottom:1px solid #e6ebf1;color:#64748b;font-size:14px;">' + label + '</td>' +
+      '<td style="padding:13px 0;border-bottom:1px solid #e6ebf1;color:#0B1929;font-size:14px;font-weight:700;text-align:right;">' + value + '</td>' +
+      '</tr>';
+  };
+  var html =
+    '<div style="margin:0;padding:0;background:#eef2f6;">' +
+    '<div style="font-family:Arial,Helvetica,sans-serif;max-width:600px;margin:0 auto;padding:24px 0;">' +
+
+      // header
+      '<div style="background:#0B1929;padding:22px 32px;">' +
+        '<table width="100%" cellpadding="0" cellspacing="0"><tr>' +
+          '<td style="color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-0.02em;">Cana<span style="color:#00C9E0;">.</span></td>' +
+          '<td style="text-align:right;color:#8aa0b4;font-size:11px;font-weight:700;letter-spacing:0.12em;">GOLD MEMBERSHIP</td>' +
+        '</tr></table>' +
+      '</div>' +
+      '<div style="height:4px;background:#00C9E0;"></div>' +
+
+      // body
+      '<div style="background:#ffffff;padding:36px 32px;border:1px solid #e6ebf1;border-top:none;">' +
+        '<div style="width:52px;height:52px;background:#e7f7f2;text-align:center;line-height:52px;margin-bottom:18px;">' +
+          '<span style="color:#16a37b;font-size:26px;font-weight:700;">&#10003;</span>' +
+        '</div>' +
+        '<p style="margin:0 0 6px;color:#0891a3;font-size:12px;font-weight:700;letter-spacing:0.1em;">MEMBERSHIP APPROVED</p>' +
+        '<h1 style="margin:0 0 18px;color:#0B1929;font-size:26px;font-weight:800;letter-spacing:-0.02em;">Welcome to Cana Gold.</h1>' +
+        '<p style="margin:0 0 16px;color:#334155;font-size:15px;line-height:1.65;">Hi ' + name + ',</p>' +
+        '<p style="margin:0 0 16px;color:#334155;font-size:15px;line-height:1.65;">We are pleased to welcome ' + company + ' to Cana Gold. Your membership has been approved and your account is ready to activate.</p>' +
+        '<p style="margin:0 0 24px;color:#334155;font-size:15px;line-height:1.65;">Get started by activating your account and creating your password to access the Cana Bids software.</p>' +
+
+        // membership summary
+        '<div style="background:#f8fafc;border:1px solid #e6ebf1;padding:6px 20px 10px;margin:0 0 28px;">' +
+          '<p style="margin:14px 0 4px;color:#64748b;font-size:11px;font-weight:700;letter-spacing:0.1em;">YOUR MEMBERSHIP</p>' +
+          '<table width="100%" cellpadding="0" cellspacing="0">' +
+            row('Organisation', company) +
+            row('Membership', 'Cana Gold') +
+            '<tr><td style="padding:13px 0;color:#64748b;font-size:14px;">Membership term</td>' +
+            '<td style="padding:13px 0;color:#0B1929;font-size:14px;font-weight:700;text-align:right;">12 months</td></tr>' +
+          '</table>' +
+        '</div>' +
+
+        // CTA
+        '<table cellpadding="0" cellspacing="0" style="margin:0 0 14px;"><tr><td style="background:#0B1929;">' +
+          '<a href="' + link + '" style="display:inline-block;padding:15px 34px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;">Activate your account &#8594;</a>' +
+        '</td></tr></table>' +
+        '<p style="margin:0 0 26px;color:#94a3b8;font-size:12px;">Secure, single-use link &middot; Valid for ' + TOKEN_TTL_DAYS + ' days</p>' +
+
+        '<div style="border-top:1px solid #e6ebf1;padding-top:22px;">' +
+          '<p style="margin:0 0 16px;color:#334155;font-size:14px;line-height:1.6;">If you need any assistance getting started, our team is here to help.</p>' +
+          '<p style="margin:0;color:#334155;font-size:14px;line-height:1.6;">Kind regards,<br><strong style="color:#0B1929;">The Cana Team</strong></p>' +
+          '<p style="margin:18px 0 0;color:#94a3b8;font-size:12px;line-height:1.6;">If the button does not work, paste this link into your browser:<br>' + link + '</p>' +
+        '</div>' +
+      '</div>' +
+
+      // footer
+      '<div style="background:#0B1929;padding:26px 32px;text-align:center;">' +
+        '<p style="margin:0 0 4px;color:#ffffff;font-size:17px;font-weight:800;">Cana<span style="color:#00C9E0;">.</span></p>' +
+        '<p style="margin:0 0 8px;color:#8aa0b4;font-size:12px;">Intelligent procurement software.</p>' +
+        '<p style="margin:0 0 8px;"><a href="https://getcana.co.uk" style="color:#00C9E0;font-size:12px;text-decoration:none;">www.getcana.co.uk</a></p>' +
+        '<p style="margin:0;color:#64748b;font-size:11px;">&copy; ' + new Date().getFullYear() + ' Cana Technology. All rights reserved.</p>' +
+      '</div>' +
+
     '</div></div>';
   var r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + RESEND, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Cana <hello@getcana.co.uk>', to: application.email, subject: 'Activate your Cana Gold membership', html: html })
+    body: JSON.stringify({ from: 'Cana <hello@getcana.co.uk>', to: application.email, subject: 'Welcome to Cana Gold, activate your account', html: html })
   });
   return { sent: r.ok };
 }
