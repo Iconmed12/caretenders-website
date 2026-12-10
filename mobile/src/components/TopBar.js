@@ -59,12 +59,12 @@ export default function TopBar({ brand, title, subtitle, initials, alert, onBell
 }
 
 const s = StyleSheet.create({
-  wrap: { backgroundColor: c.white, paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: c.line },
+  wrap: { backgroundColor: c.white, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.line },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   left: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1 },
-  brand: { fontSize: 24, fontWeight: '800', letterSpacing: -0.6 },
-  title: { fontSize: 25, fontWeight: '800', color: c.navy, letterSpacing: -0.6 },
-  subtitle: { fontSize: 11.5, color: c.muted, marginTop: 1 },
+  brand: { fontSize: 21, fontWeight: '700', letterSpacing: -0.4 },
+  title: { fontSize: 24, fontWeight: '700', color: c.navy, letterSpacing: -0.4 },
+  subtitle: { fontSize: 12, color: c.muted, marginTop: 1 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bell: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   dot: { position: 'absolute', top: 8, right: 9, width: 8, height: 8, borderRadius: 4, backgroundColor: '#e5484d', borderWidth: 1.5, borderColor: c.white },

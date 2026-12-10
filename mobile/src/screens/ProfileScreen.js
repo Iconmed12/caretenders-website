@@ -5,7 +5,7 @@ import TopBar from '../components/TopBar';
 import { supabase, useAuth } from '../auth';
 import {
   IconLink, IconReview, IconDoc, IconBuilding, IconCard, IconAlerts,
-  IconShield, IconHelp, IconBook, IconMail, IconSignOut, IconChevron,
+  IconShield, IconHelp, IconBook, IconMail, IconSignOut, IconChevron, IconTeam,
 } from '../icons';
 
 const WEB = 'https://getcana.co.uk';
@@ -107,6 +107,8 @@ export default function ProfileScreen({ navigation }) {
           <Row icon={IconAlerts} label="Tender alerts" sub="Get alerted when a match appears" onPress={() => navigation.navigate('Alerts')} />
           <View style={s.divider} />
           <Row icon={IconBuilding} label="Company profile" onPress={() => navigation.navigate('CompanyProfile')} />
+          <View style={s.divider} />
+          <Row icon={IconTeam} label="Team management" onPress={() => navigation.navigate('Team')} />
           <View style={s.divider} />
           <Row icon={IconCard} label="My plan & billing" onPress={() => navigation.navigate('PlanBilling')} />
           <View style={s.divider} />

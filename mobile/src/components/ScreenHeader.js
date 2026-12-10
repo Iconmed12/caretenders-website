@@ -23,7 +23,7 @@ export default function ScreenHeader({ title, subtitle, children, onBell, right 
   return (
     <View style={[s.wrap, { paddingTop: Math.max(insets.top, MIN_TOP) + 8 }]}>
       <View style={s.bar}>
-        <Wordmark height={26} />
+        <Wordmark height={24} />
         {right || (
           <TouchableOpacity
             style={s.bell}
@@ -53,14 +53,14 @@ export default function ScreenHeader({ title, subtitle, children, onBell, right 
 const s = StyleSheet.create({
   wrap: {
     backgroundColor: c.white,
-    paddingHorizontal: 17,
-    paddingBottom: 14,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
     borderBottomWidth: 1,
     borderBottomColor: c.line,
   },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bell: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  titles: { marginTop: 16 },
-  subtitle: { fontSize: 12.5, color: c.muted, fontWeight: '700' },
-  title: { fontSize: 25, fontWeight: '800', color: c.navy, letterSpacing: -0.5, marginTop: 2 },
+  titles: { marginTop: 14 },
+  subtitle: { fontSize: 12.5, color: c.muted, fontWeight: '600' },
+  title: { fontSize: 24, fontWeight: '700', color: c.navy, letterSpacing: -0.4, marginTop: 2 },
 });

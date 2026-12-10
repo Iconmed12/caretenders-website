@@ -71,7 +71,6 @@ export default function HomeScreen({ navigation }) {
     <View style={s.wrap}>
       <TopBar
         brand
-        subtitle="Your procurement team, in your pocket"
         initials={initialsOf(user)}
         alert={running.length > 0}
         onBell={() => openTab('Ongoing')}
