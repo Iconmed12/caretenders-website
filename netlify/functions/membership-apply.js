@@ -30,11 +30,19 @@ exports.handler = async (event) => {
     var phone = clean(body.phone, 40);
     var companyNumber = clean(body.company_number, 40);
     var jobTitle = clean(body.job_title, 120);
+    var addressLine1 = clean(body.address_line1, 200);
+    var addressLine2 = clean(body.address_line2, 200);
+    var city = clean(body.city, 120);
+    var postcode = clean(body.postcode, 20);
+    var website = clean(body.website, 200);
     var agreed = body.agreement_accepted === true;
 
     if (!companyName) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your company name.' }) };
     if (!contactName) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter the contact name.' }) };
     if (!validEmail(email)) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter a valid work email.' }) };
+    if (!addressLine1) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your company address.' }) };
+    if (!city) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your town or city.' }) };
+    if (!postcode) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your postcode.' }) };
     if (!agreed) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please accept the membership agreement.' }) };
 
     var key = svcKey();
@@ -47,6 +55,11 @@ exports.handler = async (event) => {
       phone: phone || null,
       company_number: companyNumber || null,
       job_title: jobTitle || null,
+      address_line1: addressLine1,
+      address_line2: addressLine2 || null,
+      city: city,
+      postcode: postcode,
+      website: website || null,
       agreement_accepted_at: now,
       status: 'pending',
       applied_at: now,
@@ -76,6 +89,8 @@ exports.handler = async (event) => {
             subject: 'Membership application: ' + companyName,
             html: '<p><strong>New Cana Gold membership application</strong></p>' +
               '<p>Company: ' + companyName + (companyNumber ? ' (' + companyNumber + ')' : '') +
+              '<br>Address: ' + addressLine1 + (addressLine2 ? ', ' + addressLine2 : '') + ', ' + city + ', ' + postcode +
+              (website ? '<br>Website: ' + website : '') +
               '<br>Contact: ' + contactName + ' (' + email + ')' +
               (phone ? '<br>Phone: ' + phone : '') + '</p>' +
               '<p>Review and approve it in the admin area.</p>'
