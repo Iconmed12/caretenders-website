@@ -205,6 +205,11 @@ exports.handler = async (event) => {
         await del('/rest/v1/enterprise_invites?email=eq.' + encodeURIComponent(email));
         await del('/rest/v1/tender_requests?email=eq.' + encodeURIComponent(email));
         await del('/rest/v1/review_usage?email=eq.' + encodeURIComponent(email));
+        // Remove the membership record itself so the person no longer appears on
+        // the memberships board. Invoices and the (now cancelled) subscription are
+        // kept for tax; the application row and activation tokens are not billing.
+        await del('/rest/v1/membership_activations?email=eq.' + encodeURIComponent(email));
+        await del('/rest/v1/membership_applications?email=eq.' + encodeURIComponent(email));
       }
 
       const r = await fetch(SB_URL + '/auth/v1/admin/users/' + encodeURIComponent(id), { method: 'DELETE', headers: svcHeaders });
