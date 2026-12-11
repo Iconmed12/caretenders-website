@@ -35,6 +35,7 @@ import ReviewsScreen from './src/screens/ReviewsScreen';
 import './src/push';
 import SignInScreen from './src/screens/SignInScreen';
 import { AuthProvider, useAuth } from './src/auth';
+import { SavedProvider } from './src/saved';
 import { IconHome, IconDoc, IconMore, IconBookmark, IconFilePlus, IconSend, IconChevron } from './src/icons';
 import BottomSheet from './src/components/BottomSheet';
 import Wordmark from './src/components/Wordmark';
@@ -219,16 +220,18 @@ function MainTabs() {
 // More tab stuck on it before.
 function SignedInApp() {
   return (
-    <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Tabs" component={MainTabs} />
-        <Stack.Screen
-          name="Alerts"
-          component={AlertsScreen}
-          options={{ ...stackOptions, headerShown: true, title: 'Tender alerts', headerTitle: 'Tender alerts' }}
-        />
-      </Stack.Navigator>
-    </NavigationContainer>
+    <SavedProvider>
+      <NavigationContainer>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Tabs" component={MainTabs} />
+          <Stack.Screen
+            name="Alerts"
+            component={AlertsScreen}
+            options={{ ...stackOptions, headerShown: true, title: 'Tender alerts', headerTitle: 'Tender alerts' }}
+          />
+        </Stack.Navigator>
+      </NavigationContainer>
+    </SavedProvider>
   );
 }
 

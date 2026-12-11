@@ -392,6 +392,42 @@ export async function saveAlerts(token, prefs) {
   return data.prefs;
 }
 
+// ── saved tenders ──
+// A member's own bookmarked tenders, through the saved-tenders function.
+
+export async function fetchSaved(token) {
+  if (!token) return [];
+  try {
+    const res = await fetch(`${API_BASE}/.netlify/functions/saved-tenders`, {
+      headers: { Authorization: 'Bearer ' + token },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return (data && data.saved) || [];
+  } catch (e) { return []; }
+}
+
+export async function saveTender(token, tender) {
+  const res = await fetch(`${API_BASE}/.netlify/functions/saved-tenders`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ tender }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Could not save this tender.');
+  return data.saved;
+}
+
+export async function removeSaved(token, tenderId) {
+  const res = await fetch(
+    `${API_BASE}/.netlify/functions/saved-tenders?tender_id=${encodeURIComponent(tenderId)}`,
+    { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Could not remove this tender.');
+  return true;
+}
+
 // Register / remove this device's Expo push token for the signed-in user.
 export async function registerPush(token, expoToken, platform) {
   const res = await fetch(`${API_BASE}/.netlify/functions/register-push`, {

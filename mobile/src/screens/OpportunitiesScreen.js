@@ -5,6 +5,7 @@ import TopBar from '../components/TopBar';
 import TenderCard from '../components/TenderCard';
 import { IconFind, IconSliders, IconChevron } from '../icons';
 import { useAuth } from '../auth';
+import { useSaved } from '../saved';
 import {
   fetchTenders, cachedTenders, fetchCompanyProfile, sectorKeyOf, sectorMeta, isNewTender, daysUntil,
 } from '../api';
@@ -29,6 +30,7 @@ function initialsOf(user) {
 export default function OpportunitiesScreen({ navigation, route }) {
   const { session } = useAuth();
   const user = (session && session.user) || {};
+  const { isSaved, toggle } = useSaved();
 
   const [all, setAll] = useState(cachedTenders() || []);
   const [loading, setLoading] = useState(!cachedTenders());
@@ -169,7 +171,12 @@ export default function OpportunitiesScreen({ navigation, route }) {
           data={visible}
           keyExtractor={(item, i) => String(item.id || i)}
           renderItem={({ item }) => (
-            <TenderCard tender={item} onPress={() => navigation.navigate('TenderDetail', { tender: item })} />
+            <TenderCard
+              tender={item}
+              onPress={() => navigation.navigate('TenderDetail', { tender: item })}
+              saved={isSaved(item)}
+              onSave={() => toggle(item)}
+            />
           )}
           ListHeaderComponent={header}
           contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 28 }}

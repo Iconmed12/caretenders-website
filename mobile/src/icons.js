@@ -4,9 +4,9 @@ import React from 'react';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { c } from './theme';
 
-function Base({ size = 22, color = c.muted2, children }) {
+function Base({ size = 22, color = c.muted2, fill = 'none', children }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none"
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill={fill}
          stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
       {children}
     </Svg>

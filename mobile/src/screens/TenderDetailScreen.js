@@ -4,7 +4,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { c } from '../theme';
 import { valueCompact, daysUntil, fetchOngoing, jobState, fetchReviewAllowance, sectorMeta, sectorKeyOf } from '../api';
 import { useAuth } from '../auth';
-import { IconLink } from '../icons';
+import { useSaved } from '../saved';
+import { IconLink, IconBookmark } from '../icons';
 
 const REVIEW_OPTIONS = [
   { key: 'full', title: 'Full tender review', body: 'A Cana expert reviews your whole bid.' },
@@ -36,6 +37,8 @@ export default function TenderDetailScreen({ route, navigation }) {
 
   const { session } = useAuth();
   const token = (session && session.access_token) || '';
+  const { isSaved, toggle } = useSaved();
+  const saved = isSaved(tender);
   const [mine, setMine] = useState([]);
   const [allowance, setAllowance] = useState(null);
   const [review, setReview] = useState(null); // 'response' | 'full' | null
@@ -108,8 +111,21 @@ export default function TenderDetailScreen({ route, navigation }) {
   return (
     <View style={s.wrap}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
-        {!!sector && <Text style={s.eyebrow}>{sector.tag}</Text>}
-        <Text style={s.title}>{tender.title}</Text>
+        <View style={s.headRow}>
+          <View style={{ flex: 1 }}>
+            {!!sector && <Text style={s.eyebrow}>{sector.tag}</Text>}
+            <Text style={s.title}>{tender.title}</Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => toggle(tender)}
+            hitSlop={10}
+            style={s.saveBtn}
+            accessibilityRole="button"
+            accessibilityLabel={saved ? 'Saved' : 'Save tender'}
+          >
+            <IconBookmark size={22} color={saved ? c.teal : c.muted2} fill={saved ? c.teal : 'none'} />
+          </TouchableOpacity>
+        </View>
         {!!authority && <Text style={s.authority}>{authority}</Text>}
         {!!region && <Text style={s.region}>{region}</Text>}
 
@@ -299,6 +315,8 @@ export default function TenderDetailScreen({ route, navigation }) {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: c.white },
+  headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  saveBtn: { width: 40, height: 40, borderRadius: 11, borderWidth: 1, borderColor: c.line, backgroundColor: c.white, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   eyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, color: c.teal },
   title: { fontSize: 23, fontWeight: '700', color: c.navy, lineHeight: 29, letterSpacing: -0.3, marginTop: 6 },
   authority: { fontSize: 14, color: c.ink, fontWeight: '600', marginTop: 8 },
