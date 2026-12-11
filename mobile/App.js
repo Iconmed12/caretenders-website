@@ -25,7 +25,6 @@ import JoinScreen from './src/screens/JoinScreen';
 import EvidenceScreen from './src/screens/EvidenceScreen';
 import CompanyProfileScreen from './src/screens/CompanyProfileScreen';
 import TeamScreen from './src/screens/TeamScreen';
-import TeamInviteScreen from './src/screens/TeamInviteScreen';
 import TeamMemberScreen from './src/screens/TeamMemberScreen';
 import SatScreen from './src/screens/SatScreen';
 import SavedScreen from './src/screens/SavedScreen';
@@ -104,7 +103,6 @@ function ProfileStack() {
       <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: 'Reviews and allowance' }} />
       <Stack.Screen name="CompanyProfile" component={CompanyProfileScreen} options={{ title: 'Company profile' }} />
       <Stack.Screen name="Team" component={TeamScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="TeamInvite" component={TeamInviteScreen} options={{ title: 'Invite' }} />
       <Stack.Screen name="TeamMember" component={TeamMemberScreen} options={{ title: 'Team member' }} />
       <Stack.Screen name="Evidence" component={EvidenceScreen} options={{ title: 'Evidence library' }} />
     </Stack.Navigator>
