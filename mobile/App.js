@@ -35,7 +35,7 @@ import ReviewsScreen from './src/screens/ReviewsScreen';
 import './src/push';
 import SignInScreen from './src/screens/SignInScreen';
 import { AuthProvider, useAuth } from './src/auth';
-import { IconHome, IconFind, IconDoc, IconMore, IconSpark } from './src/icons';
+import { IconHome, IconDoc, IconMore, IconSpark } from './src/icons';
 import Wordmark from './src/components/Wordmark';
 import { c } from './src/theme';
 import { Text, StyleSheet, TouchableOpacity } from 'react-native';
@@ -120,55 +120,80 @@ function Splash() {
 // tender. The route exists only so the tab bar has a slot for the button.
 function GeneratePlaceholder() { return <View style={{ flex: 1, backgroundColor: c.white }} />; }
 
-// Which routes appear in the bar, in order, with their label and icon:
-// Home, Tenders, Generate, My Bids, More. Team moved into More.
+// Which routes appear in the bar, with their label and icon. Tenders is gone:
+// the Generate button opens the same tender list, so it does the same job. The
+// bar is Home and My Bids on the left, More on the right, and Generate floating
+// dead centre between them.
 const TAB_META = {
   HomeTab: { label: 'Home', Icon: IconHome },
-  Find: { label: 'Tenders', Icon: IconFind },
-  Generate: { label: 'Generate', fab: true },
   Ongoing: { label: 'My Bids', Icon: IconDoc },
   Profile: { label: 'More', Icon: IconMore },
 };
 
 // One custom bar so every label sits on the same baseline (a raised icon can no
-// longer push its own label out of line) and the Generate circle floats above.
+// longer push its own label out of line) and the Generate circle floats above,
+// centred between the two side groups.
 function AppTabBar({ state, navigation }) {
   const insets = useSafeAreaInsets();
+  const byName = {};
+  state.routes.forEach((route, index) => { byName[route.name] = { route, index }; });
+
+  const renderTab = (name) => {
+    const entry = byName[name];
+    const meta = TAB_META[name];
+    if (!entry || !meta) return null;
+    const { route, index } = entry;
+    const isFocused = state.index === index;
+    // Active tab lights up teal (the action colour); inactive stays muted grey.
+    const color = isFocused ? c.teal : c.muted2;
+    const onPress = () => {
+      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+    };
+    return (
+      <TouchableOpacity
+        key={route.key}
+        style={tb.item}
+        activeOpacity={0.8}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={meta.label}
+      >
+        <View style={tb.iconWrap}><meta.Icon size={22} color={color} /></View>
+        <Text style={[tb.label, { color }]}>{meta.label}</Text>
+      </TouchableOpacity>
+    );
+  };
+
+  // Generate has no screen of its own: tapping it opens the tender list to pick
+  // a tender, the same place the old Tenders tab led.
+  const renderGenerate = () => {
+    const entry = byName.Generate;
+    if (!entry) return null;
+    const { route } = entry;
+    const onPress = () => {
+      navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      navigation.navigate('Find', { screen: 'Opportunities' });
+    };
+    return (
+      <TouchableOpacity
+        style={tb.item}
+        activeOpacity={0.8}
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel="Generate"
+      >
+        <View style={tb.iconWrap}><View style={tb.circle}><IconSpark size={23} color="#ffffff" /></View></View>
+        <Text style={[tb.label, { color: c.navy }]}>Generate</Text>
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <View style={[tb.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      {state.routes.map((route, index) => {
-        const meta = TAB_META[route.name];
-        if (!meta) return null;
-        const isFocused = state.index === index;
-        // Active tab lights up teal (the action colour); inactive stays muted grey.
-        const color = isFocused ? c.teal : c.muted2;
-
-        const onPress = () => {
-          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (route.name === 'Generate') { navigation.navigate('Find', { screen: 'Opportunities' }); return; }
-          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-        };
-
-        return (
-          <TouchableOpacity
-            key={route.key}
-            style={tb.item}
-            activeOpacity={0.8}
-            onPress={onPress}
-            accessibilityRole="button"
-            accessibilityLabel={meta.label}
-          >
-            <View style={tb.iconWrap}>
-              {meta.fab ? (
-                <View style={tb.circle}><IconSpark size={23} color="#ffffff" /></View>
-              ) : (
-                <meta.Icon size={22} color={color} />
-              )}
-            </View>
-            <Text style={[tb.label, { color: meta.fab ? c.navy : color }]}>{meta.label}</Text>
-          </TouchableOpacity>
-        );
-      })}
+      <View style={tb.side}>{renderTab('HomeTab')}{renderTab('Ongoing')}</View>
+      <View style={tb.center}>{renderGenerate()}</View>
+      <View style={tb.side}>{renderTab('Profile')}</View>
     </View>
   );
 }
@@ -205,7 +230,11 @@ function SignedInApp() {
 }
 
 const tb = StyleSheet.create({
-  bar: { flexDirection: 'row', backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 },
+  bar: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 },
+  // Two equal side groups with a fixed centre keep the Generate circle dead
+  // centre: Home and My Bids share the left, More sits on the right.
+  side: { flex: 1, flexDirection: 'row' },
+  center: { width: 72, alignItems: 'center' },
   item: { flex: 1, alignItems: 'center' },
   // Uniform icon area for every tab, so all labels land on the same line.
   iconWrap: { height: 26, alignItems: 'center', justifyContent: 'center' },
