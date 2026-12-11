@@ -28,7 +28,7 @@ import TeamScreen from './src/screens/TeamScreen';
 import TeamInviteScreen from './src/screens/TeamInviteScreen';
 import TeamMemberScreen from './src/screens/TeamMemberScreen';
 import SatScreen from './src/screens/SatScreen';
-import GenerateScreen from './src/screens/GenerateScreen';
+import SavedScreen from './src/screens/SavedScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import PlanBillingScreen from './src/screens/PlanBillingScreen';
 import AlertsScreen from './src/screens/AlertsScreen';
@@ -36,7 +36,8 @@ import ReviewsScreen from './src/screens/ReviewsScreen';
 import './src/push';
 import SignInScreen from './src/screens/SignInScreen';
 import { AuthProvider, useAuth } from './src/auth';
-import { IconHome, IconDoc, IconMore, IconTeam, IconFilePlus } from './src/icons';
+import { IconHome, IconDoc, IconMore, IconBookmark, IconFilePlus, IconSend, IconChevron } from './src/icons';
+import BottomSheet from './src/components/BottomSheet';
 import Wordmark from './src/components/Wordmark';
 import { c } from './src/theme';
 import { Text, StyleSheet, TouchableOpacity } from 'react-native';
@@ -76,13 +77,13 @@ function HomeStack() {
   );
 }
 
-// Generate is the core tab: a hub that leads into the full tender list, the
-// S.A.T request, and the bid flow. All tender browsing and generation lives
-// here, so the hub and every screen it opens share one stack.
+// Generate has no page of its own: the centre button opens a bottom sheet, and
+// its two options land here. This stack holds the whole browse-and-generate
+// journey (the tender list, detail, writing, bid, and the S.A.T request), with
+// the bottom nav staying visible throughout.
 function GenerateStack() {
   return (
     <Stack.Navigator screenOptions={brandedStackOptions}>
-      <Stack.Screen name="GenerateHub" component={GenerateScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Opportunities" component={OpportunitiesScreen} options={{ headerShown: false }} />
       <Stack.Screen name="TenderDetail" component={TenderDetailScreen} options={{ title: 'Tender' }} />
       <Stack.Screen name="Generating" component={GeneratingScreen} options={{ headerShown: false }} />
@@ -92,28 +93,19 @@ function GenerateStack() {
   );
 }
 
-// Team has its own tab again, with the invite and member screens beneath it.
-// Permissions are enforced inside the screens (unchanged).
-function TeamStack() {
-  return (
-    <Stack.Navigator screenOptions={stackOptions}>
-      <Stack.Screen name="Team" component={TeamScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="TeamInvite" component={TeamInviteScreen} options={{ title: 'Invite' }} />
-      <Stack.Screen name="TeamMember" component={TeamMemberScreen} options={{ title: 'Team member' }} />
-    </Stack.Navigator>
-  );
-}
-
-// The More tab holds the membership summary, company profile, reviews and
-// evidence: everything that is not a primary destination. Each opens with a
-// back arrow.
+// The More tab is the account area: membership, billing, reviews, company
+// profile, team and permissions, evidence and support. Team lives here (not in
+// the tab bar). Each opens with a back arrow.
 function ProfileStack() {
   return (
     <Stack.Navigator screenOptions={stackOptions}>
       <Stack.Screen name="ProfileHome" component={ProfileScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="PlanBilling" component={PlanBillingScreen} options={{ title: 'My plan and billing' }} />
-      <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: 'Reviews and account' }} />
+      <Stack.Screen name="PlanBilling" component={PlanBillingScreen} options={{ title: 'Membership and billing' }} />
+      <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: 'Reviews and allowance' }} />
       <Stack.Screen name="CompanyProfile" component={CompanyProfileScreen} options={{ title: 'Company profile' }} />
+      <Stack.Screen name="Team" component={TeamScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="TeamInvite" component={TeamInviteScreen} options={{ title: 'Invite' }} />
+      <Stack.Screen name="TeamMember" component={TeamMemberScreen} options={{ title: 'Team member' }} />
       <Stack.Screen name="Evidence" component={EvidenceScreen} options={{ title: 'Evidence library' }} />
     </Stack.Navigator>
   );
@@ -130,25 +122,29 @@ function Splash() {
 }
 
 // Which routes appear in the bar, with their label and icon. Generate is the
-// middle of five, rendered separately as a navy square. The bar is Home, My
-// Bids, Generate, Team, More, evenly spaced.
+// middle of five, rendered separately as a navy square that opens a sheet. The
+// bar is Home, My Bids, Generate, Saved, More, evenly spaced.
 const TAB_META = {
   HomeTab: { label: 'Home', Icon: IconHome },
   Ongoing: { label: 'My Bids', Icon: IconDoc },
-  TeamTab: { label: 'Team', Icon: IconTeam },
+  Saved: { label: 'Saved', Icon: IconBookmark },
   Profile: { label: 'More', Icon: IconMore },
 };
 
-// One custom bar so every label sits on the same baseline. Five evenly spaced
-// slots in a fixed order: Home, My Bids, Generate, Team, More. Generate is the
-// middle slot, rendered as a compact navy rounded-square (the primary action),
-// so it sits dead centre without any raised float.
-const TAB_ORDER = ['HomeTab', 'Ongoing', 'Generate', 'TeamTab', 'Profile'];
+// Fixed order. 'Generate' is not a tab you land on: its slot is the navy square
+// that opens the bottom sheet, so it stays dead centre as the primary action.
+const TAB_ORDER = ['HomeTab', 'Ongoing', 'Generate', 'Saved', 'Profile'];
 
 function AppTabBar({ state, navigation }) {
   const insets = useSafeAreaInsets();
+  const [genOpen, setGenOpen] = useState(false);
   const byName = {};
   state.routes.forEach((route, index) => { byName[route.name] = { route, index }; });
+
+  const startFrom = (screen) => {
+    setGenOpen(false);
+    navigation.navigate('Generate', { screen });
+  };
 
   return (
     <View style={[tb.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
@@ -158,16 +154,13 @@ function AppTabBar({ state, navigation }) {
         const { route, index } = entry;
         const isFocused = state.index === index;
 
-        // Generate: the navy square. Tapping it always returns to the hub.
+        // Generate: the navy square. Tapping it opens the bottom sheet over the
+        // current screen rather than navigating to a page.
         if (name === 'Generate') {
-          const onPress = () => {
-            navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            navigation.navigate('Generate', { screen: 'GenerateHub' });
-          };
           return (
-            <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.85} onPress={onPress} accessibilityRole="button" accessibilityLabel="Generate">
+            <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.85} onPress={() => setGenOpen(true)} accessibilityRole="button" accessibilityLabel="Generate a bid">
               <View style={tb.iconWrap}><View style={tb.square}><IconFilePlus size={20} color="#ffffff" /></View></View>
-              <Text style={[tb.label, { color: isFocused ? c.teal : c.navy, fontWeight: '700' }]}>Generate</Text>
+              <Text style={[tb.label, { color: c.navy, fontWeight: '700' }]}>Generate</Text>
             </TouchableOpacity>
           );
         }
@@ -187,6 +180,25 @@ function AppTabBar({ state, navigation }) {
           </TouchableOpacity>
         );
       })}
+
+      <BottomSheet visible={genOpen} onClose={() => setGenOpen(false)} title="Generate a bid" subtitle="How would you like to start?">
+        <TouchableOpacity style={tb.opt} activeOpacity={0.85} onPress={() => startFrom('Opportunities')}>
+          <View style={tb.optIconNavy}><IconFilePlus size={20} color="#ffffff" /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={tb.optTitle}>Listed tender</Text>
+            <Text style={tb.optText}>Browse live opportunities and generate a bid.</Text>
+          </View>
+          <IconChevron size={18} color={c.muted2} />
+        </TouchableOpacity>
+        <TouchableOpacity style={tb.opt} activeOpacity={0.85} onPress={() => startFrom('Sat')}>
+          <View style={tb.optIconTeal}><IconSend size={18} color={c.teal} /></View>
+          <View style={{ flex: 1 }}>
+            <Text style={tb.optTitle}>External tender</Text>
+            <Text style={tb.optText}>Send us one you found elsewhere.</Text>
+          </View>
+          <IconChevron size={18} color={c.muted2} />
+        </TouchableOpacity>
+      </BottomSheet>
     </View>
   );
 }
@@ -197,7 +209,7 @@ function MainTabs() {
       <Tabs.Screen name="HomeTab" component={HomeStack} />
       <Tabs.Screen name="Ongoing" component={OngoingScreen} />
       <Tabs.Screen name="Generate" component={GenerateStack} />
-      <Tabs.Screen name="TeamTab" component={TeamStack} />
+      <Tabs.Screen name="Saved" component={SavedScreen} />
       <Tabs.Screen name="Profile" component={ProfileStack} />
     </Tabs.Navigator>
   );
@@ -230,6 +242,13 @@ const tb = StyleSheet.create({
   label: { fontSize: 11, fontWeight: '600', marginTop: 3 },
   // A compact navy rounded-square: the primary action, flat, no shadow or glow.
   square: { width: 32, height: 32, borderRadius: 10, backgroundColor: c.navy, alignItems: 'center', justifyContent: 'center' },
+
+  // The two options inside the Generate bottom sheet.
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 14, marginBottom: 10 },
+  optIconNavy: { width: 42, height: 42, borderRadius: 11, backgroundColor: c.navy, alignItems: 'center', justifyContent: 'center' },
+  optIconTeal: { width: 42, height: 42, borderRadius: 11, backgroundColor: c.tealBg, alignItems: 'center', justifyContent: 'center' },
+  optTitle: { fontSize: 15.5, fontWeight: '700', color: c.navy },
+  optText: { fontSize: 12.5, color: c.muted, marginTop: 3, lineHeight: 17 },
 });
 
 // Signed out: onboarding the first time, then sign in, with the company-invite

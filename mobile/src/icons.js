@@ -218,6 +218,11 @@ export function IconSpark(p) {
   );
 }
 
+// A bookmark: the Saved tab and the save-tender control.
+export function IconBookmark(p) {
+  return <Base {...p}><Path d="M6.5 4.5h11a1 1 0 011 1V20l-6.5-3.9L5.5 20V5.5a1 1 0 011-1z" /></Base>;
+}
+
 // A document with a plus: the Generate action (write a new bid).
 export function IconFilePlus(p) {
   return (

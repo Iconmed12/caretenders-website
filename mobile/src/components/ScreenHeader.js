@@ -40,8 +40,8 @@ export default function ScreenHeader({ title, subtitle, children, onBell, right 
 
       {(title || subtitle) && (
         <View style={s.titles}>
-          {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
           {!!title && <Text style={s.title}>{title}</Text>}
+          {!!subtitle && <Text style={s.subtitle}>{subtitle}</Text>}
         </View>
       )}
 
@@ -61,6 +61,6 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   bell: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   titles: { marginTop: 14 },
-  subtitle: { fontSize: 12.5, color: c.muted, fontWeight: '600' },
-  title: { fontSize: 24, fontWeight: '700', color: c.navy, letterSpacing: -0.4, marginTop: 2 },
+  title: { fontSize: 24, fontWeight: '700', color: c.navy, letterSpacing: -0.4 },
+  subtitle: { fontSize: 13, color: c.muted, fontWeight: '500', marginTop: 3 },
 });
