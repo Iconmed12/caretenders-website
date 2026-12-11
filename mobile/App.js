@@ -130,55 +130,58 @@ const TAB_META = {
   Profile: { label: 'More', Icon: IconMore },
 };
 
-// One custom bar so every label sits on the same baseline (a raised icon can no
-// longer push its own label out of line) and the Generate circle sits raised in
-// its slot. Four evenly spaced slots in a fixed order: Home, My Bids, Generate,
-// More.
-const TAB_ORDER = ['HomeTab', 'Ongoing', 'Generate', 'Profile'];
-
+// One custom bar. Two equal side groups (Home + My Bids on the left, More on the
+// right) with a fixed-width centre, so the raised Generate circle lands dead
+// centre. The circle is lifted with translateY, which does not take layout
+// height, so "Generate" stays on the same baseline as the other labels.
 function AppTabBar({ state, navigation }) {
   const insets = useSafeAreaInsets();
   const byName = {};
   state.routes.forEach((route, index) => { byName[route.name] = { route, index }; });
 
+  const renderTab = (name) => {
+    const entry = byName[name];
+    const meta = TAB_META[name];
+    if (!entry || !meta) return null;
+    const { route, index } = entry;
+    const isFocused = state.index === index;
+    // Active tab lights up teal (the action colour); inactive stays muted grey.
+    const color = isFocused ? c.teal : c.muted2;
+    const onPress = () => {
+      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+    };
+    return (
+      <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityLabel={meta.label}>
+        <View style={tb.iconWrap}><meta.Icon size={22} color={color} /></View>
+        <Text style={[tb.label, { color }]}>{meta.label}</Text>
+      </TouchableOpacity>
+    );
+  };
+
+  // Generate has no screen of its own: tapping it opens the tender list to pick a
+  // tender, the same place the old Tenders tab led.
+  const renderGenerate = () => {
+    const entry = byName.Generate;
+    if (!entry) return null;
+    const { route } = entry;
+    const onPress = () => {
+      navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+      navigation.navigate('Find', { screen: 'Opportunities' });
+    };
+    return (
+      <TouchableOpacity style={tb.center} activeOpacity={0.85} onPress={onPress} accessibilityRole="button" accessibilityLabel="Generate">
+        <View style={tb.genWrap}><View style={tb.circle}><IconSpark size={28} color="#ffffff" /></View></View>
+        <Text style={[tb.label, { color: c.navy, fontWeight: '700' }]}>Generate</Text>
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <View style={[tb.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      {TAB_ORDER.map((name) => {
-        const entry = byName[name];
-        if (!entry) return null;
-        const { route, index } = entry;
-
-        // Generate has no screen of its own: tapping it opens the tender list to
-        // pick a tender, the same place the old Tenders tab led.
-        if (name === 'Generate') {
-          const onPress = () => {
-            navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            navigation.navigate('Find', { screen: 'Opportunities' });
-          };
-          return (
-            <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityLabel="Generate">
-              <View style={tb.iconWrap}><View style={tb.circle}><IconSpark size={23} color="#ffffff" /></View></View>
-              <Text style={[tb.label, { color: c.navy }]}>Generate</Text>
-            </TouchableOpacity>
-          );
-        }
-
-        const meta = TAB_META[name];
-        if (!meta) return null;
-        const isFocused = state.index === index;
-        // Active tab lights up teal (the action colour); inactive stays muted grey.
-        const color = isFocused ? c.teal : c.muted2;
-        const onPress = () => {
-          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-        };
-        return (
-          <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityLabel={meta.label}>
-            <View style={tb.iconWrap}><meta.Icon size={22} color={color} /></View>
-            <Text style={[tb.label, { color }]}>{meta.label}</Text>
-          </TouchableOpacity>
-        );
-      })}
+      <View style={tb.side}>{renderTab('HomeTab')}{renderTab('Ongoing')}</View>
+      {renderGenerate()}
+      <View style={tb.side}>{renderTab('Profile')}</View>
     </View>
   );
 }
@@ -216,16 +219,22 @@ function SignedInApp() {
 
 const tb = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 },
+  // Equal side groups flank a fixed centre, so Generate sits dead centre.
+  side: { flex: 1, flexDirection: 'row' },
+  center: { width: 76, alignItems: 'center' },
   item: { flex: 1, alignItems: 'center' },
   // Uniform icon area for every tab, so all labels land on the same line.
   iconWrap: { height: 26, alignItems: 'center', justifyContent: 'center' },
+  // The Generate circle sits in a matching 26px-high box so its label lines up
+  // with the others; translateY lifts the circle above the bar without changing
+  // the box height.
+  genWrap: { height: 26, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11, fontWeight: '600', marginTop: 4 },
-  // A flat teal circle, raised just enough to read as the primary action. No glow,
-  // halo or heavy shadow. translateY lifts it without taking layout height, so the
-  // "Generate" label stays on the same baseline as the others.
+  // A flat teal circle, raised to read as the primary action. No glow, halo or
+  // heavy shadow.
   circle: {
-    width: 46, height: 46, borderRadius: 23, backgroundColor: c.brand,
-    alignItems: 'center', justifyContent: 'center', transform: [{ translateY: -12 }],
+    width: 58, height: 58, borderRadius: 29, backgroundColor: c.brand,
+    alignItems: 'center', justifyContent: 'center', transform: [{ translateY: -16 }],
   },
 });
 
