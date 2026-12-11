@@ -2,7 +2,21 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { c } from '../theme';
 import { sectorOf, valueLabel, daysUntil } from '../api';
-import { IconHeart, IconPin, IconClock, IconChevron } from '../icons';
+import {
+  IconHeart, IconPin, IconClock, IconChevron,
+  IconBuilding, IconTeam, IconHardhat, IconLaptop, IconFolder,
+} from '../icons';
+
+// One icon per sector, so a tender's category reads at a glance. Keys match
+// SECTORS in api.js; anything unmatched falls back to a neutral folder.
+const SECTOR_ICON = {
+  care: IconHeart,
+  facilities: IconBuilding,
+  recruitment: IconTeam,
+  construction: IconHardhat,
+  it: IconLaptop,
+  other: IconFolder,
+};
 
 // Without onPress the card renders as a plain, non-tappable panel (no chevron),
 // used on the Generate screen to show the tender being worked on.
@@ -28,6 +42,7 @@ function closesLabel(t) {
  */
 export default function TenderCard({ tender, onPress, onSave, saved }) {
   const sector = sectorOf(tender);
+  const SectorIcon = SECTOR_ICON[sector.key] || IconFolder;
   const closes = closesLabel(tender);
   const value = valueLabel(tender);
   const region = tender.region || tender.location || '';
@@ -39,7 +54,10 @@ export default function TenderCard({ tender, onPress, onSave, saved }) {
     <Container style={s.card} {...containerProps}>
       <View style={s.body}>
         <View style={s.topRow}>
-          <Text style={s.tagText} numberOfLines={1}>{sector.tag}</Text>
+          <View style={s.tagRow}>
+            <View style={s.sectorBadge}><SectorIcon size={12} color={c.teal} /></View>
+            <Text style={s.tagText} numberOfLines={1}>{sector.tag}</Text>
+          </View>
           {urgent && (
             <View style={[s.pill, closes.tone === 'red' ? s.pillRed : s.pillAmber]}>
               <Text style={[s.pillText, closes.tone === 'red' ? s.pillRedText : s.pillAmberText]}>
@@ -90,6 +108,8 @@ const s = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 14, marginBottom: 10 },
   body: { flex: 1 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
+  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexShrink: 1 },
+  sectorBadge: { width: 20, height: 20, borderRadius: 6, backgroundColor: c.tealBg, alignItems: 'center', justifyContent: 'center' },
   tagText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.5, color: c.muted, flexShrink: 1 },
   pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   pillText: { fontSize: 10, fontWeight: '700' },

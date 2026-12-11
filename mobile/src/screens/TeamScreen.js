@@ -9,6 +9,11 @@ import TopBar from '../components/TopBar';
 import { useAuth } from '../auth';
 import { fetchTeam, teamAction, fetchMembership } from '../api';
 import { IconTeam, IconFind, IconChevron, IconDots, IconSend } from '../icons';
+import BottomSheet from '../components/BottomSheet';
+
+// Fixed department options, consistent across the company and matching the
+// website. One person = one department.
+const DEPARTMENTS = ['Care & Health', 'Facilities Management', 'Recruitment & HR', 'Construction & Property', 'IT & Technology', 'Professional Services', 'Other'];
 
 export function displayName(email) {
   const local = String(email || '').split('@')[0];
@@ -42,6 +47,12 @@ export default function TeamScreen({ navigation }) {
   const [tab, setTab] = useState('members');
   const [q, setQ] = useState('');
 
+  // Invite bottom sheet.
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteDept, setInviteDept] = useState('');
+  const [inviteBusy, setInviteBusy] = useState(false);
+
   const load = useCallback(() => {
     let alive = true;
     setLoading(true);
@@ -74,6 +85,21 @@ export default function TeamScreen({ navigation }) {
       .finally(() => setBusy(false));
   }
 
+  function sendInvite() {
+    if (!inviteEmail.trim()) { Alert.alert('Add an email', 'Please enter the person\'s work email.'); return; }
+    setInviteBusy(true);
+    teamAction(token, { action: 'invite', email: inviteEmail.trim(), department: inviteDept.trim() })
+      .then(() => {
+        setInviteOpen(false);
+        setInviteEmail('');
+        setInviteDept('');
+        load();
+        Alert.alert('Invitation sent', 'We have emailed them a link to join your team.');
+      })
+      .catch((e) => Alert.alert('Could not send', e.message || 'Please try again.'))
+      .finally(() => setInviteBusy(false));
+  }
+
   if (loading) {
     return (
       <View style={s.wrap}>
@@ -85,7 +111,7 @@ export default function TeamScreen({ navigation }) {
 
   const role = data && data.role;
 
-  // Not in a team yet: offer to start a company circle.
+  // No company workspace yet: let the member name theirs.
   if (!role) {
     return (
       <View style={s.wrap}>
@@ -93,12 +119,12 @@ export default function TeamScreen({ navigation }) {
         <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
             <View style={s.card}>
-              <Text style={s.cardTitle}>Start a company circle</Text>
+              <Text style={s.cardTitle}>Set up your company</Text>
               <Text style={s.cardBody}>Bring your team onto Cana under one company. Invite colleagues, each with their own department, all covered by your plan.</Text>
               <Text style={s.label}>COMPANY NAME</Text>
               <TextInput style={s.input} value={newName} onChangeText={setNewName} placeholder="Your company name" placeholderTextColor={c.muted2} />
               <TouchableOpacity style={[s.primary, busy && s.off]} activeOpacity={0.85} onPress={createTeam} disabled={busy}>
-                {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={s.primaryText}>Create company circle</Text>}
+                {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={s.primaryText}>Create company</Text>}
               </TouchableOpacity>
             </View>
           </ScrollView>
@@ -136,7 +162,7 @@ export default function TeamScreen({ navigation }) {
             <Text style={s.pageSub}>Manage your team, access and departments.</Text>
           </View>
           {isOwner && (
-            <TouchableOpacity style={s.inviteBtn} activeOpacity={0.85} onPress={() => navigation.navigate('TeamInvite')}>
+            <TouchableOpacity style={s.inviteBtn} activeOpacity={0.85} onPress={() => setInviteOpen(true)}>
               <IconSend size={15} color="#ffffff" />
               <Text style={s.inviteBtnText}>Invite</Text>
             </TouchableOpacity>
@@ -214,6 +240,38 @@ export default function TeamScreen({ navigation }) {
           ))
         )}
       </ScrollView>
+
+      <BottomSheet
+        visible={inviteOpen}
+        onClose={() => setInviteOpen(false)}
+        title="Invite a team member"
+        subtitle="Their seat is covered by your plan."
+      >
+        <Text style={s.iLabel}>Work email</Text>
+        <TextInput
+          style={s.iInput}
+          value={inviteEmail}
+          onChangeText={setInviteEmail}
+          placeholder="name@company.co.uk"
+          placeholderTextColor={c.muted2}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+        />
+
+        <Text style={[s.iLabel, { marginTop: 16 }]}>Department (optional)</Text>
+        <View style={s.iChips}>
+          {DEPARTMENTS.map((d) => (
+            <TouchableOpacity key={d} style={[s.iChip, inviteDept === d && s.iChipOn]} activeOpacity={0.8} onPress={() => setInviteDept(inviteDept === d ? '' : d)}>
+              <Text style={[s.iChipText, inviteDept === d && s.iChipTextOn]}>{d}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <TouchableOpacity style={[s.iSend, inviteBusy && s.off]} activeOpacity={0.85} onPress={sendInvite} disabled={inviteBusy}>
+          {inviteBusy ? <ActivityIndicator color="#ffffff" /> : <Text style={s.iSendText}>Send invitation</Text>}
+        </TouchableOpacity>
+      </BottomSheet>
     </View>
   );
 }
@@ -273,4 +331,14 @@ const s = StyleSheet.create({
   deptCount: { fontSize: 12, color: c.muted2, marginTop: 2 },
 
   empty: { fontSize: 12.5, color: c.muted2, textAlign: 'center', marginTop: 20 },
+
+  iLabel: { fontSize: 12.5, fontWeight: '700', color: c.navy, marginBottom: 7 },
+  iInput: { borderWidth: 1, borderColor: c.line, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: c.ink, backgroundColor: c.white },
+  iChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  iChip: { borderWidth: 1, borderColor: c.line, borderRadius: 999, paddingHorizontal: 13, paddingVertical: 8, backgroundColor: c.white },
+  iChipOn: { backgroundColor: c.navy, borderColor: c.navy },
+  iChipText: { fontSize: 12.5, fontWeight: '600', color: c.muted },
+  iChipTextOn: { color: '#fff' },
+  iSend: { backgroundColor: c.brand, borderRadius: 10, paddingVertical: 15, alignItems: 'center', marginTop: 20 },
+  iSendText: { fontSize: 15, fontWeight: '700', color: '#ffffff' },
 });

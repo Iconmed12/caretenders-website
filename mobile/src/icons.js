@@ -218,6 +218,22 @@ export function IconSpark(p) {
   );
 }
 
+// A bookmark: the Saved tab and the save-tender control.
+export function IconBookmark(p) {
+  return <Base {...p}><Path d="M6.5 4.5h11a1 1 0 011 1V20l-6.5-3.9L5.5 20V5.5a1 1 0 011-1z" /></Base>;
+}
+
+// A document with a plus: the Generate action (write a new bid).
+export function IconFilePlus(p) {
+  return (
+    <Base {...p}>
+      <Path d="M14 3H7a1.5 1.5 0 00-1.5 1.5v15A1.5 1.5 0 007 21h10a1.5 1.5 0 001.5-1.5V7.5z" />
+      <Path d="M14 3v4.5h4.5" />
+      <Path d="M12 11.5v5M9.5 14h5" />
+    </Base>
+  );
+}
+
 export function IconMail(p) {
   return <Base {...p}><Path d="M3.5 6.5h17v11h-17z" /><Path d="M4 7l8 5.5L20 7" /></Base>;
 }

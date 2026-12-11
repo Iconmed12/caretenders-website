@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Modal, Linking } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { c } from '../theme';
-import { valueCompact, daysUntil, fetchOngoing, jobState, fetchReviewAllowance, requestReview, sectorMeta, sectorKeyOf } from '../api';
+import { valueCompact, daysUntil, fetchOngoing, jobState, fetchReviewAllowance, sectorMeta, sectorKeyOf } from '../api';
 import { useAuth } from '../auth';
 import { IconLink } from '../icons';
 
@@ -68,16 +68,15 @@ export default function TenderDetailScreen({ route, navigation }) {
   }
   function confirmGenerate() {
     setShowGen(false);
+    // Only included (free) reviews are available in the app. A review type with
+    // none left this month cannot be selected, so a chosen type is always
+    // covered. Paid top-ups are handled on the desktop account.
     const type = review;
     const covered = reviewCovered(type);
-    const requested = !!type && !covered;
-    if (requested) {
-      requestReview(token, { review_type: type, tender_id: tender.id, tender_title: tender.title }).catch(() => {});
-    }
     navigation.navigate('Generating', {
       tender,
       includedReview: covered ? type : null,
-      requestedReview: requested ? type : null,
+      requestedReview: null,
     });
   }
 
@@ -255,25 +254,29 @@ export default function TenderDetailScreen({ route, navigation }) {
                 const box = allowance && allowance[opt.key];
                 const included = !!(box && box.limit > 0);
                 const remaining = box ? box.remaining : 0;
+                // Only free (included) reviews can be chosen in the app. Once the
+                // monthly allowance is used up, the option is shown but locked,
+                // with a pointer to top up on the desktop account.
                 const available = included && remaining > 0;
                 const selected = review === opt.key;
                 return (
                   <TouchableOpacity
                     key={opt.key}
-                    style={[s.revRow, selected && s.revRowOn]}
-                    activeOpacity={0.85}
-                    onPress={() => setReview(opt.key)}
+                    style={[s.revRow, selected && s.revRowOn, !available && s.revRowOff]}
+                    activeOpacity={available ? 0.85 : 1}
+                    disabled={!available}
+                    onPress={() => available && setReview(opt.key)}
                   >
                     <View style={[s.radio, selected && s.radioOn]} />
                     <View style={{ flex: 1 }}>
                       <View style={s.revHead}>
-                        <Text style={s.revTitle}>{opt.title}</Text>
+                        <Text style={[s.revTitle, !available && s.revTitleOff]}>{opt.title}</Text>
                         {available
                           ? <View style={s.revBadge}><Text style={s.revBadgeText}>{remaining} left this month</Text></View>
-                          : <View style={s.revBadgeReq}><Text style={s.revBadgeReqText}>Request</Text></View>}
+                          : <View style={s.revBadgeOff}><Text style={s.revBadgeOffText}>None left</Text></View>}
                       </View>
                       <Text style={s.revBody}>
-                        {opt.body}{available ? '' : ' We will confirm the cost before we start.'}
+                        {opt.body}{available ? '' : ' Used up this month. Add more from your desktop account.'}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -357,8 +360,10 @@ const s = StyleSheet.create({
   revBody: { fontSize: 13, color: c.muted, marginTop: 3, lineHeight: 18 },
   revBadge: { backgroundColor: c.goodBg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   revBadgeText: { fontSize: 10, fontWeight: '700', color: c.good },
-  revBadgeReq: { backgroundColor: c.tealBg, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  revBadgeReqText: { fontSize: 10, fontWeight: '700', color: c.teal },
+  revRowOff: { opacity: 0.6 },
+  revTitleOff: { color: c.muted },
+  revBadgeOff: { backgroundColor: c.line, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  revBadgeOffText: { fontSize: 10, fontWeight: '700', color: c.muted },
 
   sheetOverlay: { flex: 1, justifyContent: 'flex-end' },
   sheetBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,29,48,0.5)' },
