@@ -131,69 +131,54 @@ const TAB_META = {
 };
 
 // One custom bar so every label sits on the same baseline (a raised icon can no
-// longer push its own label out of line) and the Generate circle floats above,
-// centred between the two side groups.
+// longer push its own label out of line) and the Generate circle sits raised in
+// its slot. Four evenly spaced slots in a fixed order: Home, My Bids, Generate,
+// More.
+const TAB_ORDER = ['HomeTab', 'Ongoing', 'Generate', 'Profile'];
+
 function AppTabBar({ state, navigation }) {
   const insets = useSafeAreaInsets();
   const byName = {};
   state.routes.forEach((route, index) => { byName[route.name] = { route, index }; });
 
-  const renderTab = (name) => {
-    const entry = byName[name];
-    const meta = TAB_META[name];
-    if (!entry || !meta) return null;
-    const { route, index } = entry;
-    const isFocused = state.index === index;
-    // Active tab lights up teal (the action colour); inactive stays muted grey.
-    const color = isFocused ? c.teal : c.muted2;
-    const onPress = () => {
-      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-      if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-    };
-    return (
-      <TouchableOpacity
-        key={route.key}
-        style={tb.item}
-        activeOpacity={0.8}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={meta.label}
-      >
-        <View style={tb.iconWrap}><meta.Icon size={22} color={color} /></View>
-        <Text style={[tb.label, { color }]}>{meta.label}</Text>
-      </TouchableOpacity>
-    );
-  };
-
-  // Generate has no screen of its own: tapping it opens the tender list to pick
-  // a tender, the same place the old Tenders tab led.
-  const renderGenerate = () => {
-    const entry = byName.Generate;
-    if (!entry) return null;
-    const { route } = entry;
-    const onPress = () => {
-      navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-      navigation.navigate('Find', { screen: 'Opportunities' });
-    };
-    return (
-      <TouchableOpacity
-        style={tb.item}
-        activeOpacity={0.8}
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel="Generate"
-      >
-        <View style={tb.iconWrap}><View style={tb.circle}><IconSpark size={23} color="#ffffff" /></View></View>
-        <Text style={[tb.label, { color: c.navy }]}>Generate</Text>
-      </TouchableOpacity>
-    );
-  };
-
   return (
     <View style={[tb.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      <View style={tb.side}>{renderTab('HomeTab')}{renderTab('Ongoing')}</View>
-      <View style={tb.center}>{renderGenerate()}</View>
-      <View style={tb.side}>{renderTab('Profile')}</View>
+      {TAB_ORDER.map((name) => {
+        const entry = byName[name];
+        if (!entry) return null;
+        const { route, index } = entry;
+
+        // Generate has no screen of its own: tapping it opens the tender list to
+        // pick a tender, the same place the old Tenders tab led.
+        if (name === 'Generate') {
+          const onPress = () => {
+            navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            navigation.navigate('Find', { screen: 'Opportunities' });
+          };
+          return (
+            <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityLabel="Generate">
+              <View style={tb.iconWrap}><View style={tb.circle}><IconSpark size={23} color="#ffffff" /></View></View>
+              <Text style={[tb.label, { color: c.navy }]}>Generate</Text>
+            </TouchableOpacity>
+          );
+        }
+
+        const meta = TAB_META[name];
+        if (!meta) return null;
+        const isFocused = state.index === index;
+        // Active tab lights up teal (the action colour); inactive stays muted grey.
+        const color = isFocused ? c.teal : c.muted2;
+        const onPress = () => {
+          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+        };
+        return (
+          <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityLabel={meta.label}>
+            <View style={tb.iconWrap}><meta.Icon size={22} color={color} /></View>
+            <Text style={[tb.label, { color }]}>{meta.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
@@ -231,10 +216,6 @@ function SignedInApp() {
 
 const tb = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 },
-  // Two equal side groups with a fixed centre keep the Generate circle dead
-  // centre: Home and My Bids share the left, More sits on the right.
-  side: { flex: 1, flexDirection: 'row' },
-  center: { width: 72, alignItems: 'center' },
   item: { flex: 1, alignItems: 'center' },
   // Uniform icon area for every tab, so all labels land on the same line.
   iconWrap: { height: 26, alignItems: 'center', justifyContent: 'center' },
