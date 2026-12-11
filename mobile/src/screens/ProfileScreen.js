@@ -4,8 +4,8 @@ import { c } from '../theme';
 import TopBar from '../components/TopBar';
 import { supabase, useAuth } from '../auth';
 import {
-  IconLink, IconReview, IconDoc, IconBuilding, IconCard, IconAlerts,
-  IconShield, IconHelp, IconBook, IconMail, IconSignOut, IconChevron, IconTeam,
+  IconLink, IconReview, IconBuilding, IconCard, IconAlerts,
+  IconShield, IconHelp, IconBook, IconDoc, IconMail, IconSignOut, IconChevron, IconTeam,
 } from '../icons';
 
 const WEB = 'https://getcana.co.uk';
@@ -18,15 +18,22 @@ function initialsOf(email, meta) {
   return (email || '?').charAt(0).toUpperCase();
 }
 
-function Row({ icon: Icon, label, sub, onPress, danger }) {
+function fullName(email, meta) {
+  const first = (meta && (meta.first_name || meta.firstName)) || '';
+  const last = (meta && (meta.last_name || meta.lastName)) || '';
+  const name = (first + ' ' + last).trim();
+  return name || (email ? email.split('@')[0] : 'Your account');
+}
+
+function Row({ icon: Icon, label, sub, onPress, danger, last }) {
   return (
-    <TouchableOpacity style={s.row} activeOpacity={0.75} onPress={onPress}>
-      <View style={s.rowIcon}><Icon size={19} color={danger ? '#b4232a' : c.navy} /></View>
+    <TouchableOpacity style={[s.row, !last && s.rowBorder]} activeOpacity={0.75} onPress={onPress}>
+      <View style={s.rowIcon}><Icon size={18} color={danger ? c.err : c.navy} /></View>
       <View style={{ flex: 1 }}>
-        <Text style={[s.rowLabel, danger && { color: '#b4232a' }]}>{label}</Text>
+        <Text style={[s.rowLabel, danger && { color: c.err }]}>{label}</Text>
         {!!sub && <Text style={s.rowSub}>{sub}</Text>}
       </View>
-      <IconChevron size={16} color={c.muted2} />
+      {!danger && <IconChevron size={16} color={c.muted2} />}
     </TouchableOpacity>
   );
 }
@@ -62,75 +69,58 @@ export default function ProfileScreen({ navigation }) {
     <View style={s.wrap}>
       <TopBar brand initials={initialsOf(user.email, meta)} onBell={() => navigation.getParent()?.navigate('Ongoing')} />
 
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         <Text style={s.h1}>More</Text>
-        <Text style={s.sub}>Tools, settings and support to help you get the most out of Cana Bids.</Text>
+        <Text style={s.sub}>Your membership, organisation and support.</Text>
 
-        <Text style={s.section}>Services</Text>
-
-        {/* S.A.T */}
-        <TouchableOpacity style={s.feature} activeOpacity={0.85} onPress={() => navigation.navigate('Sat')}>
-          <View style={s.featureIcon}><IconLink size={22} color={c.navy} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.featureTitle}>S.A.T. - Send A Tender</Text>
-            <Text style={s.featureBody}>Found something outside Cana? Send us the link.</Text>
+        {/* Membership card. Tier is Cana Gold for every member (the platform is
+            membership-only, Gold the single tier); specific allowances and dates
+            live on Membership & billing, pulled from the member record. */}
+        <TouchableOpacity style={s.memCard} activeOpacity={0.9} onPress={() => navigation.navigate('PlanBilling')}>
+          <View style={s.memTop}>
+            <View style={s.avatar}><Text style={s.avatarText}>{initialsOf(user.email, meta)}</Text></View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.memName} numberOfLines={1}>{fullName(user.email, meta)}</Text>
+              {!!user.email && <Text style={s.memEmail} numberOfLines={1}>{user.email}</Text>}
+            </View>
           </View>
-          <IconChevron size={18} color={c.muted2} />
+          <View style={s.memFoot}>
+            <View style={s.memTier}>
+              <View style={s.tierDot} />
+              <Text style={s.memTierText}>Cana Gold membership</Text>
+            </View>
+            <Text style={s.memLink}>View details</Text>
+          </View>
         </TouchableOpacity>
 
-        {/* Cana Reviews */}
-        <TouchableOpacity style={s.feature} activeOpacity={0.85} onPress={() => openWeb('/plans.html')}>
-          <View style={s.featureIcon}><IconReview size={22} color={c.navy} /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.featureTitle}>Cana Reviews</Text>
-            <Text style={s.featureBody}>Get expert feedback to make your bid stronger.</Text>
-          </View>
-          <IconChevron size={18} color={c.muted2} />
-        </TouchableOpacity>
-
-        <View style={s.reviewCards}>
-          <TouchableOpacity style={s.reviewCard} activeOpacity={0.85} onPress={() => openWeb('/plans.html')}>
-            <IconDoc size={19} color={c.navy} />
-            <Text style={s.reviewCardTitle}>Response Review</Text>
-            <Text style={s.reviewCardBody}>Review a specific response or section.</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={s.reviewCard} activeOpacity={0.85} onPress={() => openWeb('/plans.html')}>
-            <IconReview size={19} color={c.navy} />
-            <Text style={s.reviewCardTitle}>Full Tender Review</Text>
-            <Text style={s.reviewCardBody}>A complete review of your bid.</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Company & account */}
-        <Text style={s.section}>Company & account</Text>
+        {/* Member services */}
+        <Text style={s.section}>MEMBER SERVICES</Text>
         <View style={s.group}>
           <Row icon={IconAlerts} label="Tender alerts" sub="Get alerted when a match appears" onPress={() => navigation.navigate('Alerts')} />
-          <View style={s.divider} />
-          <Row icon={IconBuilding} label="Company profile" onPress={() => navigation.navigate('CompanyProfile')} />
-          <View style={s.divider} />
-          <Row icon={IconTeam} label="Team management" onPress={() => navigation.navigate('Team')} />
-          <View style={s.divider} />
-          <Row icon={IconCard} label="My plan & billing" onPress={() => navigation.navigate('PlanBilling')} />
-          <View style={s.divider} />
-          <Row icon={IconReview} label="Reviews & account" sub="Request a review, charged on account" onPress={() => navigation.navigate('Reviews')} />
-          <View style={s.divider} />
-          <Row icon={IconAlerts} label="Notifications" onPress={() => Alert.alert('Notifications', 'Notification settings are coming soon.')} />
-          <View style={s.divider} />
-          <Row icon={IconShield} label="Login & security" onPress={loginSecurity} />
+          <Row icon={IconLink} label="Send a Tender (S.A.T.)" sub="Found one elsewhere? Send us the link" onPress={() => navigation.navigate('Sat')} />
+          <Row icon={IconReview} label="Expert reviews" sub="Request a review, charged on account" onPress={() => navigation.navigate('Reviews')} />
+          <Row icon={IconCard} label="Membership & billing" onPress={() => navigation.navigate('PlanBilling')} last />
         </View>
 
-        {/* Cana */}
-        <Text style={s.section}>Cana</Text>
+        {/* Organisation & account */}
+        <Text style={s.section}>ORGANISATION & ACCOUNT</Text>
+        <View style={s.group}>
+          <Row icon={IconBuilding} label="Company profile" onPress={() => navigation.navigate('CompanyProfile')} />
+          <Row icon={IconTeam} label="Team management" onPress={() => navigation.navigate('Team')} />
+          <Row icon={IconShield} label="Login & security" onPress={loginSecurity} last />
+        </View>
+
+        {/* Help & support */}
+        <Text style={s.section}>HELP & SUPPORT</Text>
         <View style={s.group}>
           <Row icon={IconHelp} label="Help & support" onPress={() => email('mailto:' + HELP_EMAIL + '?subject=' + encodeURIComponent('Help with Cana Bids'))} />
-          <View style={s.divider} />
           <Row icon={IconBook} label="How Cana works" onPress={() => openWeb('')} />
-          <View style={s.divider} />
           <Row icon={IconDoc} label="Terms & privacy" onPress={() => openWeb('/privacy.html')} />
-          <View style={s.divider} />
-          <Row icon={IconMail} label="Contact Cana" onPress={() => email('mailto:' + HELP_EMAIL)} />
-          <View style={s.divider} />
-          <Row icon={IconSignOut} label="Sign out" danger onPress={signOut} />
+          <Row icon={IconMail} label="Contact Cana" onPress={() => email('mailto:' + HELP_EMAIL)} last />
+        </View>
+
+        <View style={[s.group, { marginTop: 12 }]}>
+          <Row icon={IconSignOut} label="Sign out" danger onPress={signOut} last />
         </View>
       </ScrollView>
     </View>
@@ -139,24 +129,26 @@ export default function ProfileScreen({ navigation }) {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: c.bg },
-  h1: { fontSize: 33, fontWeight: '800', color: c.navy, letterSpacing: -0.7, marginTop: 4 },
-  sub: { fontSize: 14.5, color: c.muted, marginTop: 8, lineHeight: 21 },
+  h1: { fontSize: 25, fontWeight: '700', color: c.navy, letterSpacing: -0.4, marginTop: 2 },
+  sub: { fontSize: 14, color: c.muted, marginTop: 6, lineHeight: 20 },
 
-  feature: { flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 16, padding: 15, marginTop: 12 },
-  featureIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: c.tealBg, alignItems: 'center', justifyContent: 'center' },
-  featureTitle: { fontSize: 16.5, fontWeight: '800', color: c.navy },
-  featureBody: { fontSize: 13.5, color: c.muted, marginTop: 3, lineHeight: 18 },
+  memCard: { backgroundColor: c.navy, borderRadius: 14, padding: 16, marginTop: 16 },
+  memTop: { flexDirection: 'row', alignItems: 'center', gap: 13 },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(255,255,255,0.14)', alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  memName: { fontSize: 17, fontWeight: '700', color: '#fff' },
+  memEmail: { fontSize: 13, color: 'rgba(255,255,255,0.65)', marginTop: 2 },
+  memFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.12)' },
+  memTier: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  tierDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.teal },
+  memTierText: { fontSize: 13, fontWeight: '600', color: '#fff' },
+  memLink: { fontSize: 13, fontWeight: '700', color: c.teal },
 
-  reviewCards: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  reviewCard: { flex: 1, backgroundColor: c.bg, borderWidth: 1, borderColor: c.line, borderRadius: 13, padding: 13, gap: 6 },
-  reviewCardTitle: { fontSize: 13, fontWeight: '800', color: c.navy, marginTop: 2 },
-  reviewCardBody: { fontSize: 11, color: c.muted, lineHeight: 15 },
-
-  section: { fontSize: 16.5, fontWeight: '800', color: c.navy, marginTop: 28, marginBottom: 12 },
-  group: { backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 15, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 15, paddingVertical: 16 },
-  rowIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { fontSize: 15.5, fontWeight: '700', color: c.navy },
-  rowSub: { fontSize: 11.5, color: c.teal, marginTop: 2, fontWeight: '600' },
-  divider: { height: 1, backgroundColor: c.line2, marginLeft: 61 },
+  section: { fontSize: 11.5, fontWeight: '700', letterSpacing: 0.8, color: c.muted2, marginTop: 24, marginBottom: 9, marginLeft: 2 },
+  group: { backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: 14, paddingVertical: 14 },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: c.line2 },
+  rowIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { fontSize: 15, fontWeight: '600', color: c.navy },
+  rowSub: { fontSize: 12, color: c.muted, marginTop: 2 },
 });
