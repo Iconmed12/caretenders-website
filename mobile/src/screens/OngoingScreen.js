@@ -8,7 +8,7 @@ import { c } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
 import { useAuth } from '../auth';
 import { fetchOngoing, cachedOngoing, jobState, jobStageLabel, agoLabel, orderRef } from '../api';
-import { IconFind, IconDoc, IconChevron, IconPlus } from '../icons';
+import { IconFind, IconChevron } from '../icons';
 
 const FILTERS = ['All bids', 'Generating', 'Draft ready'];
 
@@ -47,8 +47,6 @@ export default function OngoingScreen({ navigation }) {
     const id = setInterval(() => load(false), 10000);
     return () => clearInterval(id);
   }, [load]));
-
-  function newBid() { navigation.navigate('Generate', { screen: 'Opportunities' }); }
 
   function openJob(job) {
     const state = jobState(job);
@@ -97,13 +95,7 @@ export default function OngoingScreen({ navigation }) {
 
         <View style={s.cardFoot}>
           <Text style={s.when} numberOfLines={1}>{when}</Text>
-          {state === 'ready' && (
-            <View style={s.openRow}>
-              <IconDoc size={15} color={c.teal} />
-              <Text style={s.link}>Open bid</Text>
-              <IconChevron size={15} color={c.teal} />
-            </View>
-          )}
+          {state === 'ready' && <IconChevron size={16} color={c.muted2} />}
         </View>
 
         {state === 'failed' && (
@@ -126,13 +118,6 @@ export default function OngoingScreen({ navigation }) {
       || String(orderRef(j) || '').toLowerCase().includes(needle)
       || String(j.org || '').toLowerCase().includes(needle);
   });
-
-  const newBidBtn = (
-    <TouchableOpacity style={s.newBid} activeOpacity={0.85} onPress={newBid} accessibilityRole="button" accessibilityLabel="New bid">
-      <IconPlus size={16} color="#fff" />
-      <Text style={s.newBidText}>New bid</Text>
-    </TouchableOpacity>
-  );
 
   const listHead = jobs.length > 0 ? (
     <View>
@@ -170,7 +155,7 @@ export default function OngoingScreen({ navigation }) {
   if (loading) {
     return (
       <View style={s.wrap}>
-        <ScreenHeader title="My Bids" subtitle="Manage and track your bids." right={newBidBtn} />
+        <ScreenHeader title="My Bids" subtitle="Manage and track your bids." />
         <View style={s.centre}><ActivityIndicator color={c.teal} /></View>
       </View>
     );
@@ -178,7 +163,7 @@ export default function OngoingScreen({ navigation }) {
 
   return (
     <View style={s.wrap}>
-      <ScreenHeader title="My Bids" subtitle="Manage and track your bids." right={newBidBtn} />
+      <ScreenHeader title="My Bids" subtitle="Manage and track your bids." />
 
       <FlatList
         data={shown}
@@ -211,9 +196,6 @@ const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: c.bg },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
-  newBid: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: c.navy, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 9 },
-  newBidText: { fontSize: 13.5, fontWeight: '700', color: '#fff' },
-
   stats: { flexDirection: 'row', alignItems: 'center', backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, paddingVertical: 14, marginBottom: 12 },
   stat: { flex: 1, alignItems: 'center' },
   statDivide: { width: 1, alignSelf: 'stretch', backgroundColor: c.line2, marginVertical: 2 },
@@ -229,21 +211,19 @@ const s = StyleSheet.create({
   fText: { fontSize: 12.5, fontWeight: '600', color: c.muted },
   fTextOn: { color: '#fff' },
 
-  card: { backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 14, marginTop: 10 },
+  card: { backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 13, marginTop: 8 },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   ref: { fontSize: 11.5, color: c.muted2, fontWeight: '700', letterSpacing: 0.3, flexShrink: 1 },
-  title: { fontSize: 16, fontWeight: '600', color: c.navy, lineHeight: 21, marginTop: 7 },
-  org: { fontSize: 13, color: c.muted, marginTop: 3 },
+  title: { fontSize: 15, fontWeight: '600', color: c.navy, lineHeight: 20, marginTop: 6 },
+  org: { fontSize: 12.5, color: c.muted, marginTop: 2 },
 
-  bar: { height: 5, borderRadius: 3, backgroundColor: c.line, overflow: 'hidden', marginTop: 10 },
+  bar: { height: 5, borderRadius: 3, backgroundColor: c.line, overflow: 'hidden', marginTop: 9 },
   // Indeterminate on purpose: the server records that a run is in progress but
   // not how far through it is, so a precise percentage would be invented.
   barFill: { height: '100%', width: '45%', borderRadius: 3, backgroundColor: c.brand },
 
-  cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 11 },
+  cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 9 },
   when: { fontSize: 12, color: c.muted2, flexShrink: 1 },
-  openRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  link: { fontSize: 13.5, fontWeight: '700', color: c.teal },
 
   chip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   chipText: { fontSize: 10.5, fontWeight: '700', letterSpacing: 0.2 },
