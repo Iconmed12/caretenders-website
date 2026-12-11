@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { c } from '../theme';
 import { sectorOf, valueLabel, daysUntil } from '../api';
 import {
-  IconHeart, IconPin, IconClock, IconChevron,
+  IconHeart, IconPin, IconClock, IconChevron, IconBookmark,
   IconBuilding, IconTeam, IconHardhat, IconLaptop, IconFolder,
 } from '../icons';
 
@@ -94,8 +94,8 @@ export default function TenderCard({ tender, onPress, onSave, saved }) {
       </View>
 
       {onSave ? (
-        <TouchableOpacity onPress={onSave} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? 'Saved' : 'Save opportunity'}>
-          <IconHeart size={19} color={saved ? c.teal : c.muted2} />
+        <TouchableOpacity onPress={onSave} hitSlop={10} accessibilityRole="button" accessibilityLabel={saved ? 'Saved' : 'Save tender'}>
+          <IconBookmark size={20} color={saved ? c.teal : c.muted2} fill={saved ? c.teal : 'none'} />
         </TouchableOpacity>
       ) : onPress ? (
         <IconChevron size={16} color={c.muted2} />

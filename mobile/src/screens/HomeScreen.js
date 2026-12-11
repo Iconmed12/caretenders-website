@@ -12,6 +12,7 @@ import {
   IconHeart, IconBuilding, IconTeam, IconHardhat, IconLaptop,
 } from '../icons';
 import { useAuth } from '../auth';
+import { useSaved } from '../saved';
 import {
   fetchTenders, fetchOngoing, cachedTenders, cachedOngoing, jobState, daysUntil, SECTORS,
 } from '../api';
@@ -43,6 +44,7 @@ export default function HomeScreen({ navigation }) {
   const { session } = useAuth();
   const user = (session && session.user) || {};
   const token = (session && session.access_token) || '';
+  const { isSaved, toggle } = useSaved();
 
   const [tenders, setTenders] = useState(cachedTenders() || []);
   const [jobs, setJobs] = useState(cachedOngoing() || []);
@@ -161,7 +163,7 @@ export default function HomeScreen({ navigation }) {
             </View>
           ) : (
             latest.map((t) => (
-              <TenderCard key={String(t.id)} tender={t} onPress={() => navigation.navigate('TenderDetail', { tender: t })} />
+              <TenderCard key={String(t.id)} tender={t} onPress={() => navigation.navigate('TenderDetail', { tender: t })} saved={isSaved(t)} onSave={() => toggle(t)} />
             ))
           )}
         </View>
