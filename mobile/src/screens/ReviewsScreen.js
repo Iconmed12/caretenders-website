@@ -62,7 +62,7 @@ export default function ReviewsScreen() {
   };
 
   return (
-    <ScrollView style={s.wrap} contentContainerStyle={{ padding: 18, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
+    <ScrollView style={s.wrap} contentContainerStyle={{ padding: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
       <Text style={s.h1}>Reviews &amp; account</Text>
       <Text style={s.sub}>Request an expert review beyond your included allowance. We charge the card on file and start once it clears.</Text>
 
@@ -147,44 +147,44 @@ export default function ReviewsScreen() {
 const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: c.bg },
   centre: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bg },
-  h1: { fontSize: 24, fontWeight: '800', color: c.navy, letterSpacing: -0.4 },
+  h1: { fontSize: 25, fontWeight: '700', color: c.navy, letterSpacing: -0.4 },
   sub: { fontSize: 13.5, color: c.muted, marginTop: 6, lineHeight: 19 },
 
-  owe: { backgroundColor: c.navy, borderRadius: 16, padding: 16, marginTop: 16 },
-  oweT: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, color: '#9AA7B3' },
-  oweN: { fontSize: 27, fontWeight: '800', color: '#fff', marginTop: 2 },
-  oweD: { fontSize: 11.5, color: '#9AA7B3', marginTop: 6, lineHeight: 16 },
+  owe: { backgroundColor: c.navy, borderRadius: 12, padding: 16, marginTop: 16 },
+  oweT: { fontSize: 11, fontWeight: '700', letterSpacing: 0.7, color: 'rgba(255,255,255,0.6)' },
+  oweN: { fontSize: 26, fontWeight: '700', color: '#fff', marginTop: 2 },
+  oweD: { fontSize: 11.5, color: 'rgba(255,255,255,0.6)', marginTop: 6, lineHeight: 16 },
 
-  lab: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, color: c.muted2, marginTop: 24, marginBottom: 10 },
-  card: { backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 15, padding: 16 },
+  lab: { fontSize: 11, fontWeight: '700', letterSpacing: 0.7, color: c.muted2, marginTop: 24, marginBottom: 10 },
+  card: { backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 16 },
   empty: { fontSize: 13, color: c.muted, lineHeight: 19 },
 
-  bidRow: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 15, padding: 15, marginBottom: 10 },
-  bidIcon: { width: 44, height: 44, borderRadius: 13, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' },
-  bidTitle: { fontSize: 15, fontWeight: '800', color: c.navy, lineHeight: 20 },
+  bidRow: { flexDirection: 'row', alignItems: 'center', gap: 13, backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 14, marginBottom: 10 },
+  bidIcon: { width: 40, height: 40, borderRadius: 11, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' },
+  bidTitle: { fontSize: 15, fontWeight: '600', color: c.navy, lineHeight: 20 },
   bidMeta: { fontSize: 12, color: c.muted2, marginTop: 3, fontWeight: '600' },
 
-  chargeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 14, padding: 14, marginBottom: 10 },
-  chargeTitle: { fontSize: 14.5, fontWeight: '800', color: c.navy },
+  chargeRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: c.white, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 14, marginBottom: 10 },
+  chargeTitle: { fontSize: 14.5, fontWeight: '600', color: c.navy },
   chargeMeta: { fontSize: 12, color: c.muted, marginTop: 2 },
-  chargeAmt: { fontSize: 14.5, fontWeight: '800', color: c.navy },
+  chargeAmt: { fontSize: 14.5, fontWeight: '700', color: c.navy },
   pill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
-  pillT: { fontSize: 10, fontWeight: '800' },
+  pillT: { fontSize: 10, fontWeight: '700' },
   pillPaid: { backgroundColor: c.goodBg }, pillPaidT: { color: c.good },
-  pillFail: { backgroundColor: '#fdeaea' }, pillFailT: { color: '#b4232a' },
-  pillPend: { backgroundColor: '#fdf3e2' }, pillPendT: { color: c.amber },
+  pillFail: { backgroundColor: c.errBg }, pillFailT: { color: c.err },
+  pillPend: { backgroundColor: '#fbf2e2' }, pillPendT: { color: c.amber },
 
   sheetOverlay: { flex: 1, justifyContent: 'flex-end' },
-  sheetBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(7,26,47,0.5)' },
-  sheet: { backgroundColor: c.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 32 },
-  sheetHandle: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.line, marginBottom: 14 },
-  sheetTitle: { fontSize: 18, fontWeight: '800', color: c.navy },
+  sheetBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,29,48,0.5)' },
+  sheet: { backgroundColor: c.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 32 },
+  sheetHandle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: c.line, marginBottom: 14 },
+  sheetTitle: { fontSize: 19, fontWeight: '700', color: c.navy },
   sheetSub: { fontSize: 13, color: c.muted, marginTop: 4, marginBottom: 12 },
-  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: c.line, borderRadius: 14, padding: 14, marginTop: 10 },
-  optIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: c.tealBg, alignItems: 'center', justifyContent: 'center' },
-  optTitle: { fontSize: 15, fontWeight: '800', color: c.navy },
+  opt: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: c.line, borderRadius: 12, padding: 14, marginTop: 10 },
+  optIcon: { width: 40, height: 40, borderRadius: 11, backgroundColor: c.tealBg, alignItems: 'center', justifyContent: 'center' },
+  optTitle: { fontSize: 15, fontWeight: '600', color: c.navy },
   optBody: { fontSize: 12, color: c.muted, marginTop: 2 },
-  optPrice: { fontSize: 16, fontWeight: '800', color: c.navy },
+  optPrice: { fontSize: 16, fontWeight: '700', color: c.navy },
   sheetNote: { fontSize: 11.5, color: c.muted, marginTop: 14, lineHeight: 16 },
-  sheetCancel: { fontSize: 14.5, fontWeight: '700', color: c.muted, textAlign: 'center', marginTop: 16 },
+  sheetCancel: { fontSize: 14.5, fontWeight: '600', color: c.muted, textAlign: 'center', marginTop: 16 },
 });
