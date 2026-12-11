@@ -28,6 +28,7 @@ import TeamScreen from './src/screens/TeamScreen';
 import TeamInviteScreen from './src/screens/TeamInviteScreen';
 import TeamMemberScreen from './src/screens/TeamMemberScreen';
 import SatScreen from './src/screens/SatScreen';
+import GenerateScreen from './src/screens/GenerateScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import PlanBillingScreen from './src/screens/PlanBillingScreen';
 import AlertsScreen from './src/screens/AlertsScreen';
@@ -35,7 +36,7 @@ import ReviewsScreen from './src/screens/ReviewsScreen';
 import './src/push';
 import SignInScreen from './src/screens/SignInScreen';
 import { AuthProvider, useAuth } from './src/auth';
-import { IconHome, IconDoc, IconMore, IconSpark } from './src/icons';
+import { IconHome, IconDoc, IconMore, IconTeam, IconFilePlus } from './src/icons';
 import Wordmark from './src/components/Wordmark';
 import { c } from './src/theme';
 import { Text, StyleSheet, TouchableOpacity } from 'react-native';
@@ -75,21 +76,37 @@ function HomeStack() {
   );
 }
 
-// Find keeps its own tab: the full list, with search and filters.
-function FindStack() {
+// Generate is the core tab: a hub that leads into the full tender list, the
+// S.A.T request, and the bid flow. All tender browsing and generation lives
+// here, so the hub and every screen it opens share one stack.
+function GenerateStack() {
   return (
     <Stack.Navigator screenOptions={brandedStackOptions}>
+      <Stack.Screen name="GenerateHub" component={GenerateScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Opportunities" component={OpportunitiesScreen} options={{ headerShown: false }} />
       <Stack.Screen name="TenderDetail" component={TenderDetailScreen} options={{ title: 'Tender' }} />
       <Stack.Screen name="Generating" component={GeneratingScreen} options={{ headerShown: false }} />
       <Stack.Screen name="BidReady" component={BidReadyScreen} options={{ title: 'Your bid' }} />
+      <Stack.Screen name="Sat" component={SatScreen} options={{ title: 'Send a tender' }} />
     </Stack.Navigator>
   );
 }
 
-// The More tab holds everything that is not a primary destination: the profile
-// landing, plan and billing, reviews, company profile, S.A.T, evidence, and now
-// Team management (moved out of the tab bar). Each opens with a back arrow.
+// Team has its own tab again, with the invite and member screens beneath it.
+// Permissions are enforced inside the screens (unchanged).
+function TeamStack() {
+  return (
+    <Stack.Navigator screenOptions={stackOptions}>
+      <Stack.Screen name="Team" component={TeamScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="TeamInvite" component={TeamInviteScreen} options={{ title: 'Invite' }} />
+      <Stack.Screen name="TeamMember" component={TeamMemberScreen} options={{ title: 'Team member' }} />
+    </Stack.Navigator>
+  );
+}
+
+// The More tab holds the membership summary, company profile, reviews and
+// evidence: everything that is not a primary destination. Each opens with a
+// back arrow.
 function ProfileStack() {
   return (
     <Stack.Navigator screenOptions={stackOptions}>
@@ -97,11 +114,7 @@ function ProfileStack() {
       <Stack.Screen name="PlanBilling" component={PlanBillingScreen} options={{ title: 'My plan and billing' }} />
       <Stack.Screen name="Reviews" component={ReviewsScreen} options={{ title: 'Reviews and account' }} />
       <Stack.Screen name="CompanyProfile" component={CompanyProfileScreen} options={{ title: 'Company profile' }} />
-      <Stack.Screen name="Sat" component={SatScreen} options={{ title: 'Send a tender' }} />
       <Stack.Screen name="Evidence" component={EvidenceScreen} options={{ title: 'Evidence library' }} />
-      <Stack.Screen name="Team" component={TeamScreen} options={{ headerShown: false }} />
-      <Stack.Screen name="TeamInvite" component={TeamInviteScreen} options={{ title: 'Invite' }} />
-      <Stack.Screen name="TeamMember" component={TeamMemberScreen} options={{ title: 'Team member' }} />
     </Stack.Navigator>
   );
 }
@@ -116,72 +129,64 @@ function Splash() {
   );
 }
 
-// Generate has no screen of its own: tapping it opens Opportunities to pick a
-// tender. The route exists only so the tab bar has a slot for the button.
-function GeneratePlaceholder() { return <View style={{ flex: 1, backgroundColor: c.white }} />; }
-
-// Which routes appear in the bar, with their label and icon. Tenders is gone:
-// the Generate button opens the same tender list, so it does the same job. The
-// bar is Home and My Bids on the left, More on the right, and Generate floating
-// dead centre between them.
+// Which routes appear in the bar, with their label and icon. Generate is the
+// middle of five, rendered separately as a navy square. The bar is Home, My
+// Bids, Generate, Team, More, evenly spaced.
 const TAB_META = {
   HomeTab: { label: 'Home', Icon: IconHome },
   Ongoing: { label: 'My Bids', Icon: IconDoc },
+  TeamTab: { label: 'Team', Icon: IconTeam },
   Profile: { label: 'More', Icon: IconMore },
 };
 
-// One custom bar. Two equal side groups (Home + My Bids on the left, More on the
-// right) with a fixed-width centre, so the raised Generate circle lands dead
-// centre. The circle is lifted with translateY, which does not take layout
-// height, so "Generate" stays on the same baseline as the other labels.
+// One custom bar so every label sits on the same baseline. Five evenly spaced
+// slots in a fixed order: Home, My Bids, Generate, Team, More. Generate is the
+// middle slot, rendered as a compact navy rounded-square (the primary action),
+// so it sits dead centre without any raised float.
+const TAB_ORDER = ['HomeTab', 'Ongoing', 'Generate', 'TeamTab', 'Profile'];
+
 function AppTabBar({ state, navigation }) {
   const insets = useSafeAreaInsets();
   const byName = {};
   state.routes.forEach((route, index) => { byName[route.name] = { route, index }; });
 
-  const renderTab = (name) => {
-    const entry = byName[name];
-    const meta = TAB_META[name];
-    if (!entry || !meta) return null;
-    const { route, index } = entry;
-    const isFocused = state.index === index;
-    // Active tab lights up teal (the action colour); inactive stays muted grey.
-    const color = isFocused ? c.teal : c.muted2;
-    const onPress = () => {
-      const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-      if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-    };
-    return (
-      <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityLabel={meta.label}>
-        <View style={tb.iconWrap}><meta.Icon size={22} color={color} /></View>
-        <Text style={[tb.label, { color }]}>{meta.label}</Text>
-      </TouchableOpacity>
-    );
-  };
-
-  // Generate has no screen of its own: tapping it opens the tender list to pick a
-  // tender, the same place the old Tenders tab led.
-  const renderGenerate = () => {
-    const entry = byName.Generate;
-    if (!entry) return null;
-    const { route } = entry;
-    const onPress = () => {
-      navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-      navigation.navigate('Find', { screen: 'Opportunities' });
-    };
-    return (
-      <TouchableOpacity style={tb.center} activeOpacity={0.85} onPress={onPress} accessibilityRole="button" accessibilityLabel="Generate">
-        <View style={tb.genWrap}><View style={tb.circle}><IconSpark size={28} color="#ffffff" /></View></View>
-        <Text style={[tb.label, { color: c.navy, fontWeight: '700' }]}>Generate</Text>
-      </TouchableOpacity>
-    );
-  };
-
   return (
     <View style={[tb.bar, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-      <View style={tb.side}>{renderTab('HomeTab')}{renderTab('Ongoing')}</View>
-      {renderGenerate()}
-      <View style={tb.side}>{renderTab('Profile')}</View>
+      {TAB_ORDER.map((name) => {
+        const entry = byName[name];
+        if (!entry) return null;
+        const { route, index } = entry;
+        const isFocused = state.index === index;
+
+        // Generate: the navy square. Tapping it always returns to the hub.
+        if (name === 'Generate') {
+          const onPress = () => {
+            navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            navigation.navigate('Generate', { screen: 'GenerateHub' });
+          };
+          return (
+            <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.85} onPress={onPress} accessibilityRole="button" accessibilityLabel="Generate">
+              <View style={tb.iconWrap}><View style={tb.square}><IconFilePlus size={20} color="#ffffff" /></View></View>
+              <Text style={[tb.label, { color: isFocused ? c.teal : c.navy, fontWeight: '700' }]}>Generate</Text>
+            </TouchableOpacity>
+          );
+        }
+
+        const meta = TAB_META[name];
+        if (!meta) return null;
+        // Active tab lights up teal (the action colour); inactive stays muted grey.
+        const color = isFocused ? c.teal : c.muted2;
+        const onPress = () => {
+          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+        };
+        return (
+          <TouchableOpacity key={route.key} style={tb.item} activeOpacity={0.8} onPress={onPress} accessibilityRole="button" accessibilityLabel={meta.label}>
+            <View style={tb.iconWrap}><meta.Icon size={22} color={color} /></View>
+            <Text style={[tb.label, { color }]}>{meta.label}</Text>
+          </TouchableOpacity>
+        );
+      })}
     </View>
   );
 }
@@ -190,9 +195,9 @@ function MainTabs() {
   return (
     <Tabs.Navigator screenOptions={{ headerShown: false }} tabBar={(props) => <AppTabBar {...props} />}>
       <Tabs.Screen name="HomeTab" component={HomeStack} />
-      <Tabs.Screen name="Find" component={FindStack} />
-      <Tabs.Screen name="Generate" component={GeneratePlaceholder} />
       <Tabs.Screen name="Ongoing" component={OngoingScreen} />
+      <Tabs.Screen name="Generate" component={GenerateStack} />
+      <Tabs.Screen name="TeamTab" component={TeamStack} />
       <Tabs.Screen name="Profile" component={ProfileStack} />
     </Tabs.Navigator>
   );
@@ -219,23 +224,12 @@ function SignedInApp() {
 
 const tb = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'flex-start', backgroundColor: c.white, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 },
-  // Equal side groups flank a fixed centre, so Generate sits dead centre.
-  side: { flex: 1, flexDirection: 'row' },
-  center: { width: 76, alignItems: 'center' },
   item: { flex: 1, alignItems: 'center' },
   // Uniform icon area for every tab, so all labels land on the same line.
-  iconWrap: { height: 26, alignItems: 'center', justifyContent: 'center' },
-  // The Generate circle sits in a matching 26px-high box so its label lines up
-  // with the others; translateY lifts the circle above the bar without changing
-  // the box height.
-  genWrap: { height: 26, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 11, fontWeight: '600', marginTop: 4 },
-  // A flat teal circle, raised to read as the primary action. No glow, halo or
-  // heavy shadow.
-  circle: {
-    width: 58, height: 58, borderRadius: 29, backgroundColor: c.brand,
-    alignItems: 'center', justifyContent: 'center', transform: [{ translateY: -16 }],
-  },
+  iconWrap: { height: 32, alignItems: 'center', justifyContent: 'center' },
+  label: { fontSize: 11, fontWeight: '600', marginTop: 3 },
+  // A compact navy rounded-square: the primary action, flat, no shadow or glow.
+  square: { width: 32, height: 32, borderRadius: 10, backgroundColor: c.navy, alignItems: 'center', justifyContent: 'center' },
 });
 
 // Signed out: onboarding the first time, then sign in, with the company-invite

@@ -81,7 +81,7 @@ export default function HomeScreen({ navigation }) {
   const firstName = firstNameOf(user);
 
   const openTab = (name, params) => navigation.getParent()?.navigate(name, params);
-  const openFind = (sector) => openTab('Find', { screen: 'Opportunities', params: sector ? { sector } : undefined });
+  const openFind = (sector) => openTab('Generate', { screen: 'Opportunities', params: sector ? { sector } : undefined });
   const openAlerts = () => navigation.navigate('Alerts');
 
   const stats = [
@@ -146,7 +146,7 @@ export default function HomeScreen({ navigation }) {
             <Text style={s.tileBodyFind}>Browse live opportunities.</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={s.tile} activeOpacity={0.9} onPress={() => openTab('Profile', { screen: 'Sat' })}>
+          <TouchableOpacity style={s.tile} activeOpacity={0.9} onPress={() => openTab('Generate', { screen: 'Sat' })}>
             <View style={s.tileIconNavy}><IconLink size={18} color={c.navy} /></View>
             <Text style={s.tileTitle}>Send a Tender (SAT)</Text>
             <Text style={s.tileBody}>Submit an external opportunity.</Text>

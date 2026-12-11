@@ -218,6 +218,17 @@ export function IconSpark(p) {
   );
 }
 
+// A document with a plus: the Generate action (write a new bid).
+export function IconFilePlus(p) {
+  return (
+    <Base {...p}>
+      <Path d="M14 3H7a1.5 1.5 0 00-1.5 1.5v15A1.5 1.5 0 007 21h10a1.5 1.5 0 001.5-1.5V7.5z" />
+      <Path d="M14 3v4.5h4.5" />
+      <Path d="M12 11.5v5M9.5 14h5" />
+    </Base>
+  );
+}
+
 export function IconMail(p) {
   return <Base {...p}><Path d="M3.5 6.5h17v11h-17z" /><Path d="M4 7l8 5.5L20 7" /></Base>;
 }

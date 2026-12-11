@@ -50,7 +50,7 @@ export default function GeneratingScreen({ route, navigation }) {
   const timerRef = useRef(null);
 
   const goBids = () => navigation.getParent()?.navigate('Ongoing');
-  const goBrowse = () => navigation.getParent()?.navigate('Find', { screen: 'Opportunities' });
+  const goBrowse = () => navigation.getParent()?.navigate('Generate', { screen: 'Opportunities' });
 
   useEffect(() => {
     let alive = true;

@@ -48,12 +48,12 @@ export default function OngoingScreen({ navigation }) {
     return () => clearInterval(id);
   }, [load]));
 
-  function newBid() { navigation.navigate('Find', { screen: 'Opportunities' }); }
+  function newBid() { navigation.navigate('Generate', { screen: 'Opportunities' }); }
 
   function openJob(job) {
     const state = jobState(job);
     if (state === 'ready') {
-      navigation.navigate('Find', {
+      navigation.navigate('Generate', {
         screen: 'BidReady',
         params: { tender: { id: job.tender_id, title: job.tender_title, org: job.org }, ref: orderRef(job) },
       });
