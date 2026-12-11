@@ -3,10 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, Linking } 
 import { c } from '../theme';
 import ScreenHeader from '../components/ScreenHeader';
 import { supabase, useAuth } from '../auth';
-import {
-  IconBuilding, IconTeam, IconCard, IconReview, IconAlerts,
-  IconHelp, IconDoc, IconMail, IconSignOut, IconChevron,
-} from '../icons';
+import { IconTeam, IconHelp, IconDoc, IconMail, IconSignOut, IconChevron } from '../icons';
 
 const WEB = 'https://getcana.co.uk';
 const HELP_EMAIL = 'hello@getcana.co.uk';
@@ -76,15 +73,7 @@ export default function ProfileScreen({ navigation }) {
 
         <Text style={s.section}>ACCOUNT</Text>
         <View style={s.group}>
-          <Row icon={IconBuilding} label="Company profile" sub="Details Cana uses to write bids" onPress={() => navigation.navigate('CompanyProfile')} />
-          <Row icon={IconTeam} label="Team and permissions" onPress={() => navigation.navigate('Team')} />
-          <Row icon={IconCard} label="Membership and billing" sub="Cana Gold" onPress={() => navigation.navigate('PlanBilling')} />
-          <Row icon={IconReview} label="Reviews and allowance" onPress={() => navigation.navigate('Reviews')} last />
-        </View>
-
-        <Text style={s.section}>PREFERENCES</Text>
-        <View style={s.group}>
-          <Row icon={IconAlerts} label="Notifications" sub="Tender alerts and emails" onPress={() => navigation.navigate('Alerts')} last />
+          <Row icon={IconTeam} label="Team and permissions" onPress={() => navigation.navigate('Team')} last />
         </View>
 
         <Text style={s.section}>SUPPORT</Text>
