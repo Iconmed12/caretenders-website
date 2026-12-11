@@ -35,7 +35,7 @@ import ReviewsScreen from './src/screens/ReviewsScreen';
 import './src/push';
 import SignInScreen from './src/screens/SignInScreen';
 import { AuthProvider, useAuth } from './src/auth';
-import { IconHome, IconDoc, IconTeam, IconMore, IconSpark } from './src/icons';
+import { IconHome, IconFind, IconDoc, IconMore, IconSpark } from './src/icons';
 import Wordmark from './src/components/Wordmark';
 import { c } from './src/theme';
 import { Text, StyleSheet, TouchableOpacity } from 'react-native';
@@ -87,8 +87,9 @@ function FindStack() {
   );
 }
 
-// Evidence sits under Profile rather than in the tab bar, so it opens with a
-// back arrow instead of taking a slot along the bottom.
+// The More tab holds everything that is not a primary destination: the profile
+// landing, plan and billing, reviews, company profile, S.A.T, evidence, and now
+// Team management (moved out of the tab bar). Each opens with a back arrow.
 function ProfileStack() {
   return (
     <Stack.Navigator screenOptions={stackOptions}>
@@ -98,15 +99,7 @@ function ProfileStack() {
       <Stack.Screen name="CompanyProfile" component={CompanyProfileScreen} options={{ title: 'Company profile' }} />
       <Stack.Screen name="Sat" component={SatScreen} options={{ title: 'Send a tender' }} />
       <Stack.Screen name="Evidence" component={EvidenceScreen} options={{ title: 'Evidence library' }} />
-    </Stack.Navigator>
-  );
-}
-
-// Team is its own tab: the roster, with invite and member detail pushed on top.
-function TeamStack() {
-  return (
-    <Stack.Navigator screenOptions={brandedStackOptions}>
-      <Stack.Screen name="TeamHome" component={TeamScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Team" component={TeamScreen} options={{ headerShown: false }} />
       <Stack.Screen name="TeamInvite" component={TeamInviteScreen} options={{ title: 'Invite' }} />
       <Stack.Screen name="TeamMember" component={TeamMemberScreen} options={{ title: 'Team member' }} />
     </Stack.Navigator>
@@ -127,13 +120,13 @@ function Splash() {
 // tender. The route exists only so the tab bar has a slot for the button.
 function GeneratePlaceholder() { return <View style={{ flex: 1, backgroundColor: c.white }} />; }
 
-// Which routes appear in the bar, in order, with their label and icon. "Find"
-// (Opportunities) is intentionally absent: it is reached from Home and Generate.
+// Which routes appear in the bar, in order, with their label and icon:
+// Home, Tenders, Generate, My Bids, More. Team moved into More.
 const TAB_META = {
   HomeTab: { label: 'Home', Icon: IconHome },
-  Ongoing: { label: 'My Bids', Icon: IconDoc },
+  Find: { label: 'Tenders', Icon: IconFind },
   Generate: { label: 'Generate', fab: true },
-  Team: { label: 'Team', Icon: IconTeam },
+  Ongoing: { label: 'My Bids', Icon: IconDoc },
   Profile: { label: 'More', Icon: IconMore },
 };
 
@@ -167,7 +160,7 @@ function AppTabBar({ state, navigation }) {
           >
             <View style={tb.iconWrap}>
               {meta.fab ? (
-                <View style={tb.glow}><View style={tb.circle}><IconSpark size={24} color="#ffffff" /></View></View>
+                <View style={tb.circle}><IconSpark size={23} color="#ffffff" /></View>
               ) : (
                 <meta.Icon size={22} color={color} />
               )}
@@ -184,11 +177,10 @@ function MainTabs() {
   return (
     <Tabs.Navigator screenOptions={{ headerShown: false }} tabBar={(props) => <AppTabBar {...props} />}>
       <Tabs.Screen name="HomeTab" component={HomeStack} />
-      <Tabs.Screen name="Ongoing" component={OngoingScreen} />
-      <Tabs.Screen name="Generate" component={GeneratePlaceholder} />
-      <Tabs.Screen name="Team" component={TeamStack} />
-      <Tabs.Screen name="Profile" component={ProfileStack} />
       <Tabs.Screen name="Find" component={FindStack} />
+      <Tabs.Screen name="Generate" component={GeneratePlaceholder} />
+      <Tabs.Screen name="Ongoing" component={OngoingScreen} />
+      <Tabs.Screen name="Profile" component={ProfileStack} />
     </Tabs.Navigator>
   );
 }
@@ -218,13 +210,12 @@ const tb = StyleSheet.create({
   // Uniform icon area for every tab, so all labels land on the same line.
   iconWrap: { height: 26, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 11, fontWeight: '600', marginTop: 4 },
-  // translateY raises the circle without taking layout height, so the "Generate"
-  // label stays aligned with the others.
-  glow: { transform: [{ translateY: -16 }], borderRadius: 32, padding: 5, backgroundColor: 'rgba(0,175,193,0.14)' },
+  // A flat teal circle, raised just enough to read as the primary action. No glow,
+  // halo or heavy shadow. translateY lifts it without taking layout height, so the
+  // "Generate" label stays on the same baseline as the others.
   circle: {
-    width: 50, height: 50, borderRadius: 25, backgroundColor: c.brand,
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#0fb6bd', shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 9,
+    width: 46, height: 46, borderRadius: 23, backgroundColor: c.brand,
+    alignItems: 'center', justifyContent: 'center', transform: [{ translateY: -12 }],
   },
 });
 
