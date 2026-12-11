@@ -8,7 +8,7 @@ import { c } from '../theme';
 import TopBar from '../components/TopBar';
 import TenderCard from '../components/TenderCard';
 import {
-  IconFind, IconSliders, IconChevron, IconDoc, IconLink,
+  IconFind, IconSliders, IconChevron, IconDoc, IconSend,
   IconHeart, IconBuilding, IconTeam, IconHardhat, IconLaptop,
 } from '../icons';
 import { useAuth } from '../auth';
@@ -147,8 +147,8 @@ export default function HomeScreen({ navigation }) {
           </TouchableOpacity>
 
           <TouchableOpacity style={s.tile} activeOpacity={0.9} onPress={() => openTab('Generate', { screen: 'Sat' })}>
-            <View style={s.tileIconNavy}><IconLink size={18} color={c.navy} /></View>
-            <Text style={s.tileTitle}>Send a Tender (SAT)</Text>
+            <View style={s.tileIconNavy}><IconSend size={18} color={c.navy} /></View>
+            <Text style={s.tileTitle}>Send a tender</Text>
             <Text style={s.tileBody}>Submit an external opportunity.</Text>
           </TouchableOpacity>
         </View>
