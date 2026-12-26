@@ -252,8 +252,7 @@ function mpBilling() {
     invoices.forEach(function (iv) {
       var st = iv.status === 'paid' ? '<span style="color:#166534;">Paid</span>' : iv.status === 'part_paid' ? '<span style="color:#92400e;">Part paid</span>' : '<span style="color:var(--text-muted);">Sent</span>';
       var kind = iv.kind === 'renewal' ? ' <span style="color:var(--text-light);font-size:11px;">(renewal)</span>' : '';
-      var planLbl = iv.plan === 'monthly' ? ' <span style="color:var(--text-light);font-size:11px;">(monthly ' + (iv.month_no || 1) + '/12)</span>'
-        : iv.plan === 'full' ? ' <span style="color:var(--text-light);font-size:11px;">(full)</span>' : '';
+      var planLbl = ' <span style="color:var(--text-light);font-size:11px;">(annual, paid monthly by card)</span>';
       var invPays = payments.filter(function (p) { return p.invoice_id === iv.id; });
       var paid = invPays.reduce(function (t, p) { return t + (p.amount || 0); }, 0);
       var payLines = invPays.map(function (p) {

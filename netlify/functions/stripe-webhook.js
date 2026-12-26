@@ -53,13 +53,36 @@ exports.handler = async (event) => {
     return r.ok ? r.json() : null;
   }
 
+  // ── Membership monthly (card) helpers: read/update a membership_invoices row
+  // and its payments. These are the OFFLINE membership invoices, not the access
+  // subscriptions table. Access is granted by activation, never here.
+  function sbHeaders(extra) { return Object.assign({ apikey: sbKey, Authorization: 'Bearer ' + sbKey, 'Content-Type': 'application/json' }, extra || {}); }
+  async function miGet(id) {
+    if (!id) return null;
+    const r = await fetch(sbUrl + '/rest/v1/membership_invoices?id=eq.' + encodeURIComponent(id) + '&select=*&limit=1', { headers: sbHeaders() });
+    const rows = await r.json().catch(() => []);
+    return Array.isArray(rows) ? rows[0] : null;
+  }
+  async function miPatch(id, patch) {
+    await fetch(sbUrl + '/rest/v1/membership_invoices?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH', headers: sbHeaders({ Prefer: 'return=minimal' }),
+      body: JSON.stringify(Object.assign({ updated_at: new Date().toISOString() }, patch))
+    });
+  }
+  async function miPayments(invoiceId) {
+    const r = await fetch(sbUrl + '/rest/v1/membership_payments?invoice_id=eq.' + encodeURIComponent(invoiceId) + '&select=reference', { headers: sbHeaders() });
+    const rows = await r.json().catch(() => []);
+    return Array.isArray(rows) ? rows : [];
+  }
+
   try {
     const evt = JSON.parse(rawBody);
     const type = evt.type;
     const obj = evt.data && evt.data.object;
     console.log('Webhook event:', type);
 
-    if (type === 'checkout.session.completed' && obj && obj.mode === 'subscription') {
+    if (type === 'checkout.session.completed' && obj && obj.mode === 'subscription' &&
+        !(obj.metadata && obj.metadata.product === 'membership_monthly')) {
       const email = (obj.customer_details && obj.customer_details.email) || obj.customer_email || '';
       const subId = obj.subscription;
       let periodEnd = null, status = 'active', term = parseInt(obj.metadata && obj.metadata.term_months) || null;
@@ -144,7 +167,53 @@ exports.handler = async (event) => {
       } catch (e) { console.log('Review alert failed (non-fatal):', e.message); }
     }
 
-    if (type === 'customer.subscription.updated' && obj) {
+    // ── Membership monthly (card) set up: the member entered a card and Stripe
+    // created the subscription (the session only completes if the first charge
+    // went through). Unlock approval so the admin can activate; the first and
+    // every later charge is recorded by invoice.payment_succeeded below. This
+    // does NOT create an access record: activation does that, as always. ──
+    if (type === 'checkout.session.completed' && obj && obj.mode === 'subscription' &&
+        obj.metadata && obj.metadata.product === 'membership_monthly') {
+      try {
+        const inv = await miGet(obj.metadata.invoice_id);
+        if (inv) {
+          await miPatch(inv.id, { status: 'part_paid' });
+          if (inv.application_id) {
+            await fetch(sbUrl + '/rest/v1/membership_applications?id=eq.' + encodeURIComponent(inv.application_id), {
+              method: 'PATCH', headers: sbHeaders({ Prefer: 'return=minimal' }),
+              body: JSON.stringify({ payment_status: 'paid', paid_at: new Date().toISOString(), payment_ref: inv.invoice_number, updated_at: new Date().toISOString() })
+            });
+          }
+        }
+      } catch (e) { console.log('membership_monthly setup handling failed:', e.message); }
+    }
+
+    // ── Membership monthly: a final failed charge (Stripe has given up retrying).
+    // Email the team to chase them. No auto-suspend on card failures. ──
+    if (type === 'invoice.payment_failed' && obj && obj.subscription && obj.next_payment_attempt == null) {
+      try {
+        const fSub = await fetchSubscription(obj.subscription);
+        if (fSub && fSub.metadata && fSub.metadata.product === 'membership_monthly') {
+          const RESEND_KEY = process.env.RESEND_API_KEY;
+          if (RESEND_KEY) {
+            const who = fSub.metadata.email || obj.customer_email || 'a member';
+            const num = fSub.metadata.invoice_number || '';
+            await fetch('https://api.resend.com/emails', {
+              method: 'POST', headers: { Authorization: 'Bearer ' + RESEND_KEY, 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                from: 'Cana <' + (process.env.RESEND_FROM_EMAIL || 'noreply@getcana.co.uk') + '>',
+                to: 'hello@getcana.co.uk',
+                subject: 'Monthly card payment failed: ' + who,
+                html: '<p>Stripe could not collect the monthly Cana Gold payment for <b>' + who + '</b>' + (num ? ' (invoice ' + num + ')' : '') + ' and has stopped retrying. Please contact them to arrange payment.</p>'
+              })
+            });
+          }
+        }
+      } catch (e) { console.log('membership_monthly fail alert error:', e.message); }
+    }
+
+    if (type === 'customer.subscription.updated' && obj &&
+        !(obj.metadata && obj.metadata.product === 'membership_monthly')) {
       await upsertSub({
         id: obj.id,
         status: obj.status,
@@ -152,13 +221,43 @@ exports.handler = async (event) => {
       });
     }
 
-    if (type === 'customer.subscription.deleted' && obj) {
+    if (type === 'customer.subscription.deleted' && obj &&
+        !(obj.metadata && obj.metadata.product === 'membership_monthly')) {
       await upsertSub({ id: obj.id, status: 'cancelled' });
     }
 
     if ((type === 'invoice.paid' || type === 'invoice.payment_succeeded') && obj && obj.subscription) {
       const sub = await fetchSubscription(obj.subscription);
-      if (sub) {
+      const isMonthly = sub && sub.metadata && sub.metadata.product === 'membership_monthly';
+      if (isMonthly) {
+        // Record this monthly card charge against the membership invoice. Deduped
+        // by Stripe invoice id so a replayed event never double-counts. After the
+        // 12th payment the invoice is paid in full and the subscription is stopped.
+        try {
+          const invId = sub.metadata.invoice_id;
+          const inv = await miGet(invId);
+          if (inv) {
+            const pays = await miPayments(invId);
+            const already = pays.some(p => p.reference === obj.id);
+            if (!already) {
+              const amt = (obj.amount_paid != null ? obj.amount_paid : 20833);
+              await fetch(sbUrl + '/rest/v1/membership_payments', {
+                method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }),
+                body: JSON.stringify({ invoice_id: invId, email: inv.email, instalment_no: pays.length + 1, amount: amt, reference: obj.id, recorded_by: 'stripe', paid_at: new Date().toISOString() })
+              });
+            }
+            const count = (await miPayments(invId)).length;
+            if (count >= 12) {
+              await miPatch(invId, { status: 'paid' });
+              await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(obj.subscription), {
+                method: 'DELETE', headers: { Authorization: 'Bearer ' + stripeKey }
+              });
+            } else {
+              await miPatch(invId, { status: 'part_paid' });
+            }
+          }
+        } catch (e) { console.log('membership_monthly payment record failed:', e.message); }
+      } else if (sub) {
         await upsertSub({
           id: sub.id,
           status: sub.status,

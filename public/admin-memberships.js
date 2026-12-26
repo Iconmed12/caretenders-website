@@ -232,38 +232,33 @@ async function mbInvoicePost(payload, btn) {
   }
 }
 
-// Generate invoice: opens the in-app modal (no native prompt) to pick the plan
-// (full / half / monthly). Serves a new membership and a renewal (kind differs).
-var _invGenAppId = null, _invGenPlan = 'half', _invGenBtn = null, _invGenKind = 'membership';
+// Generate invoice: opens a simple confirm modal. One model now: the annual Cana
+// Gold invoice (2,500, 12 months) billed monthly by card. Serves a new membership
+// and a renewal (kind differs; the renewal just raises a fresh annual invoice).
+var _invGenAppId = null, _invGenBtn = null, _invGenKind = 'membership';
 
 function invSetGenTitle(t) { var el = document.getElementById('invGenTitle'); if (el) el.textContent = t; }
+function invSetGenText(t) { var el = document.getElementById('invGenText'); if (el) el.textContent = t; }
 
 function mbGenerateInvoice(appId, btn) {
   _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'membership';
   invSetGenTitle('Generate membership invoice');
-  invPickPlan('half');
+  invSetGenText('This raises the annual Cana Gold invoice (\u00a32,500, 12 months), billed \u00a3208.33 a month by card. Email it to the member and they set up their card payment from the invoice.');
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
 }
 
 function mbRenew(appId, btn) {
   _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'renewal';
   invSetGenTitle('Renew membership (new invoice)');
-  invPickPlan('half');
+  invSetGenText('This raises a fresh annual Cana Gold invoice (\u00a32,500, 12 months), billed \u00a3208.33 a month by card. The member sets up card payment from the invoice; their term extends when the first payment is recorded.');
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
-}
-function invPickPlan(p) {
-  _invGenPlan = (p === 'full' || p === 'monthly') ? p : 'half';
-  var opts = document.querySelectorAll('#invPlanOpts .inv-opt');
-  Array.prototype.forEach.call(opts, function (o) {
-    o.classList.toggle('selected', String(o.getAttribute('data-plan')) === String(_invGenPlan));
-  });
 }
 function invGenClose() { var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.remove('open'); }
 async function invGenDo() {
-  var appId = _invGenAppId, plan = _invGenPlan, btn = _invGenBtn, kind = _invGenKind;
+  var appId = _invGenAppId, btn = _invGenBtn, kind = _invGenKind;
   invGenClose();
   try {
-    var d = await mbInvoicePost({ action: 'generate', application_id: appId, plan: plan, kind: kind }, btn);
+    var d = await mbInvoicePost({ action: 'generate', application_id: appId, kind: kind }, btn);
     var num = d.invoice ? d.invoice.invoice_number : '';
     var msg = (kind === 'renewal')
       ? 'Renewal invoice ' + num + ' created. Email it to the member; their term extends when the first payment is recorded.'
