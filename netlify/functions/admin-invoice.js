@@ -20,14 +20,22 @@
 
 const crypto = require('crypto');
 const { requireAdmin, logAudit } = require('./_admin-auth');
+const { sendInvoiceEmail } = require('./_invoice-email');
 
 const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
-const MEMBERSHIP_FEE = 250000; // pence, Cana Gold 12 months (2,500)
+const MEMBERSHIP_FEE = 250000;                    // pence, Cana Gold 12 months (2,500)
+const MONTHLY_AMOUNT = Math.floor(MEMBERSHIP_FEE / 12); // 20833 pence; the 12th month gets the remainder
 
 function svcKey() { return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY; }
 function svcHeaders() { var k = svcKey(); return { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }; }
-function siteUrl() { return (process.env.SITE_URL || 'https://getcana.co.uk').replace(/\/$/, ''); }
-function pounds(pence) { return '£' + (pence / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function today10() { return new Date().toISOString().slice(0, 10); }
+function addMonths(dateStr, n) {
+  var iso = (dateStr && /^\d{4}-\d{2}-\d{2}/.test(dateStr)) ? dateStr.slice(0, 10) + 'T12:00:00Z' : dateStr;
+  var d = new Date(iso);
+  if (isNaN(d.getTime())) d = new Date();
+  d.setMonth(d.getMonth() + n);
+  return d.toISOString().slice(0, 10);
+}
 
 async function sbGet(path) {
   var r = await fetch(SB_URL + path, { headers: svcHeaders() });
@@ -84,32 +92,6 @@ async function extendMembership(email) {
   return { extended_to: newEnd.toISOString() };
 }
 
-async function sendInvoiceEmail(inv) {
-  var RESEND = process.env.RESEND_API_KEY || process.env.Resend_Key;
-  if (!RESEND) return { sent: false, reason: 'no RESEND key' };
-  var link = siteUrl() + '/invoice.html?id=' + encodeURIComponent(inv.id) + '&t=' + encodeURIComponent(inv.view_token);
-  var dueStr = inv.inst2_due ? new Date(inv.inst2_due).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
-  var html = '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">' +
-    '<div style="background:#0B1929;padding:24px;border-radius:8px 8px 0 0;"><span style="color:#00C9E0;font-size:20px;font-weight:700;">Cana Technology</span></div>' +
-    '<div style="background:#fff;padding:28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;">' +
-    '<h2 style="color:#0B1929;margin:0 0 12px;">Your Cana Gold membership invoice</h2>' +
-    '<p style="color:#374151;margin:0 0 16px;">Invoice ' + inv.invoice_number + ' for ' + (inv.company_name || 'your organisation') + '.</p>' +
-    '<table style="width:100%;border-collapse:collapse;color:#374151;margin:0 0 16px;">' +
-    '<tr><td style="padding:6px 0;">Cana Gold membership (12 months)</td><td style="padding:6px 0;text-align:right;">' + pounds(inv.amount_total) + '</td></tr>' +
-    '<tr><td style="padding:6px 0;border-top:1px solid #e2e8f0;">50% on acceptance (due now)</td><td style="padding:6px 0;text-align:right;border-top:1px solid #e2e8f0;">' + pounds(inv.inst1_amount) + '</td></tr>' +
-    '<tr><td style="padding:6px 0;">50% due ' + dueStr + '</td><td style="padding:6px 0;text-align:right;">' + pounds(inv.inst2_amount) + '</td></tr>' +
-    '</table>' +
-    '<p style="margin:0 0 20px;"><a href="' + link + '" style="background:#00C9E0;color:#04303a;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:8px;display:inline-block;">View and print invoice</a></p>' +
-    '<p style="color:#6b7280;font-size:13px;margin:0;">Pay by bank transfer to CanaTechnology Ltd, sort code 04-06-05, account 32698921. Please use ' + inv.invoice_number + ' as the reference.</p>' +
-    '</div></div>';
-  var r = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + RESEND, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Cana Technology <hello@getcana.co.uk>', to: inv.email, subject: 'Invoice ' + inv.invoice_number + ' from Cana Technology', html: html })
-  });
-  return { sent: r.ok };
-}
-
 exports.handler = async (event) => {
   const cors = {
     'Content-Type': 'application/json',
@@ -146,10 +128,8 @@ exports.handler = async (event) => {
     if (action === 'generate') {
       var app = await getApplication(body.application_id);
       if (!app) return { statusCode: 404, headers: cors, body: JSON.stringify({ error: 'Application not found' }) };
-      var split = (body.split_months === 3) ? 3 : 6;
+      var plan = (body.plan === 'full' || body.plan === 'monthly') ? body.plan : 'half';
       var kind = (body.kind === 'renewal') ? 'renewal' : 'membership';
-      var inst1 = Math.round(MEMBERSHIP_FEE / 2);
-      var inst2 = MEMBERSHIP_FEE - inst1;
       var number = await nextInvoiceNumber();
       var row = {
         invoice_number: number,
@@ -158,22 +138,36 @@ exports.handler = async (event) => {
         company_name: app.company_name || '',
         company_number: app.company_number || '',
         amount_total: MEMBERSHIP_FEE,
-        split_months: split,
-        inst1_amount: inst1,
-        inst2_amount: inst2,
-        inst2_due: dueDate(split),
+        plan: plan,
         status: 'sent',
         kind: kind,
         view_token: crypto.randomBytes(24).toString('hex'),
         created_at: now, created_by: admin, updated_at: now
       };
+      if (plan === 'full') {
+        // One payment for the whole fee.
+        row.inst1_amount = MEMBERSHIP_FEE; row.inst2_amount = 0; row.split_months = null; row.inst2_due = null;
+      } else if (plan === 'monthly') {
+        // This invoice is month 1 of 12. amount_total for a monthly invoice is the
+        // month's amount; the remaining 11 are raised automatically by the sweep.
+        // next_bill_on is left null and is anchored when the first payment lands.
+        row.amount_total = MONTHLY_AMOUNT;
+        row.inst1_amount = MONTHLY_AMOUNT; row.inst2_amount = 0;
+        row.split_months = null; row.inst2_due = null;
+        row.month_no = 1; row.due_on = today10(); row.next_bill_on = null;
+      } else {
+        // Half: 50% now, 50% at 6 months.
+        var inst1 = Math.round(MEMBERSHIP_FEE / 2);
+        row.inst1_amount = inst1; row.inst2_amount = MEMBERSHIP_FEE - inst1;
+        row.split_months = 6; row.inst2_due = dueDate(6);
+      }
       var ins = await fetch(SB_URL + '/rest/v1/membership_invoices', {
         method: 'POST', headers: Object.assign({ Prefer: 'return=representation' }, svcHeaders()), body: JSON.stringify(row)
       });
       var created = await ins.json().catch(function () { return null; });
       if (!ins.ok) throw new Error((created && created.message) || 'Could not create invoice');
       var inv = Array.isArray(created) ? created[0] : created;
-      await logAudit(event, 'invoice:generate', { number: number, company: row.company_name, split: split });
+      await logAudit(event, 'invoice:generate', { number: number, company: row.company_name, plan: plan });
       return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, invoice: inv }) };
     }
 
@@ -207,6 +201,27 @@ exports.handler = async (event) => {
       await fetch(SB_URL + '/rest/v1/membership_invoices?id=eq.' + encodeURIComponent(inv2.id), {
         method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()), body: JSON.stringify({ status: newStatus, updated_at: now })
       });
+
+      // Monthly plan: when the first month's payment lands, anchor the billing day
+      // so the sweep raises the next invoice a month later on the same date.
+      if (inv2.plan === 'monthly' && (inv2.month_no || 1) === 1 && !inv2.next_bill_on && paidRows.length === 1) {
+        await fetch(SB_URL + '/rest/v1/membership_invoices?id=eq.' + encodeURIComponent(inv2.id), {
+          method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
+          body: JSON.stringify({ next_bill_on: addMonths(paidAt, 1), updated_at: now })
+        });
+      }
+
+      // A payment clears any suspension: reinstate a member who had fallen behind,
+      // so access returns as soon as they pay. Best effort; never blocks the record.
+      try {
+        var subRows = await sbGet('/rest/v1/subscriptions?email=eq.' + encodeURIComponent(inv2.email) + '&select=id,status&order=current_period_end.desc&limit=1');
+        if (subRows[0] && subRows[0].status === 'suspended') {
+          await fetch(SB_URL + '/rest/v1/subscriptions?id=eq.' + encodeURIComponent(subRows[0].id), {
+            method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
+            body: JSON.stringify({ status: 'active', updated_at: now })
+          });
+        }
+      } catch (e) { /* reinstate is best effort */ }
 
       var extra = {};
       if (inv2.kind === 'renewal') {

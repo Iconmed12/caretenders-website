@@ -53,6 +53,9 @@ exports.handler = async (event) => {
       inst1_amount: inv.inst1_amount,
       inst2_amount: inv.inst2_amount,
       inst2_due: inv.inst2_due,
+      plan: inv.plan || 'half',
+      month_no: inv.month_no || null,
+      due_on: inv.due_on || null,
       status: inv.status
     };
     return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, invoice: safe }) };

@@ -63,3 +63,6 @@
 
 [functions."membership-expiry-sweep"]
   schedule = "0 3 * * *"
+
+[functions."membership-billing-sweep"]
+  schedule = "0 4 * * *"
