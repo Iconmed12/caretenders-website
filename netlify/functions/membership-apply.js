@@ -40,9 +40,12 @@ exports.handler = async (event) => {
     if (!companyName) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your company name.' }) };
     if (!contactName) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter the contact name.' }) };
     if (!validEmail(email)) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter a valid work email.' }) };
+    if (!phone) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your phone number.' }) };
+    if (!jobTitle) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your job title.' }) };
     if (!addressLine1) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your company address.' }) };
     if (!city) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your town or city.' }) };
     if (!postcode) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your postcode.' }) };
+    if (!companyNumber) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your Companies House number.' }) };
     if (!agreed) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please accept the membership agreement.' }) };
 
     var key = svcKey();

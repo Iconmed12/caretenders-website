@@ -113,7 +113,10 @@ function mpRenderBody() {
 function mpOverview() {
   var app = _mp.application || {};
   var p = _mp.profile || {};
-  var address = p.address || '';
+  // Address: prefer the member's in-app profile, else fall back to what they gave
+  // on the signup application, so it is not shown as "Not provided yet".
+  var appAddress = [app.address_line1, app.address_line2, app.city, app.postcode].filter(Boolean).join(', ');
+  var address = p.address || appAddress || '';
   var sector = p.sector || '';
   var regions = Array.isArray(p.regions) ? p.regions.join(', ') : (p.regions || '');
   var turnover = p.turnover || '';
