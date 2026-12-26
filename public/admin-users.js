@@ -160,7 +160,7 @@ function deleteUser(id, email, isMember) {
         '</div>' +
         '<div style="border:1px solid #f0c2c2;border-radius:10px;padding:14px;background:#fff8f8">' +
           '<div style="font-weight:700;color:#c53030;margin-bottom:4px">Delete permanently</div>' +
-          '<div style="font-size:12.5px;color:var(--text-light);line-height:1.5;margin-bottom:10px">Removes the login AND wipes their data: bids, company profile, evidence documents, S.A.T requests, team seat and review usage. Billing/invoice rows are kept (marked cancelled) for tax. This cannot be undone.</div>' +
+          '<div style="font-size:12.5px;color:var(--text-light);line-height:1.5;margin-bottom:10px">Removes the login AND wipes everything they have: bids, company profile, evidence documents, saved tenders, S.A.T requests, team seat, review usage, and all billing (invoices, payments and subscription). A completely clean slate, so the same email can sign up fresh. This cannot be undone.</div>' +
           '<label style="font-size:12px;font-weight:700;color:var(--text-muted);display:block;margin-bottom:6px">Type the email to confirm</label>' +
           '<input id="del-confirm" placeholder="' + email + '" autocomplete="off" style="width:100%;border:1.5px solid var(--border);border-radius:8px;padding:10px 12px;font-family:inherit;font-size:14px;margin-bottom:10px">' +
           '<button class="mm-down" style="width:100%" onclick="doDelete(\'' + id + '\',\'' + esc + '\',\'full\')">Delete permanently</button>' +

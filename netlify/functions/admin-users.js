@@ -194,22 +194,44 @@ exports.handler = async (event) => {
       if (mode === 'full') {
         const minimal = Object.assign({ Prefer: 'return=minimal' }, svcHeaders);
         const del = function (path) { return fetch(SB_URL + path, { method: 'DELETE', headers: minimal }).catch(function () {}); };
-        // Keep subscription rows (billing record) but cancel them.
-        await fetch(SB_URL + '/rest/v1/subscriptions?email=eq.' + encodeURIComponent(email), {
-          method: 'PATCH', headers: minimal, body: JSON.stringify({ status: 'cancelled', updated_at: new Date().toISOString() })
-        }).catch(function () {});
-        await del('/rest/v1/cana_jobs?client_email=eq.' + encodeURIComponent(email));
-        await del('/rest/v1/company_profiles?user_id=eq.' + encodeURIComponent(id));
-        await del('/rest/v1/vault_documents?user_id=eq.' + encodeURIComponent(id));
-        await del('/rest/v1/enterprise_members?email=eq.' + encodeURIComponent(email));
-        await del('/rest/v1/enterprise_invites?email=eq.' + encodeURIComponent(email));
-        await del('/rest/v1/tender_requests?email=eq.' + encodeURIComponent(email));
-        await del('/rest/v1/review_usage?email=eq.' + encodeURIComponent(email));
-        // Remove the membership record itself so the person no longer appears on
-        // the memberships board. Invoices and the (now cancelled) subscription are
-        // kept for tax; the application row and activation tokens are not billing.
-        await del('/rest/v1/membership_activations?email=eq.' + encodeURIComponent(email));
-        await del('/rest/v1/membership_applications?email=eq.' + encodeURIComponent(email));
+        const eqEmail = 'eq.' + encodeURIComponent(email);
+        const eqId = 'eq.' + encodeURIComponent(id);
+
+        // Billing: delete the member's payments (keyed by invoice id), then their
+        // invoices, then the subscription itself. A true clean slate, so the same
+        // email signing up again starts fresh with nothing attached. This is the
+        // owner's pre-launch choice; revisit keeping paid invoices for tax before
+        // launch, once there are real paying customers.
+        try {
+          const invRes = await fetch(SB_URL + '/rest/v1/membership_invoices?email=' + eqEmail + '&select=id', { headers: svcHeaders });
+          if (invRes.ok) {
+            const invs = await invRes.json();
+            const ids = (invs || []).map(function (r) { return r.id; }).filter(function (x) { return x != null; });
+            if (ids.length) await del('/rest/v1/membership_payments?invoice_id=in.(' + ids.map(encodeURIComponent).join(',') + ')');
+          }
+        } catch (e) { /* best effort, carry on */ }
+        await del('/rest/v1/membership_invoices?email=' + eqEmail);
+        await del('/rest/v1/subscriptions?email=' + eqEmail);
+
+        // Working data, usage, team and membership records. Child rows first so a
+        // foreign key never blocks its parent. Best effort per table so one
+        // failure does not stop the rest.
+        await del('/rest/v1/cana_jobs?client_email=' + eqEmail);
+        await del('/rest/v1/itx_jobs?client_email=' + eqEmail);
+        await del('/rest/v1/company_profiles?user_id=' + eqId);
+        await del('/rest/v1/vault_documents?user_id=' + eqId);
+        await del('/rest/v1/saved_tenders?user_id=' + eqId);
+        await del('/rest/v1/review_charges?email=' + eqEmail);
+        await del('/rest/v1/review_usage?email=' + eqEmail);
+        await del('/rest/v1/business_accounts?account_email=' + eqEmail);
+        await del('/rest/v1/enterprise_members?email=' + eqEmail);
+        await del('/rest/v1/enterprise_invites?email=' + eqEmail);
+        await del('/rest/v1/enterprises?owner_email=' + eqEmail);
+        await del('/rest/v1/tender_requests?email=' + eqEmail);
+        await del('/rest/v1/tender_alerts?user_id=' + eqId);
+        await del('/rest/v1/push_tokens?user_id=' + eqId);
+        await del('/rest/v1/membership_activations?email=' + eqEmail);
+        await del('/rest/v1/membership_applications?email=' + eqEmail);
       }
 
       const r = await fetch(SB_URL + '/auth/v1/admin/users/' + encodeURIComponent(id), { method: 'DELETE', headers: svcHeaders });
