@@ -60,6 +60,7 @@ function mpRenderHead() {
   if (_mp.plan) pills += '<span class="mp-pill mp-pill-gold">' + mpEsc(_mp.plan.charAt(0).toUpperCase() + _mp.plan.slice(1)) + ' member</span>';
   if (_mp.term) {
     if (_mp.term.status === 'cancelled') pills += '<span class="mp-pill mp-pill-grey">Cancelled</span>';
+    else if (_mp.term.status === 'suspended') pills += '<span class="mp-pill mp-pill-red">Suspended &middot; late payment</span>';
     else if (_mp.term.status === 'expired') pills += '<span class="mp-pill mp-pill-red">Expired</span>';
     else if (_mp.term.days_left <= 30) pills += '<span class="mp-pill mp-pill-amber">Active &middot; ' + _mp.term.days_left + ' days</span>';
     else pills += '<span class="mp-pill mp-pill-green">Active &middot; ' + _mp.term.days_left + ' days</span>';
@@ -240,7 +241,7 @@ function mpBilling() {
   var html = mpDecision();
   html += '<p class="mp-sec-label">Membership term</p>';
   html += '<div style="font-size:14px;margin-bottom:1.1rem;">' +
-    (term ? (mpDate(term.start) + ' to ' + mpDate(term.end) + ' <span style="color:var(--text-muted);">(' + (term.status === 'expired' ? 'expired' : term.status === 'cancelled' ? 'cancelled' : term.days_left + ' days left') + ')</span>') : '<span style="color:var(--text-light);">No active term yet</span>') +
+    (term ? (mpDate(term.start) + ' to ' + mpDate(term.end) + ' <span style="color:var(--text-muted);">(' + (term.status === 'expired' ? 'expired' : term.status === 'cancelled' ? 'cancelled' : term.status === 'suspended' ? 'suspended, late payment' : term.days_left + ' days left') + ')</span>') : '<span style="color:var(--text-light);">No active term yet</span>') +
   '</div>';
 
   html += '<p class="mp-sec-label">Invoices</p>';
@@ -251,17 +252,19 @@ function mpBilling() {
     invoices.forEach(function (iv) {
       var st = iv.status === 'paid' ? '<span style="color:#166534;">Paid</span>' : iv.status === 'part_paid' ? '<span style="color:#92400e;">Part paid</span>' : '<span style="color:var(--text-muted);">Sent</span>';
       var kind = iv.kind === 'renewal' ? ' <span style="color:var(--text-light);font-size:11px;">(renewal)</span>' : '';
+      var planLbl = iv.plan === 'monthly' ? ' <span style="color:var(--text-light);font-size:11px;">(monthly ' + (iv.month_no || 1) + '/12)</span>'
+        : iv.plan === 'full' ? ' <span style="color:var(--text-light);font-size:11px;">(full)</span>' : '';
       var invPays = payments.filter(function (p) { return p.invoice_id === iv.id; });
       var paid = invPays.reduce(function (t, p) { return t + (p.amount || 0); }, 0);
       var payLines = invPays.map(function (p) {
         return '<div style="color:var(--text-light);font-size:11px;">Instalment ' + (p.instalment_no || '') + ': ' + mpMoney(p.amount) + ' on ' + mpDate(p.paid_at) + (p.reference ? ' (' + mpEsc(p.reference) + ')' : '') + '</div>';
       }).join('');
       html += '<tr style="border-top:0.5px solid var(--border);">' +
-        '<td style="padding:8px 0;">' + mpEsc(iv.invoice_number) + kind + '<div style="color:var(--text-light);font-size:11px;">' + st + ' &middot; paid ' + mpMoney(paid) + ' of ' + mpMoney(iv.amount_total) + '</div>' + payLines + '</td>' +
+        '<td style="padding:8px 0;">' + mpEsc(iv.invoice_number) + kind + planLbl + '<div style="color:var(--text-light);font-size:11px;">' + st + ' &middot; paid ' + mpMoney(paid) + ' of ' + mpMoney(iv.amount_total) + '</div>' + payLines + '</td>' +
         '<td style="text-align:right;white-space:nowrap;">' +
           '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mpEsc(iv.id) + '\',\'' + mpEsc(iv.view_token) + '\')">View</button>' +
           (iv.status !== 'paid' ? '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mpEsc(iv.id) + '\',this)">Email</button>' +
-            '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mpEsc(iv.id) + '\',' + (iv.status === 'part_paid' ? 2 : 1) + ',this)">Record payment</button>' : '') +
+            '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mpEsc(iv.id) + '\',' + (iv.status === 'part_paid' ? 2 : 1) + ',this,\'' + mpEsc(iv.plan || 'half') + '\')">Record payment</button>' : '') +
         '</td></tr>';
     });
     html += '</table>';

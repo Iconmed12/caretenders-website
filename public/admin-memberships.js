@@ -232,38 +232,38 @@ async function mbInvoicePost(payload, btn) {
   }
 }
 
-// Generate invoice: opens the in-app modal (no native prompt) to pick the split.
-// The same modal serves a new membership and a renewal (kind flag differs).
-var _invGenAppId = null, _invGenSplit = 6, _invGenBtn = null, _invGenKind = 'membership';
+// Generate invoice: opens the in-app modal (no native prompt) to pick the plan
+// (full / half / monthly). Serves a new membership and a renewal (kind differs).
+var _invGenAppId = null, _invGenPlan = 'half', _invGenBtn = null, _invGenKind = 'membership';
 
 function invSetGenTitle(t) { var el = document.getElementById('invGenTitle'); if (el) el.textContent = t; }
 
 function mbGenerateInvoice(appId, btn) {
   _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'membership';
   invSetGenTitle('Generate membership invoice');
-  invPickSplit(6);
+  invPickPlan('half');
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
 }
 
 function mbRenew(appId, btn) {
   _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'renewal';
   invSetGenTitle('Renew membership (new invoice)');
-  invPickSplit(6);
+  invPickPlan('half');
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
 }
-function invPickSplit(n) {
-  _invGenSplit = (n === 3) ? 3 : 6;
-  var opts = document.querySelectorAll('#invSplitOpts .inv-opt');
+function invPickPlan(p) {
+  _invGenPlan = (p === 'full' || p === 'monthly') ? p : 'half';
+  var opts = document.querySelectorAll('#invPlanOpts .inv-opt');
   Array.prototype.forEach.call(opts, function (o) {
-    o.classList.toggle('selected', String(o.getAttribute('data-split')) === String(_invGenSplit));
+    o.classList.toggle('selected', String(o.getAttribute('data-plan')) === String(_invGenPlan));
   });
 }
 function invGenClose() { var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.remove('open'); }
 async function invGenDo() {
-  var appId = _invGenAppId, split = _invGenSplit, btn = _invGenBtn, kind = _invGenKind;
+  var appId = _invGenAppId, plan = _invGenPlan, btn = _invGenBtn, kind = _invGenKind;
   invGenClose();
   try {
-    var d = await mbInvoicePost({ action: 'generate', application_id: appId, split_months: split, kind: kind }, btn);
+    var d = await mbInvoicePost({ action: 'generate', application_id: appId, plan: plan, kind: kind }, btn);
     var num = d.invoice ? d.invoice.invoice_number : '';
     var msg = (kind === 'renewal')
       ? 'Renewal invoice ' + num + ' created. Email it to the member; their term extends when the first payment is recorded.'
@@ -289,15 +289,24 @@ async function mbEmailInvoice(invId, btn) {
 // Record payment: opens the in-app modal (no native prompt) to capture the reference.
 var _invPayInvId = null, _invPayInst = 1, _invPayBtn = null;
 
-function mbRecordPayment(invId, instNo, btn) {
+function mbRecordPayment(invId, instNo, btn, plan) {
   _invPayInvId = invId; _invPayInst = (instNo === 2) ? 2 : 1; _invPayBtn = btn;
+  var pl = (plan === 'full' || plan === 'monthly') ? plan : 'half';
   var ref = document.getElementById('invPayRef'); if (ref) ref.value = '';
   var dt = document.getElementById('invPayDate'); if (dt) dt.value = new Date().toISOString().slice(0, 10);
   var t = document.getElementById('invPayTitle'); var s = document.getElementById('invPaySub');
-  if (t) t.textContent = _invPayInst === 2 ? 'Record final payment' : 'Record first payment';
-  if (s) s.textContent = _invPayInst === 2
-    ? 'Log the second (final) 50% for this invoice.'
-    : 'Log the first 50% for this invoice. Once recorded you can approve the member.';
+  if (pl === 'full') {
+    if (t) t.textContent = 'Record payment';
+    if (s) s.textContent = 'Log the full payment for this invoice. Once recorded you can approve the member.';
+  } else if (pl === 'monthly') {
+    if (t) t.textContent = 'Record monthly payment';
+    if (s) s.textContent = 'Log this month\u2019s payment. The first month lets you approve the member; later months keep them active and clear any suspension.';
+  } else {
+    if (t) t.textContent = _invPayInst === 2 ? 'Record final payment' : 'Record first payment';
+    if (s) s.textContent = _invPayInst === 2
+      ? 'Log the second (final) 50% for this invoice.'
+      : 'Log the first 50% for this invoice. Once recorded you can approve the member.';
+  }
   var ov = document.getElementById('invPayOverlay'); if (ov) ov.classList.add('open');
 }
 function invPayClose() { var ov = document.getElementById('invPayOverlay'); if (ov) ov.classList.remove('open'); }

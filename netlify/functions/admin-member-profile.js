@@ -53,8 +53,9 @@ function termFrom(sub) {
   // A cancelled subscription is never "active", even if its end date is still in
   // the future, so a deleted/cancelled member does not read as a live member.
   var cancelled = (sub.status === 'cancelled' || sub.status === 'canceled');
+  var suspended = (sub.status === 'suspended');
   var expired = (sub.status === 'expired') || (days < 0);
-  var status = cancelled ? 'cancelled' : (expired ? 'expired' : 'active');
+  var status = cancelled ? 'cancelled' : (suspended ? 'suspended' : (expired ? 'expired' : 'active'));
   return { start: start ? start.toISOString() : null, end: end.toISOString(), days_left: days, status: status };
 }
 

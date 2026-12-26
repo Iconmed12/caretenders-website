@@ -788,15 +788,19 @@
 <div class="confirm-overlay" id="invGenOverlay">
   <div class="confirm-card" style="max-width:440px;text-align:left;">
     <div class="confirm-title" id="invGenTitle" style="text-align:center;">Generate membership invoice</div>
-    <div class="confirm-text" style="text-align:center;margin-bottom:1.1rem;">The fee is split in two. When is the second half (50%) due?</div>
-    <div id="invSplitOpts" style="display:flex;gap:10px;margin-bottom:1.5rem;">
-      <button type="button" class="inv-opt" data-split="3" onclick="invPickSplit(3)">
-        <span class="inv-opt-big">3 months</span>
-        <span class="inv-opt-sub">Second 50% due in 3 months</span>
+    <div class="confirm-text" style="text-align:center;margin-bottom:1.1rem;">Choose the payment plan for this member.</div>
+    <div id="invPlanOpts" style="display:flex;flex-direction:column;gap:10px;margin-bottom:1.5rem;">
+      <button type="button" class="inv-opt" data-plan="full" onclick="invPickPlan('full')">
+        <span class="inv-opt-big">Full payment</span>
+        <span class="inv-opt-sub">One invoice, £2,500 due now</span>
       </button>
-      <button type="button" class="inv-opt selected" data-split="6" onclick="invPickSplit(6)">
-        <span class="inv-opt-big">6 months</span>
-        <span class="inv-opt-sub">Second 50% due in 6 months</span>
+      <button type="button" class="inv-opt selected" data-plan="half" onclick="invPickPlan('half')">
+        <span class="inv-opt-big">Half now, half later</span>
+        <span class="inv-opt-sub">£1,250 now, then £1,250 in 6 months</span>
+      </button>
+      <button type="button" class="inv-opt" data-plan="monthly" onclick="invPickPlan('monthly')">
+        <span class="inv-opt-big">Monthly</span>
+        <span class="inv-opt-sub">£208.33 a month for 12 months, auto-invoiced</span>
       </button>
     </div>
     <div class="confirm-btns">
