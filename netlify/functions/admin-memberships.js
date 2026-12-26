@@ -279,7 +279,10 @@ exports.handler = async (event) => {
         var mail = await sendActivationEmail(app, raw);
         var row = await patchApplication(id, { status: 'approved', approved_at: app.approved_at || now, approved_by: app.approved_by || admin, decline_reason: null, updated_at: now });
         await logAudit(event, 'membership:' + action, { id: id, company: app.company_name, email: app.email, emailed: !!mail.sent });
-        return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, emailed: !!mail.sent, account: row }) };
+        // Return the activation link too, so the owner can copy and share it
+        // manually when email does not arrive (e.g. caught in spam).
+        var link = siteUrl() + '/activate.html?token=' + raw;
+        return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, emailed: !!mail.sent, link: link, account: row }) };
       }
 
       if (action === 'decline') {

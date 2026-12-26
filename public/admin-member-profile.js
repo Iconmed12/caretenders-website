@@ -148,12 +148,41 @@ function mpAccount() {
       '<span style="color:var(--text-muted);">Last sign-in</span><div>' + mpEsc(last) + ' &middot; ' + conf + '</div></div>';
   }
   var e = mpEsc(email);
+  // When a login exists, offer the normal delete (login-only or permanent). When
+  // it does not (e.g. the login was already removed and only data is left), offer
+  // a permanent, data-only delete by email so the leftover record can be cleared.
+  var deleteBtn = u
+    ? '<button class="ba-btn" style="justify-content:center;color:#c53030;border-color:#f0c2c2;" onclick="mpAccountAction(\'delete\',\'' + e + '\',this)"><i class="ti ti-trash" style="font-size:14px;vertical-align:-2px;margin-right:4px;"></i>Delete login</button>'
+    : '<button class="ba-btn" style="justify-content:center;color:#c53030;border-color:#f0c2c2;" onclick="mpDeleteData(\'' + e + '\',this)"><i class="ti ti-trash" style="font-size:14px;vertical-align:-2px;margin-right:4px;"></i>Delete member data</button>';
   return '<p class="mp-sec-label" style="margin-top:1.4rem;">Account</p>' + signIn +
     '<div style="display:flex;flex-direction:column;gap:8px;">' +
       '<button class="ba-btn ba-decline" style="justify-content:center;" onclick="mpAccountAction(\'reset\',\'' + e + '\',this)"><i class="ti ti-mail" style="font-size:14px;vertical-align:-2px;margin-right:4px;"></i>Send password reset</button>' +
       '<button class="ba-btn ba-decline" style="justify-content:center;" onclick="mpAccountAction(\'manage\',\'' + e + '\',this)"><i class="ti ti-id-badge-2" style="font-size:14px;vertical-align:-2px;margin-right:4px;"></i>Manage membership</button>' +
-      '<button class="ba-btn" style="justify-content:center;color:#c53030;border-color:#f0c2c2;" onclick="mpAccountAction(\'delete\',\'' + e + '\',this)"><i class="ti ti-trash" style="font-size:14px;vertical-align:-2px;margin-right:4px;"></i>Delete login</button>' +
+      deleteBtn +
     '</div>';
+}
+
+// Permanent, data-only delete for a member with no login (the login is already
+// gone, so the normal delete buttons have nothing to act on). Clears every record
+// for this email: membership, invoices, payments, subscription and the rest.
+async function mpDeleteData(email, btn) {
+  if (!confirm('Permanently delete ALL data for ' + email + '?\n\nThis member has no login (it was already removed), so only leftover records remain: membership, invoices, payments, subscription and working data. This cannot be undone.')) return;
+  var old = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = '...'; }
+  try {
+    if (typeof usersApi === 'function') {
+      await usersApi({ action: 'delete', email: email, mode: 'full' });
+    } else {
+      var res = await fetch('/.netlify/functions/admin-users', { method: 'POST', headers: adminHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ action: 'delete', email: email, mode: 'full' }) });
+      if (!res.ok) { var d = {}; try { d = await res.json(); } catch (x) {} throw new Error(d.error || 'failed'); }
+    }
+    if (typeof showToast === 'function') showToast(email + ' deleted', 'success');
+    closeMemberProfile();
+    if (typeof loadMemberships === 'function') loadMemberships();
+  } catch (err) {
+    if (typeof showToast === 'function') showToast('Error: ' + err.message, 'error'); else alert('Error: ' + err.message);
+    if (btn) { btn.disabled = false; btn.textContent = old; }
+  }
 }
 
 function mpFindUser(email) {

@@ -168,7 +168,10 @@ exports.handler = async (event) => {
       const id = String(body.id || '').trim();
       const email = String(body.email || '').trim().toLowerCase();
       const mode = String(body.mode || 'login').toLowerCase(); // 'login' | 'full'
-      if (!id) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Missing user id' }) };
+      // A login-only delete needs the auth id. A permanent (full) delete can run
+      // by email alone, to clear a member whose login was already removed.
+      if (!id && mode !== 'full') return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Missing user id' }) };
+      if (mode === 'full' && !email) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Email is required to permanently delete a member.' }) };
 
       // Never let an owner delete themselves out of the system.
       const me = String((event._adminIdentity && event._adminIdentity.email) || '').toLowerCase();
@@ -187,15 +190,14 @@ exports.handler = async (event) => {
         return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'That is an owner account and cannot be deleted here' }) };
       }
 
-      // Permanent delete: wipe the person's working data so nothing re-attaches
-      // if the same email signs up again. Billing rows are KEPT for tax, but
-      // marked cancelled so they no longer grant membership. Best effort per
-      // table so one failure does not block the rest.
+      // Permanent delete: wipe everything for this member so nothing re-attaches
+      // if the same email signs up again, billing included (a true clean slate).
+      // Works by email, so it still cleans up a member whose login is already
+      // gone. Best effort per table so one failure does not block the rest.
       if (mode === 'full') {
         const minimal = Object.assign({ Prefer: 'return=minimal' }, svcHeaders);
         const del = function (path) { return fetch(SB_URL + path, { method: 'DELETE', headers: minimal }).catch(function () {}); };
         const eqEmail = 'eq.' + encodeURIComponent(email);
-        const eqId = 'eq.' + encodeURIComponent(id);
 
         // Billing: delete the member's payments (keyed by invoice id), then their
         // invoices, then the subscription itself. A true clean slate, so the same
@@ -213,14 +215,10 @@ exports.handler = async (event) => {
         await del('/rest/v1/membership_invoices?email=' + eqEmail);
         await del('/rest/v1/subscriptions?email=' + eqEmail);
 
-        // Working data, usage, team and membership records. Child rows first so a
-        // foreign key never blocks its parent. Best effort per table so one
-        // failure does not stop the rest.
+        // Working data, usage, team and membership records (keyed by email).
+        // Best effort per table so one failure does not stop the rest.
         await del('/rest/v1/cana_jobs?client_email=' + eqEmail);
         await del('/rest/v1/itx_jobs?client_email=' + eqEmail);
-        await del('/rest/v1/company_profiles?user_id=' + eqId);
-        await del('/rest/v1/vault_documents?user_id=' + eqId);
-        await del('/rest/v1/saved_tenders?user_id=' + eqId);
         await del('/rest/v1/review_charges?email=' + eqEmail);
         await del('/rest/v1/review_usage?email=' + eqEmail);
         await del('/rest/v1/business_accounts?account_email=' + eqEmail);
@@ -228,21 +226,34 @@ exports.handler = async (event) => {
         await del('/rest/v1/enterprise_invites?email=' + eqEmail);
         await del('/rest/v1/enterprises?owner_email=' + eqEmail);
         await del('/rest/v1/tender_requests?email=' + eqEmail);
-        await del('/rest/v1/tender_alerts?user_id=' + eqId);
-        await del('/rest/v1/push_tokens?user_id=' + eqId);
         await del('/rest/v1/membership_activations?email=' + eqEmail);
         await del('/rest/v1/membership_applications?email=' + eqEmail);
+
+        // Rows keyed by the auth user id, only when a login still exists.
+        if (id) {
+          const eqId = 'eq.' + encodeURIComponent(id);
+          await del('/rest/v1/company_profiles?user_id=' + eqId);
+          await del('/rest/v1/vault_documents?user_id=' + eqId);
+          await del('/rest/v1/saved_tenders?user_id=' + eqId);
+          await del('/rest/v1/tender_alerts?user_id=' + eqId);
+          await del('/rest/v1/push_tokens?user_id=' + eqId);
+        }
       }
 
-      const r = await fetch(SB_URL + '/auth/v1/admin/users/' + encodeURIComponent(id), { method: 'DELETE', headers: svcHeaders });
-      if (!r.ok) {
-        const t = await r.text();
-        return { statusCode: 502, headers: cors, body: JSON.stringify({ error: 'Could not delete user', detail: t.slice(0, 160) }) };
+      // Remove the auth login itself, when there is one. A full delete by email
+      // for a member whose login was already removed skips this and just reports
+      // the data wipe.
+      if (id) {
+        const r = await fetch(SB_URL + '/auth/v1/admin/users/' + encodeURIComponent(id), { method: 'DELETE', headers: svcHeaders });
+        if (!r.ok) {
+          const t = await r.text();
+          return { statusCode: 502, headers: cors, body: JSON.stringify({ error: 'Could not delete user', detail: t.slice(0, 160) }) };
+        }
       }
 
-      // Login-only delete leaves records in place (billing history stays). Deleting
-      // the login never cancels Stripe billing either way.
-      try { await logAudit(event, 'admin-users:user_deleted', { email: email, id: id, mode: mode }); } catch (e) {}
+      // Login-only delete leaves records in place. Deleting the login never
+      // cancels Stripe billing either way.
+      try { await logAudit(event, 'admin-users:user_deleted', { email: email, id: id || null, mode: mode }); } catch (e) {}
       return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, deleted: email || id, mode: mode }) };
     }
 

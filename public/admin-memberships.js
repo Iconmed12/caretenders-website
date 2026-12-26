@@ -165,6 +165,16 @@ function mbActivatedActions(a) {
 
 function mbFilter(v) { _mbSearch = v || ''; mbRender(); }
 
+// Copy the activation link to the clipboard and show it, so the owner can always
+// hand it to the member even if the email did not arrive.
+function mbShowActivationLink(link, emailed) {
+  try { if (navigator.clipboard) navigator.clipboard.writeText(link); } catch (e) {}
+  var note = emailed
+    ? 'Activation link (also emailed, and copied to your clipboard). Share it manually if the member cannot find the email:'
+    : 'Email did not send. Here is the activation link (copied to your clipboard). Send it to the member so they can set their password:';
+  try { window.prompt(note, link); } catch (e) {}
+}
+
 async function mbAction(id, action, btn) {
   if (action === 'decline' && !confirm('Decline this membership application?')) return;
   if (action === 'resend' && !confirm('Send a fresh activation link to this applicant?')) return;
@@ -195,6 +205,7 @@ async function mbAction(id, action, btn) {
       if (action === 'mark_unpaid') msg = 'Marked as unpaid. Approval is blocked until paid.';
       showToast(msg, d.emailed === false && action !== 'decline' && action !== 'mark_paid' && action !== 'mark_unpaid' ? 'error' : 'success');
     }
+    if ((action === 'approve' || action === 'resend') && d.link) mbShowActivationLink(d.link, d.emailed);
     loadMemberships(); if (typeof mpRefresh === 'function') mpRefresh();
   } catch (e) {
     if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message);
