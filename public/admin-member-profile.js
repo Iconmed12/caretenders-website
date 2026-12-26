@@ -11,6 +11,7 @@ var _mpTab = 'overview';
 function mpEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function mpMoney(pence) { return '£' + ((pence || 0) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function mpDate(d) { if (!d) return ''; try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+function mpAddMonths(d, n) { try { var dt = new Date(d); if (isNaN(dt.getTime())) return null; dt.setMonth(dt.getMonth() + n); return dt.toISOString(); } catch (e) { return null; } }
 function mpInitials(name, email) {
   var s = (name || email || '?').trim();
   var parts = s.split(/\s+/);
@@ -248,25 +249,69 @@ function mpBilling() {
   if (!invoices.length) {
     html += '<p style="color:var(--text-light);font-size:13px;margin-bottom:1rem;">No invoice raised yet.</p>';
   } else {
-    html += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px;">';
+    var MONTHLY = 20833; // pence, the fixed monthly card charge
     invoices.forEach(function (iv) {
-      var st = iv.status === 'paid' ? '<span style="color:#166534;">Paid</span>' : iv.status === 'part_paid' ? '<span style="color:#92400e;">Part paid</span>' : '<span style="color:var(--text-muted);">Sent</span>';
       var kind = iv.kind === 'renewal' ? ' <span style="color:var(--text-light);font-size:11px;">(renewal)</span>' : '';
-      var planLbl = ' <span style="color:var(--text-light);font-size:11px;">(annual, paid monthly by card)</span>';
-      var invPays = payments.filter(function (p) { return p.invoice_id === iv.id; });
+      var isMonthly = iv.plan === 'monthly';
+      var planLbl = isMonthly ? ' <span style="color:var(--text-light);font-size:11px;">(annual, paid monthly by card)</span>' : '';
+      // Payments are recorded by the Stripe webhook (one per monthly charge),
+      // ordered oldest first so the first one anchors the billing date.
+      var invPays = payments.filter(function (p) { return p.invoice_id === iv.id; })
+        .sort(function (a, b) { return new Date(a.paid_at || 0) - new Date(b.paid_at || 0); });
       var paid = invPays.reduce(function (t, p) { return t + (p.amount || 0); }, 0);
-      var payLines = invPays.map(function (p) {
-        return '<div style="color:var(--text-light);font-size:11px;">Instalment ' + (p.instalment_no || '') + ': ' + mpMoney(p.amount) + ' on ' + mpDate(p.paid_at) + (p.reference ? ' (' + mpEsc(p.reference) + ')' : '') + '</div>';
-      }).join('');
-      html += '<tr style="border-top:0.5px solid var(--border);">' +
-        '<td style="padding:8px 0;">' + mpEsc(iv.invoice_number) + kind + planLbl + '<div style="color:var(--text-light);font-size:11px;">' + st + ' &middot; paid ' + mpMoney(paid) + ' of ' + mpMoney(iv.amount_total) + '</div>' + payLines + '</td>' +
-        '<td style="text-align:right;white-space:nowrap;">' +
-          '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mpEsc(iv.id) + '\',\'' + mpEsc(iv.view_token) + '\')">View</button>' +
-          (iv.status !== 'paid' ? '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mpEsc(iv.id) + '\',this)">Email</button>' +
-            '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mpEsc(iv.id) + '\',' + (iv.status === 'part_paid' ? 2 : 1) + ',this,\'' + mpEsc(iv.plan || 'half') + '\')">Record payment</button>' : '') +
-        '</td></tr>';
+
+      var statusText = iv.status === 'paid' ? '<span style="color:#166534;">Paid in full</span>'
+        : iv.status === 'part_paid' ? '<span style="color:#92400e;">Collecting</span>'
+        : '<span style="color:var(--text-muted);">Awaiting card setup</span>';
+      var summary = isMonthly
+        ? statusText + ' &middot; collected <span style="color:#166534;">' + mpMoney(paid) + '</span> of ' + mpMoney(iv.amount_total) + ' &middot; ' + invPays.length + ' of 12 months'
+        : statusText + ' &middot; paid ' + mpMoney(paid) + ' of ' + mpMoney(iv.amount_total);
+
+      var buttons = '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mpEsc(iv.id) + '\',\'' + mpEsc(iv.view_token) + '\')">View</button>' +
+        (iv.status !== 'paid' ? '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mpEsc(iv.id) + '\',this)">Email</button>' +
+          '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mpEsc(iv.id) + '\',' + (iv.status === 'part_paid' ? 2 : 1) + ',this,\'' + mpEsc(iv.plan || 'monthly') + '\')">Record payment</button>' : '');
+
+      var sched = '';
+      if (isMonthly) {
+        var anchor = invPays.length ? invPays[0].paid_at : null;
+        var cols = 'grid-template-columns:22px 1fr 76px 74px;gap:6px;';
+        sched = '<div style="margin-top:10px;">' +
+          '<div style="display:grid;' + cols + 'padding:4px 0;font-size:10px;color:var(--text-muted);border-bottom:0.5px solid var(--border);">' +
+            '<div>#</div><div>Date due</div><div style="text-align:right;">Amount</div><div style="text-align:right;">Status</div></div>';
+        for (var m = 1; m <= 12; m++) {
+          var p = invPays[m - 1];
+          var dateCell, amtCell, statCell;
+          if (p) {
+            dateCell = mpDate(p.paid_at);
+            amtCell = mpMoney(p.amount);
+            statCell = '<span style="color:#166534;">Paid</span>';
+          } else {
+            dateCell = anchor ? mpDate(mpAddMonths(anchor, m - 1)) : '<span style="color:var(--text-light);">Month ' + m + '</span>';
+            amtCell = mpMoney(MONTHLY);
+            statCell = '<span style="color:var(--text-muted);">Pending</span>';
+          }
+          sched += '<div style="display:grid;' + cols + 'padding:6px 0;font-size:12px;border-top:0.5px solid var(--border);">' +
+            '<div style="color:var(--text-light);">' + m + '</div>' +
+            '<div>' + dateCell + '</div>' +
+            '<div style="text-align:right;">' + amtCell + '</div>' +
+            '<div style="text-align:right;">' + statCell + '</div></div>';
+        }
+        if (!anchor) sched += '<div style="font-size:11px;color:var(--text-light);margin-top:6px;">Dates lock in when the member sets up their card. Amounts shown are the monthly charge.</div>';
+        sched += '</div>';
+      } else {
+        sched = invPays.map(function (p) {
+          return '<div style="color:var(--text-light);font-size:11px;">Instalment ' + (p.instalment_no || '') + ': ' + mpMoney(p.amount) + ' on ' + mpDate(p.paid_at) + (p.reference ? ' (' + mpEsc(p.reference) + ')' : '') + '</div>';
+        }).join('');
+      }
+
+      html += '<div style="padding:12px 0;border-top:0.5px solid var(--border);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
+          '<div><div style="font-weight:500;">' + mpEsc(iv.invoice_number) + kind + planLbl + '</div>' +
+            '<div style="font-size:11px;margin-top:2px;">' + summary + '</div></div>' +
+          '<div style="white-space:nowrap;">' + buttons + '</div>' +
+        '</div>' + sched +
+      '</div>';
     });
-    html += '</table>';
   }
 
   // One primary action depending on state: generate the first invoice, or renew.
