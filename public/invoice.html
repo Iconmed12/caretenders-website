@@ -63,21 +63,26 @@
 
   function render(inv) {
     var root = document.getElementById('root');
-    var plan = inv.plan || 'half';
-    var desc, sched;
-    if (plan === 'full') {
-      desc = 'Cana Gold membership (12 months)';
-      sched = '<div class="srow"><span>Full payment (due now)</span><span class="amt">' + pounds(inv.inst1_amount) + '</span></div>';
-    } else if (plan === 'monthly') {
-      var m = inv.month_no || 1;
-      desc = 'Cana Gold membership (monthly plan) &middot; payment ' + m + ' of 12';
-      sched = '<div class="srow"><span>Monthly payment ' + m + ' of 12' + (inv.due_on ? ' (due ' + fmt(inv.due_on) + ')' : ' (due now)') + '</span><span class="amt">' + pounds(inv.inst1_amount) + '</span></div>';
+    var monthly = Math.round(inv.amount_total / 12);
+    var payUrl = '/.netlify/functions/membership-card-setup?id=' + encodeURIComponent(qp('id')) + '&t=' + encodeURIComponent(qp('t'));
+
+    var banner = '';
+    if (qp('paid')) banner = '<div class="msg" style="color:#166534;margin:0 auto 18px;">Thank you. Your monthly payment is set up and your first payment has gone through.</div>';
+    else if (qp('cancelled')) banner = '<div class="msg" style="color:#92400e;margin:0 auto 18px;">Payment setup was cancelled. You can set it up again below whenever you are ready.</div>';
+
+    var action;
+    if (inv.status === 'paid') {
+      action = '<div class="pay">This membership is paid in full. Thank you for choosing Cana.</div>';
+    } else if (inv.status === 'part_paid') {
+      action = '<div class="pay">Your monthly card payment is set up. ' + pounds(monthly) + ' is taken automatically each month for 12 months. There is nothing more you need to do.</div>';
     } else {
-      desc = 'Cana Gold membership (12 months)';
-      sched = '<div class="srow"><span>50% on acceptance (due now)</span><span class="amt">' + pounds(inv.inst1_amount) + '</span></div>' +
-              '<div class="srow"><span>50% due ' + fmt(inv.inst2_due) + '</span><span class="amt">' + pounds(inv.inst2_amount) + '</span></div>';
+      action = '<div class="pay" style="text-align:center;">' +
+        '<a href="' + payUrl + '" style="display:inline-block;background:#00C9E0;color:#04303a;font-weight:700;text-decoration:none;padding:13px 28px;border-radius:10px;">Set up monthly payment</a>' +
+        '<div style="margin-top:10px;font-size:13px;color:#64748b;">You enter your card once on Stripe\u2019s secure page. ' + pounds(monthly) + ' is then taken automatically each month for 12 months, and your membership starts as soon as the first payment goes through.</div>' +
+      '</div>';
     }
-    root.innerHTML =
+
+    root.innerHTML = banner +
       '<div class="sheet">' +
         '<div class="top">' +
           '<div>' +
@@ -94,12 +99,13 @@
           '<div class="name">' + esc(inv.company_name || '') + (inv.company_number ? ' &middot; ' + esc(inv.company_number) : '') + '</div>' +
         '</div>' +
         '<table><thead><tr><th>Description</th><th class="r">Amount</th></tr></thead>' +
-          '<tbody><tr><td>' + desc + '</td><td class="r">' + pounds(inv.amount_total) + '</td></tr></tbody>' +
+          '<tbody><tr><td>Cana Gold membership (12 months)</td><td class="r">' + pounds(inv.amount_total) + '</td></tr></tbody>' +
         '</table>' +
-        '<div class="schedule"><h3>Payment schedule</h3>' + sched + '</div>' +
-        '<div class="total"><span>Total</span><span class="amt">' + pounds(inv.amount_total) + '</span></div>' +
-        '<div class="pay">Please pay by bank transfer to <b>CanaTechnology Ltd</b>, sort code <b>04-06-05</b>, account number <b>32698921</b>. ' +
-          'Use <b>' + esc(inv.invoice_number) + '</b> as the payment reference.</div>' +
+        '<div class="schedule"><h3>Payment</h3>' +
+          '<div class="srow"><span>Billed monthly by card</span><span class="amt">' + pounds(monthly) + ' / month</span></div>' +
+        '</div>' +
+        '<div class="total"><span>Total (12 months)</span><span class="amt">' + pounds(inv.amount_total) + '</span></div>' +
+        action +
         '<div class="foot">No VAT is charged on this invoice. Thank you for choosing Cana.</div>' +
       '</div>' +
       '<div class="actions"><button class="btn" onclick="window.print()">Print or save as PDF</button></div>';
