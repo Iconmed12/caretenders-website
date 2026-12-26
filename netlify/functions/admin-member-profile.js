@@ -50,8 +50,12 @@ function termFrom(sub) {
   var end = new Date(sub.current_period_end);
   var start = sub.created_at ? new Date(sub.created_at) : null;
   var days = Math.ceil((end.getTime() - Date.now()) / (24 * 3600 * 1000));
+  // A cancelled subscription is never "active", even if its end date is still in
+  // the future, so a deleted/cancelled member does not read as a live member.
+  var cancelled = (sub.status === 'cancelled' || sub.status === 'canceled');
   var expired = (sub.status === 'expired') || (days < 0);
-  return { start: start ? start.toISOString() : null, end: end.toISOString(), days_left: days, status: expired ? 'expired' : 'active' };
+  var status = cancelled ? 'cancelled' : (expired ? 'expired' : 'active');
+  return { start: start ? start.toISOString() : null, end: end.toISOString(), days_left: days, status: status };
 }
 
 exports.handler = async (event) => {

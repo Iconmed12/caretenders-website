@@ -24,8 +24,9 @@ const STORAGE_BUCKETS = ['Vault', 'sq-docs'];
 // Member data tables cleared by the wipe_member_data() SQL function. Listed here
 // for reference only; the truncate itself lives in that function.
 // subscriptions, membership_applications, membership_activations,
-// business_accounts, review_charges, review_usage, cana_jobs, cana_responses,
-// company_profiles, enterprises, enterprise_members, enterprise_invites,
+// membership_invoices, membership_payments, saved_tenders, business_accounts,
+// review_charges, review_usage, cana_jobs, cana_responses, company_profiles,
+// enterprises, enterprise_members, enterprise_invites, itx_jobs,
 // tender_requests, tender_alerts, push_tokens, vault_documents, ai_usage
 
 const { requireOwner, logAudit } = require('./_admin-auth');

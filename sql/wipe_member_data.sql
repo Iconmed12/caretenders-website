@@ -18,6 +18,7 @@ begin
     membership_activations,
     membership_invoices,
     membership_payments,
+    saved_tenders,
     business_accounts,
     review_charges,
     review_usage,

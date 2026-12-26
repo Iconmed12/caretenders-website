@@ -59,7 +59,8 @@ function mpRenderHead() {
   var pills = '';
   if (_mp.plan) pills += '<span class="mp-pill mp-pill-gold">' + mpEsc(_mp.plan.charAt(0).toUpperCase() + _mp.plan.slice(1)) + ' member</span>';
   if (_mp.term) {
-    if (_mp.term.status === 'expired') pills += '<span class="mp-pill mp-pill-red">Expired</span>';
+    if (_mp.term.status === 'cancelled') pills += '<span class="mp-pill mp-pill-grey">Cancelled</span>';
+    else if (_mp.term.status === 'expired') pills += '<span class="mp-pill mp-pill-red">Expired</span>';
     else if (_mp.term.days_left <= 30) pills += '<span class="mp-pill mp-pill-amber">Active &middot; ' + _mp.term.days_left + ' days</span>';
     else pills += '<span class="mp-pill mp-pill-green">Active &middot; ' + _mp.term.days_left + ' days</span>';
   } else if (app.status) {
@@ -207,7 +208,7 @@ function mpBilling() {
   var html = mpDecision();
   html += '<p class="mp-sec-label">Membership term</p>';
   html += '<div style="font-size:14px;margin-bottom:1.1rem;">' +
-    (term ? (mpDate(term.start) + ' to ' + mpDate(term.end) + ' <span style="color:var(--text-muted);">(' + (term.status === 'expired' ? 'expired' : term.days_left + ' days left') + ')</span>') : '<span style="color:var(--text-light);">No active term yet</span>') +
+    (term ? (mpDate(term.start) + ' to ' + mpDate(term.end) + ' <span style="color:var(--text-muted);">(' + (term.status === 'expired' ? 'expired' : term.status === 'cancelled' ? 'cancelled' : term.days_left + ' days left') + ')</span>') : '<span style="color:var(--text-light);">No active term yet</span>') +
   '</div>';
 
   html += '<p class="mp-sec-label">Invoices</p>';
