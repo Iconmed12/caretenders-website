@@ -243,14 +243,14 @@ function invSetGenText(t) { var el = document.getElementById('invGenText'); if (
 function mbGenerateInvoice(appId, btn) {
   _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'membership';
   invSetGenTitle('Generate membership invoice');
-  invSetGenText('This raises the annual Cana Gold invoice (\u00a32,500, 12 months), billed \u00a3208.33 a month by card. Email it to the member and they set up their card payment from the invoice.');
+  invSetGenText('Annual Cana Gold invoice: \u00a32,500, billed \u00a3208.33 a month by card.');
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
 }
 
 function mbRenew(appId, btn) {
   _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'renewal';
   invSetGenTitle('Renew membership (new invoice)');
-  invSetGenText('This raises a fresh annual Cana Gold invoice (\u00a32,500, 12 months), billed \u00a3208.33 a month by card. The member sets up card payment from the invoice; their term extends when the first payment is recorded.');
+  invSetGenText('Fresh annual Cana Gold invoice: \u00a32,500, billed \u00a3208.33 a month by card. Term extends on first payment.');
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
 }
 function invGenClose() { var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.remove('open'); }
