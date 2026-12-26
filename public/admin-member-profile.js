@@ -296,7 +296,6 @@ function mpBilling() {
             '<div style="text-align:right;">' + amtCell + '</div>' +
             '<div style="text-align:right;">' + statCell + '</div></div>';
         }
-        if (!anchor) sched += '<div style="font-size:11px;color:var(--text-light);margin-top:6px;">Dates lock in when the member sets up their card. Amounts shown are the monthly charge.</div>';
         sched += '</div>';
       } else {
         sched = invPays.map(function (p) {
