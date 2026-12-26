@@ -53,6 +53,13 @@ exports.handler = async (event) => {
     return r.ok ? r.json() : null;
   }
 
+  // The subscription an invoice belongs to. Recent Stripe API versions moved this
+  // off the top-level invoice.subscription onto invoice.parent, so check both.
+  function invoiceSubId(inv) {
+    return (inv && (inv.subscription ||
+      (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.subscription))) || null;
+  }
+
   // ── Membership monthly (card) helpers: read/update a membership_invoices row
   // and its payments. These are the OFFLINE membership invoices, not the access
   // subscriptions table. Access is granted by activation, never here.
@@ -202,9 +209,9 @@ exports.handler = async (event) => {
 
     // ── Membership monthly: a final failed charge (Stripe has given up retrying).
     // Email the team to chase them. No auto-suspend on card failures. ──
-    if (type === 'invoice.payment_failed' && obj && obj.subscription && obj.next_payment_attempt == null) {
+    if (type === 'invoice.payment_failed' && obj && invoiceSubId(obj) && obj.next_payment_attempt == null) {
       try {
-        const fSub = await fetchSubscription(obj.subscription);
+        const fSub = await fetchSubscription(invoiceSubId(obj));
         if (fSub && fSub.metadata && fSub.metadata.product === 'membership_monthly') {
           const RESEND_KEY = process.env.RESEND_API_KEY;
           if (RESEND_KEY) {
@@ -238,8 +245,9 @@ exports.handler = async (event) => {
       await upsertSub({ id: obj.id, status: 'cancelled' });
     }
 
-    if ((type === 'invoice.paid' || type === 'invoice.payment_succeeded') && obj && obj.subscription) {
-      const sub = await fetchSubscription(obj.subscription);
+    if ((type === 'invoice.paid' || type === 'invoice.payment_succeeded') && obj && invoiceSubId(obj)) {
+      const subId = invoiceSubId(obj);
+      const sub = await fetchSubscription(subId);
       const isMonthly = sub && sub.metadata && sub.metadata.product === 'membership_monthly';
       if (isMonthly) {
         // Record this monthly card charge against the membership invoice. Deduped
@@ -261,7 +269,7 @@ exports.handler = async (event) => {
             const count = (await miPayments(invId)).length;
             if (count >= 12) {
               await miPatch(invId, { status: 'paid' });
-              await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(obj.subscription), {
+              await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(subId), {
                 method: 'DELETE', headers: { Authorization: 'Bearer ' + stripeKey }
               });
             } else {
