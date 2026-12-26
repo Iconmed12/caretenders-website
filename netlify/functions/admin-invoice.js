@@ -127,7 +127,7 @@ exports.handler = async (event) => {
         plan: 'monthly',
         inst1_amount: MEMBERSHIP_FEE,
         inst2_amount: 0,
-        split_months: null,
+        split_months: 12,   // billed over 12 months; column is NOT NULL, value unused otherwise
         inst2_due: null,
         status: 'sent',
         kind: kind,
