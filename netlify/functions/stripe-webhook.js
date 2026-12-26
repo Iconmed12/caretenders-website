@@ -177,6 +177,18 @@ exports.handler = async (event) => {
       try {
         const inv = await miGet(obj.metadata.invoice_id);
         if (inv) {
+          // Record the first payment now, from the event we know fires, so the
+          // first charge shows even if invoice.payment_succeeded is not subscribed.
+          // Deduped by the Stripe invoice id, so invoice.payment_succeeded (which
+          // fires for the same first invoice) will not record it twice.
+          const ref = obj.invoice || ('cs_' + obj.id);
+          const pays = await miPayments(inv.id);
+          if (!pays.some(p => p.reference === ref)) {
+            await fetch(sbUrl + '/rest/v1/membership_payments', {
+              method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }),
+              body: JSON.stringify({ invoice_id: inv.id, email: inv.email, instalment_no: pays.length + 1, amount: (obj.amount_total != null ? obj.amount_total : 20833), reference: ref, recorded_by: 'stripe', paid_at: new Date().toISOString() })
+            });
+          }
           await miPatch(inv.id, { status: 'part_paid' });
           if (inv.application_id) {
             await fetch(sbUrl + '/rest/v1/membership_applications?id=eq.' + encodeURIComponent(inv.application_id), {
