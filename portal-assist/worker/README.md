@@ -36,3 +36,27 @@ All fixtures are fictional. No browser or real supplier account is needed. Do no
 - Connect the existing Cana generator, tenant evidence and durable database queue. Add the feature entitlement and one-click progress to the existing member dashboard only.
 - Run controlled portal tests, including account boundaries, permitted interest, draft saves, uploads, manual exceptions, session expiry and interruption. No live submission.
 - Add In-tend as a separate adapter later; no other portal support in this release.
+
+## Observed ProContract layout compatibility
+
+A read-only inspection of a signed-in supplier draft confirmed separate activity,
+draft summary, question index, and individual answer pages. A question may be
+an individual text response or a dedicated file attachment. The portal can also
+require separate additional information and Central Digital Platform information.
+The questionnaire may contain a whole confirmations section, including AI usage
+and accuracy declarations; all these remain manual.
+
+`procontract-reader.js` validates the exact response, evaluation and activity
+scope, recognises the observed question row layout, identifies simple text and
+attachment controls, and classifies supporting documents and quality question
+sources. It is read-only, accepts an already authorised Playwright page, and
+never saves, uploads, or signs in. Its parser and policy tests use fictional
+identifiers and labels; no account information, tender documents or answers
+are included in this repository. The code has not been exercised in a live
+browser: the layout was inspected separately through an authorised interactive
+session. The quality PDF classification identifies input for the existing
+generation engine; it is not a PDF completion or upload implementation.
+
+Run `node --test worker/procontract-reader.test.js worker/jobs.test.js tests/prototype.test.js`
+for the expanded suite. A real authorised integration host and vendor-permitted
+access are still needed for live automation and write tests.
