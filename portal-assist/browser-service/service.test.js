@@ -12,7 +12,7 @@ async function setup(limits={}){
  const launch=async()=>{
   let state='login',closed=false;
   const browser={get closed(){return closed;},async state(){if(closed)throw Error('Closed');return state;},async screenshot(){return Buffer.from('fixture-frame');},
-   async input(e){if((e.type==='key'&&e.key==='Enter')||e.type==='login')state='authenticated';},async close(){closed=true;},expire(){state='login';},unexpected(){state='unknown';}};
+   async input(e){if((e.type==='key'&&e.key==='Enter')||e.type==='login')state='authenticated';},async close(){closed=true;},expire(){state='login';},unexpected(){state='unknown';},pending(){state='verification_pending';},verified(){state='authenticated';}};
   browsers.push(browser);return browser;
  };
  const service=createService({key,launch,clock:()=>now,...limits});
@@ -91,12 +91,15 @@ test('observed supplier home requires the exact portal origin, path and both uni
  }};
  assert.equal(await classifyPage(page,cfg),'authenticated');
  labels.Workgroups.visible=false;
- assert.equal(await classifyPage(page,cfg),'unknown');
+ assert.equal(await classifyPage(page,cfg),'verification_pending');
  labels.Workgroups.visible=true;labels.Workgroups.count=2;
- assert.equal(await classifyPage(page,cfg),'unknown');
+ assert.equal(await classifyPage(page,cfg),'verification_pending');
  labels.Workgroups.count=1;delete labels['Vendor profile'];
- assert.equal(await classifyPage(page,cfg),'unknown');
+ assert.equal(await classifyPage(page,cfg),'verification_pending');
  labels['Vendor profile']={count:1,visible:true};
+ labels.Workgroups.visible=false;labels['Company details summary']={count:1,visible:true};
+ assert.equal(await classifyPage(page,cfg),'authenticated');
+ labels.Workgroups.visible=true;delete labels['Company details summary'];
  url='https://procontract.due-north.com/SupplierPostLoginHomeOther';
  assert.equal(await classifyPage(page,cfg),'unknown');
  url='https://procontract.due-north.com.evil.test/SupplierPostLoginHome';
@@ -136,5 +139,19 @@ test('one explicit login action requires a current frame and never returns crede
   assert.equal(signed.value.status,'connected');
   assert.doesNotMatch(JSON.stringify(signed.value),/fixture-secret|fixture-user/);
   assert.equal((await t.post('/input',{...A,sessionId,event})).status,409);
+ }finally{await t.close();}
+});
+
+test('known supplier home awaiting markers preserves private session without exposing a frame or accepting input',async()=>{
+ const t=await setup();try{
+  const {sessionId}=(await t.post('/sessions',A)).value,data={...A,sessionId};
+  const {frameId}=(await t.post('/frame',data)).value;
+  t.browsers[0].pending();
+  const pending=await t.post('/frame',data);
+  assert.equal(pending.value.status,'verification_pending');assert.ok(!pending.value.image);assert.ok(!t.browsers[0].closed);
+  assert.equal((await t.post('/input',{...data,event:{frameId,type:'key',key:'Enter'}})).status,409);
+  assert.equal((await t.post('/status',{...B,sessionId})).status,404);
+  t.browsers[0].verified();
+  assert.equal((await t.post('/status',data)).value.status,'connected');
  }finally{await t.close();}
 });
