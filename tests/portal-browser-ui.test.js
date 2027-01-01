@@ -2,16 +2,17 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const script=fs.readFileSync(require('node:path').join(__dirname,'../public/portal-connections.js'),'utf8');
 const sessionId='11111111-1111-4111-8111-111111111111',frameId='22222222-2222-4222-8222-222222222222';
+async function until(fn){for(let i=0;i<25;i++){if(fn())return;await new Promise(r=>setImmediate(r));}assert.ok(fn(),'expected asynchronous state not reached');}
 function fixture({eligible=true,available=false,pending=false,resume=false}={}){
  const calls=[],nodes=new Map();let state='awaiting_login';
  function el(id){
-  if(!nodes.has(id))nodes.set(id,{hidden:true,value:'',dataset:{},classList:{toggle(){}},addEventListener(k,fn){this[k]=fn;},removeAttribute(k){delete this[k];},setAttribute(k,v){this[k]=v;},querySelector(){return el('submit');},getBoundingClientRect(){return {width:512,height:384,left:0,top:0};}});
+  if(!nodes.has(id))nodes.set(id,{hidden:true,value:'',style:{},dataset:{},classList:{toggle(){}},addEventListener(k,fn){this[k]=fn;},removeAttribute(k){delete this[k];},setAttribute(k,v){this[k]=v;},focus(){this.focused=true;},blur(){this.focused=false;},setSelectionRange(){},getBoundingClientRect(){return {width:512,height:384,left:0,top:0};}});
   return nodes.get(id);
  }
  const response=(value,status=200)=>({ok:status===200,status,json:async()=>value});
  const frame=()=>({sessionId,status:state,...(state==='awaiting_login'?{frameId,image:'YWJj'}:{})});
  const window={addEventListener(){},confirm:()=>true};
- vm.runInNewContext(script,{window,document:{getElementById:el},setTimeout:()=>1,clearTimeout(){},AbortSignal,fetch:async(url,opt)=>{
+ vm.runInNewContext(script,{window,document:{getElementById:el},setTimeout:(fn,ms)=>ms<1000?setImmediate(fn):null,clearTimeout:clearImmediate,AbortSignal,fetch:async(url,opt)=>{
   const body=opt.body?JSON.parse(opt.body):null;calls.push({url,body});
   if(url.endsWith('portal-assist-connections'))return response({eligible,status:pending?'setup_requested':'not_connected'});
   if(body.action==='ready')return available?response({available:true,session:resume?frame():null}):response({},503);
@@ -40,8 +41,36 @@ test('enabled worker starts actual session, renders a frame, and disconnects',as
 test('ready response restores only the returned session and signed-in state hides login controls',async()=>{
  const t=fixture({available:true,resume:true});await t.init();
  assert.equal(t.el('portal-connection-status').textContent,'Signing in');
- t.el('portal-browser-enter').click();
- await new Promise(resolve=>setImmediate(resolve));
+ t.el('portal-browser-text').keydown({key:'Enter',preventDefault(){}});
+ await until(()=>t.el('portal-connection-status').textContent==='Signed in');
  assert.equal(t.el('portal-connection-status').textContent,'Signed in');
  assert.equal(t.el('portal-login').hidden,true);assert.equal(t.el('portal-browser-frame').src,undefined);
+});
+
+test('click and type directly, preserving pointer order and batching text without the old entry form',async()=>{
+ const t=fixture({available:true,resume:true});await t.init();
+ const image=t.el('portal-browser-frame'),input=t.el('portal-browser-text');
+ image.click({clientX:80,clientY:120});
+ assert.equal(input.focused,true);
+ input.value='\u200ba';input.input({inputType:'insertText'});
+ input.value='\u200bb';input.input({inputType:'insertText'});
+ input.keydown({key:'Tab',preventDefault(){}});
+ input.paste({preventDefault(){},clipboardData:{getData:()=> 'fixture-password'}});
+ input.keydown({key:'Enter',preventDefault(){}});
+ await until(()=>t.el('portal-connection-status').textContent==='Signed in');
+ const events=t.calls.filter(c=>c.body?.action==='input').map(c=>c.body.event);
+ assert.deepEqual(events.map(e=>e.type),['click','text','key','text','key']);
+ assert.equal(events[0].x,160);assert.equal(events[0].y,240);
+ assert.equal(events[1].text,'ab');assert.equal(events[2].key,'Tab');assert.equal(events[3].text,'fixture-password');assert.equal(events[4].key,'Enter');
+ assert.equal(input.value,'');
+});
+test('backspace and escape are handled without sending unwanted characters',async()=>{
+ const t=fixture({available:true,resume:true});await t.init();
+ const input=t.el('portal-browser-text');t.el('portal-browser-frame').click({clientX:40,clientY:40});
+ input.keydown({key:'Backspace',preventDefault(){}});
+ input.keydown({key:'Escape',preventDefault(){}});
+ assert.equal(input.focused,false);
+ await until(()=>t.calls.filter(c=>c.body?.action==='input').length===2);
+ const events=t.calls.filter(c=>c.body?.action==='input').map(c=>c.body.event);
+ assert.equal(events[1].key,'Backspace');
 });
