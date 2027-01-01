@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const script=fs.readFileSync(require('node:path').join(__dirname,'../public/portal-connections.js'),'utf8');
 const sessionId='11111111-1111-4111-8111-111111111111',frameId='22222222-2222-4222-8222-222222222222';
 async function until(fn){for(let i=0;i<25;i++){if(fn())return;await new Promise(r=>setImmediate(r));}assert.ok(fn(),'expected asynchronous state not reached');}
-function fixture({eligible=true,available=false,pending=false,resume=false,native=false}={}){
+function fixture({eligible=true,available=false,pending=false,resume=false,native=false,loginOutcome='connected'}={}){
  const calls=[],nodes=new Map();let state='awaiting_login';
  function el(id){
   if(!nodes.has(id))nodes.set(id,{hidden:true,value:'',style:{},dataset:{},classList:{toggle(){}},addEventListener(k,fn){this[k]=fn;},removeAttribute(k){delete this[k];},setAttribute(k,v){this[k]=v;},focus(){this.focused=true;},blur(){this.focused=false;},setSelectionRange(){},getBoundingClientRect(){return {width:512,height:384,left:0,top:0};}});
@@ -17,8 +17,8 @@ function fixture({eligible=true,available=false,pending=false,resume=false,nativ
   if(url.endsWith('portal-assist-connections'))return response({eligible,status:pending?'setup_requested':'not_connected'});
   if(body.action==='ready')return available?response({available:true,session:resume?frame():null}):response({},503);
   if(body.action==='sessions')return response({sessionId,status:state});
-  if(body.action==='frame')return response(frame());
-  if(body.action==='input'){if(body.event.key==='Enter'||body.event.type==='login')state='connected';return response({sessionId,status:state});}
+  if(body.action==='frame')return state==='ended'?response({},404):response(frame());
+  if(body.action==='input'){if(body.event.key==='Enter'||body.event.type==='login'){state=loginOutcome;if(state==='ended')return response({},503);}return response({sessionId,status:state});}
   if(body.action==='disconnect')return response({status:'disconnected'});
   return response(frame());
  }});
@@ -104,4 +104,22 @@ test('cookie and other portal clicks remain interactive with native login fields
  form.submit({preventDefault(){}});
  await until(()=>t.el('portal-connection-status').textContent==='Signed in');
  assert.deepEqual(t.calls.filter(c=>c.body?.action==='input').map(c=>c.body.event.type),['click','login']);
+});
+
+test('failed sign-in followed by missing session clears stale controls without replaying password',async()=>{
+ const t=fixture({available:true,resume:true,native:true,loginOutcome:'ended'});await t.init();
+ t.el('portal-native-user').value='fixture-user';t.el('portal-native-pass').value='fixture-secret';
+ t.el('portal-native-form').submit({preventDefault(){}});
+ await until(()=>t.el('portal-connection-status').textContent==='Not connected');
+ assert.equal(t.el('portal-connection-action').disabled,false);
+ assert.equal(t.el('portal-login').hidden,true);
+ assert.match(t.el('portal-connection-message').textContent,/session has ended/);
+ assert.equal(t.calls.filter(c=>c.body?.action==='input').length,1);
+});
+test('unverified known dashboard hides login controls and never resends credentials',async()=>{
+ const t=fixture({available:true,resume:true,native:true,loginOutcome:'verification_pending'});await t.init();
+ t.el('portal-native-user').value='fixture-user';t.el('portal-native-pass').value='fixture-secret';
+ t.el('portal-native-form').submit({preventDefault(){}});
+ await until(()=>t.el('portal-connection-status').textContent==='Verifying sign-in');
+ assert.equal(t.el('portal-login').hidden,true);assert.equal(t.calls.filter(c=>c.body?.action==='input').length,1);
 });
