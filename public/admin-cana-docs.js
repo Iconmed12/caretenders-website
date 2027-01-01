@@ -150,7 +150,7 @@ async function loadCanaDocs(){
   // completion pack) once per tender, then cache it so switching back is instant.
   if (t && !t._fullLoaded) {
     try {
-      var fullRes = await fetch(API + '/get-tender-full?id=' + encodeURIComponent(id));
+      var fullRes = await fetch(API + '/get-tender-full?id=' + encodeURIComponent(id),{headers:adminHeaders()});
       if (fullRes.ok) {
         var full = await fullRes.json();
         if (full && full.id === id) {

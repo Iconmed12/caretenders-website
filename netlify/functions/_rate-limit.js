@@ -17,21 +17,21 @@ function clientIp(event) {
 // Returns true if the caller is allowed, false if they are over the limit.
 // bucket: a short name for the endpoint (e.g. 'checkout'); limit: max hits in
 // the window; windowSec: window length in seconds.
-async function checkRate(event, bucket, limit, windowSec) {
+async function checkRate(event, bucket, limit, windowSec, strict) {
   try {
-    var SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY;
-    if (!SB_KEY) return true; // no key configured -> do not block
+    var SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!SB_KEY) return !strict; // no key configured -> do not block
     var key = bucket + ':' + clientIp(event);
     var res = await fetch(SB_URL + '/rest/v1/rpc/rl_hit', {
       method: 'POST',
       headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
       body: JSON.stringify({ p_key: key, p_limit: limit, p_window: windowSec })
     });
-    if (!res.ok) return true; // limiter error -> fail open
+    if (!res.ok) return !strict; // limiter error -> fail open
     var allowed = await res.json();
     return allowed !== false;
   } catch (e) {
-    return true; // any failure -> fail open
+    return !strict; // any failure -> fail open
   }
 }
 
@@ -40,7 +40,7 @@ async function checkRate(event, bucket, limit, windowSec) {
 // Returns true if allowed, false if over the limit. Also fails open.
 async function checkKey(key, limit, windowSec) {
   try {
-    var SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY;
+    var SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!SB_KEY) return true;
     var res = await fetch(SB_URL + '/rest/v1/rpc/rl_hit', {
       method: 'POST',

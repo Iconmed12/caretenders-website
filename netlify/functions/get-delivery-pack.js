@@ -1,3 +1,4 @@
+const {requireMember}=require('./_require-member');
 // Returns the completion pack (documents + portal + deadline) for ONE tender.
 // Kept separate from get-tenders so the public feed never carries base64 payloads.
 
@@ -7,10 +8,11 @@ exports.handler = async (event) => {
   const cors = {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type'
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization'
   };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
 
+  const gate=await requireMember(event,cors);if(gate.denied)return gate.denied;
   try {
     const id = event.queryStringParameters && event.queryStringParameters.id;
     if (!id) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Missing id' }) };
@@ -19,7 +21,7 @@ exports.handler = async (event) => {
     const { data, error } = await supabase
       .from('tenders')
       .select('id,title,deadline,completion_docs,submission_portal')
-      .eq('id', id)
+      .eq('id', id).in('status',['live','open','closing','urgent'])
       .single();
 
     if (error) throw error;

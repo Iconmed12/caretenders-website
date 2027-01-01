@@ -853,7 +853,8 @@
     if (!userRes.data || !userRes.data.user) return;
     var email = userRes.data.user.email;
     if (!email) return;
-    var memRes = await fetch('/.netlify/functions/check-membership?email=' + encodeURIComponent(email));
+    var authSession=await sb.auth.getSession();
+    var memRes=await fetch('/.netlify/functions/check-membership',{headers:{Authorization:'Bearer '+(authSession.data.session?.access_token||'')}});
     var memData = await memRes.json();
     if (!memData.member) return;
     var section = document.getElementById('membership-section');

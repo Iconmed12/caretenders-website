@@ -29,7 +29,7 @@ async function verifyUser(event) {
     var res = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + token } });
     if (!res.ok) return null;
     var u = await res.json();
-    if (!u || !u.email) return null;
+    if (!u || !u.email || !u.id) return null;
     return { id: u.id || null, email: (u.email || '').toLowerCase() };
   } catch (e) { return null; }
 }

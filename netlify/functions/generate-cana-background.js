@@ -32,14 +32,14 @@ exports.handler = async (event) => {
   // ever reach the Anthropic API. Two racing calls: the database lets one win.
   async function claimJob(id) {
     try {
-      var res = await fetch(sbUrl + '/rest/v1/cana_jobs?id=eq.' + encodeURIComponent(id) + '&status=eq.pending', {
+      var res = await fetch(sbUrl + '/rest/v1/cana_jobs?id=eq.' + encodeURIComponent(id) + '&status=eq.pending&request_payload=not.is.null', {
         method: 'PATCH',
         headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey, 'Content-Type': 'application/json', Prefer: 'return=representation' },
         body: JSON.stringify({ status: 'processing' })
       });
       if (!res.ok) { console.log('claimJob PATCH failed:', res.status); return false; }
       var rows = await res.json();
-      return Array.isArray(rows) && rows.length === 1;
+      return Array.isArray(rows) && rows.length === 1 ? rows[0] : null;
     } catch (e) { console.log('claimJob error:', e.message); return false; }
   }
 
@@ -83,7 +83,7 @@ exports.handler = async (event) => {
   try {
     const body = JSON.parse(event.body || '{}');
     jobId = body.jobId;
-    const { tenderId, companyDetails, sessionId, includeSq, wantsReview, tier, lotName, lotRef, reviewScope, reviewSource } = body;
+
 
     if (!jobId) return;
 
@@ -94,6 +94,9 @@ exports.handler = async (event) => {
       console.log('Job not claimable (missing, not pending, or already running):', jobId);
       return;
     }
+    if (!claimed.request_payload || !claimed.request_user_id || (claimed.request_payload.reviewSource === 'paid' && !claimed.payment_intent_id)) { await setStatus(jobId, 'error'); return; }
+    const { tenderId, companyDetails, includeSq, wantsReview, tier, lotName, lotRef, reviewScope, reviewSource } = claimed.request_payload;
+    const sessionId = 'member_' + jobId;
 
     // ── COST PROTECTION / KILL SWITCH ──
     // Before spending any AI budget: refuse if generation is paused (manual kill
@@ -124,7 +127,7 @@ exports.handler = async (event) => {
     } catch (e) { console.log('Cost guard check failed (continuing):', e.message); }
 
     // ── 1. Load tender + knowledge base ──
-    var tRes = await fetch(sbUrl + '/rest/v1/tenders?id=eq.' + tenderId + '&select=*&limit=1', {
+    var tRes = await fetch(sbUrl + '/rest/v1/tenders?id=eq.' + encodeURIComponent(tenderId) + '&select=*&limit=1', {
       headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey }
     });
     var tender = (await tRes.json())[0];
@@ -914,42 +917,17 @@ exports.handler = async (event) => {
       });
     } catch(e) { console.log('Ops email failed:', e.message); }
 
-    // ── Delivery board: turn a website review into a job a writer can pick up ──
-    // App pay-on-account reviews already write their own review_charges row (via
-    // request-review); website reviews did not, so they never reached the board.
-    // This adds the row for any review attached to a web generation (paid add-on,
-    // review + docs, or a plan-included review). Fully guarded: it can never block
-    // the documents or the ops email. user_id is a sentinel because a web order
-    // has no signed-in user id here; the board shows the email, not the id.
-    if (orderTier === 'review' || orderTier === 'review_docs') {
-      try {
-        var rcType = (reviewScope === 'full' || orderTier === 'review_docs') ? 'full' : 'response';
-        // Price: included reviews are £0; otherwise a full review or review+docs is
-        // £750 and a response review is £250. An on-account review keeps the real
-        // price but is billed to the member's Business Account (status on_account,
-        // not paid) so it counts toward their balance until the admin settles it.
-        var rcAmount = (reviewSource === 'included') ? 0
-          : ((reviewScope === 'full' || orderTier === 'review_docs') ? 75000 : 25000);
-        var onAccount = (reviewSource === 'on_account');
-        var rcRow = {
-          user_id: '00000000-0000-0000-0000-000000000000',
-          email: clientEmail,
-          review_type: rcType,
-          tender_id: String(tenderId || ''),
-          tender_title: (tender.title || '') + (lotName ? ' - ' + lotName : ''),
-          amount: rcAmount,
-          status: onAccount ? 'on_account' : 'paid',
-          stripe_payment_intent: orderRef
-        };
-        if (!onAccount) rcRow.paid_at = new Date().toISOString();
-        await fetch(sbUrl + '/rest/v1/review_charges', {
-          method: 'POST',
-          headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-          body: JSON.stringify(rcRow)
-        });
-        console.log('Delivery job created for review:', orderRef, rcType, rcRow.status);
-      } catch (e) { console.log('Delivery job insert failed (non-fatal):', e.message); }
+    // Included reviews have no card charge. Paid reviews already have a
+    // delivery row created by the verified checkout transaction.
+    if (reviewSource === 'included' && reviewScope) {
+      const record = await fetch(sbUrl + '/rest/v1/review_charges', {
+        method: 'POST',
+        headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({user_id:claimed.request_user_id,email:clientEmail,review_type:reviewScope,tender_id:String(tenderId),tender_title:tender.title||'',amount:0,status:'paid',stripe_payment_intent:orderRef,paid_at:new Date().toISOString()})
+      });
+      if (!record.ok) throw Error('Could not record included review');
     }
+
 
     // ── 7. Always mark complete ──
     // ── Log estimated AI cost for this job (cost monitoring) ──

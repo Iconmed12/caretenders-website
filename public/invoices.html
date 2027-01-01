@@ -155,8 +155,8 @@
 
   <main class="main">
     <div class="page">
-  <h1>Accounts</h1>
-  <p class="lead">Your plan, your included reviews, and your Business Account.</p>
+  <h1>Billing</h1>
+  <p class="lead">Your membership, included reviews and review payment history.</p>
 
   <div class="plan-banner" id="plan-banner" style="display:none">
     <div class="plan-left">
@@ -175,60 +175,17 @@
     <p class="note" id="rev-note"></p>
   </div>
 
-  <div id="corp-wrap" style="display:none">
-    <div class="sec-label">Corporate billing</div>
-    <div id="corp"></div>
+  <div class="card" style="margin-bottom:1.2rem">
+    <h2>Additional reviews</h2>
+    <p class="note">Your included reviews are used first. Additional response reviews cost £250 and full tender reviews cost £750, paid individually before we start your review.</p>
+    <a class="plan-upgrade" href="/tenders.html">Browse tenders</a>
   </div>
-
-  <!-- Account balance + charges: only shown once a Business Account is approved
-       (the on-account balance belongs to Corporate Billing). Hidden otherwise. -->
-  <div id="charges-wrap" style="display:none">
-    <div class="bal">
-      <div class="t">OUTSTANDING BALANCE</div>
-      <div class="n" id="bal">&pound;0.00</div>
-      <div class="d">Charged to your Business Account and settled by invoice. Your included membership allowances are always used first.</div>
-    </div>
-
-    <div class="card">
-      <h2>Account activity</h2>
-      <div id="rows"></div>
-    </div>
+  <div class="card">
+    <h2>Review payment history</h2>
+    <div id="rows">Loading...</div>
   </div>
     </div>
   </main>
-</div>
-
-<!-- Apply for a Business Account -->
-<div class="modalov" id="apply-modal">
-  <div class="modalbox">
-    <div class="mh"><h3>Apply for a Business Account</h3><button class="mx" onclick="closeApply()">&times;</button></div>
-    <div class="mb">
-      <div class="apply-err" id="apply-err"></div>
-      <p style="font-size:.86rem;color:var(--muted);line-height:1.6;margin-bottom:1.1rem">Request an approved spending limit of up to <strong>&pound;1,500</strong> so you can use additional professional services without paying by card each time. We verify your company and confirm your limit before it goes live.</p>
-      <div class="fld">
-        <label for="auth-name">Authorised purchasing contact</label>
-        <input type="text" id="auth-name" placeholder="Full name">
-      </div>
-      <div class="fld">
-        <label for="auth-email">Contact email</label>
-        <input type="email" id="auth-email" placeholder="name@company.co.uk">
-      </div>
-      <div class="terms-box" id="terms-box">
-        <h5>Corporate Billing Terms</h5>
-        <p>These terms set out how your Business Account works. They apply in addition to our <a href="/terms.html" target="_blank" rel="noopener">Terms of Service</a>.</p>
-        <p style="margin-top:.5rem">1. Your included membership allowances are always used first. Only additional professional services (extra reviews and S.A.T. requests) are charged to your Business Account.<br>
-        2. Cana approves your spending limit (up to &pound;1,500). You may use services up to your available balance.<br>
-        3. We issue a statement monthly, or as soon as you reach your spending limit, whichever comes first. Payment is due within 14 days.<br>
-        4. If your available balance is insufficient or an invoice is overdue, further chargeable services are paused until you settle. Your unlimited tender generation and included membership benefits remain available.<br>
-        5. Cana may vary your limit or withdraw the facility. You may settle your balance in full at any time.</p>
-      </div>
-      <label class="terms-check"><input type="checkbox" id="terms-accept" style="margin-top:3px"> <span>I am authorised to accept these terms for my company and agree to the Corporate Billing Terms.</span></label>
-    </div>
-    <div class="mf">
-      <button class="btn-ghost" onclick="closeApply()">Cancel</button>
-      <button class="ba-apply" id="apply-submit" onclick="submitApply()">Submit application</button>
-    </div>
-  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -240,7 +197,7 @@
   function money(p){ var v=(p||0)/100; return '£'+v.toLocaleString('en-GB',{minimumFractionDigits:(v%1===0?0:2),maximumFractionDigits:2}); }
   function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
   function fmtDate(d){ try{ return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }catch(e){ return ''; } }
-  function pill(st){ if(st==='paid')return '<span class="pill paid">Paid</span>'; if(st==='failed')return '<span class="pill fail">Payment issue</span>'; return '<span class="pill pend">Pending</span>'; }
+  function pill(st){ if(st==='paid'||st==='settled')return '<span class="pill paid">Paid</span>'; if(st==='on_account')return '<span class="pill pend">Historical balance</span>'; if(st==='failed')return '<span class="pill fail">Payment issue</span>'; return '<span class="pill pend">Pending</span>'; }
   function label(t){ return t==='full'?'Full Tender Review':'Response Review'; }
   function cap(s){ s=String(s||''); return s?s.charAt(0).toUpperCase()+s.slice(1):''; }
   function planStyle(plan){ if(plan==='gold')return {grad:'radial-gradient(circle at 34% 28%,#f8ebb4,#d8b038)',fg:'#5f4c0e'}; return {grad:'radial-gradient(circle at 34% 28%,#d6f3f8,#00c9e0)',fg:'#04303a'}; }
@@ -252,7 +209,7 @@
     var st=planStyle(mem.plan), coin=document.getElementById('plan-coin');
     coin.style.background=st.grad; coin.style.color=st.fg; coin.textContent=mem.plan.charAt(0).toUpperCase();
     document.getElementById('plan-name').textContent=cap(mem.plan)+' membership';
-    document.getElementById('plan-sub').textContent=mem.current_period_end?('Renews '+fmtRenew(mem.current_period_end)):'';
+    document.getElementById('plan-sub').textContent=mem.current_period_end?('Term ends '+fmtRenew(mem.current_period_end)):'';
     document.getElementById('plan-banner').style.display='flex';
   }
 
@@ -294,141 +251,23 @@
     var av=document.getElementById('nav-avatar'); if(av) av.textContent=(em.charAt(0)||'?').toUpperCase();
 
     // Plan + reviews (independent of charges, so a failure in one does not hide the others).
-    fetch('/.netlify/functions/check-membership?email='+encodeURIComponent(em)).then(function(r){return r.json();}).then(renderPlan).catch(function(){});
+    fetch('/.netlify/functions/check-membership',{headers:{Authorization:'Bearer '+token}}).then(function(r){return r.json();}).then(renderPlan).catch(function(){});
     fetch('/.netlify/functions/review-allowance',{ headers:{ Authorization:'Bearer '+token } }).then(function(r){return r.ok?r.json():null;}).then(renderReviews).catch(function(){});
 
     try{
       var r=await fetch('/.netlify/functions/account-charges',{ headers:{ Authorization:'Bearer '+token } });
       var data=await r.json();
-      document.getElementById('bal').innerHTML=money(data.outstanding);
       var rows=(data.charges||[]);
       var host=document.getElementById('rows');
       if(!rows.length){ host.innerHTML='<div class="empty">No charges yet.</div>'; }
       else {
         host.innerHTML='<table><tr><th>Date</th><th>Item</th><th>Tender</th><th class="amt">Amount</th><th>Status</th></tr>'+
-          rows.map(function(c){ return '<tr><td>'+fmtDate(c.created_at)+'</td><td>'+label(c.review_type)+'</td><td>'+esc(c.tender_title||'')+'</td><td class="amt">'+money(c.amount)+'</td><td>'+pill(c.status)+'</td></tr>'; }).join('')+
+          rows.map(function(c){ return '<tr><td>'+fmtDate(c.created_at)+'</td><td>'+label(c.review_type)+'</td><td>'+esc(c.tender_title||'')+'</td><td class="amt">'+money(c.amount)+'</td><td>'+(c.amount===0?'<span class="pill paid">Included</span>':pill(c.status))+'</td></tr>'; }).join('')+
           '</table>';
       }
     }catch(e){ document.getElementById('rows').innerHTML='<div class="empty">Could not load your charges.</div>'; }
     document.getElementById('loading').style.display='none';
   })();
-</script>
-<script>
-(function(){
-  var corpWrap=document.getElementById('corp-wrap');
-  var host=document.getElementById('corp');
-  var _token=null;
-  function m(p){ return money(p); } // pence -> £ (page helper)
-
-  function activeCard(a){
-    var pct=a.spending_limit?Math.min(100,Math.round((a.outstanding/a.spending_limit)*1000)/10):0;
-    var hot=pct>=80, hasOut=a.outstanding>0;
-    return '<div class="ba-card">'+
-      '<div class="ba-head"><div><div class="ba-title">Business Account</div><div class="ba-sub">Cana Gold &middot; Corporate billing</div></div><span class="ba-status active">Active</span></div>'+
-      '<div class="ba-figs">'+
-        '<div class="ba-fig"><div class="t">Spending limit</div><div class="n">'+m(a.spending_limit)+'</div></div>'+
-        '<div class="ba-fig"><div class="t">Current balance</div><div class="n">'+m(a.outstanding)+'</div></div>'+
-        '<div class="ba-fig"><div class="t">Available balance</div><div class="n avail">'+m(a.available)+'</div></div>'+
-      '</div>'+
-      '<div class="ba-track"><div class="ba-fill'+(hot?' hot':'')+'" style="width:'+pct+'%"></div></div>'+
-      '<div class="ba-pct">'+pct+'% of your spending limit used</div>'+
-      (hasOut
-        ? '<div class="ba-foot"><div class="ba-out"><div class="t">Outstanding balance</div><div class="n">'+m(a.outstanding)+'</div></div><button class="ba-settle" onclick="alert(\'Settling your balance will be available shortly.\')">Settle balance</button></div>'
-        : '<p class="ba-note" style="margin-top:1rem">No charges on your account yet. When you use additional services beyond your included allowances, you can charge them here and we will invoice you monthly.</p>')+
-    '</div>';
-  }
-  function pendingCard(a){
-    return '<div class="ba-card">'+
-      '<div class="ba-head"><div><div class="ba-title">Business Account</div><div class="ba-sub">Cana Gold &middot; Corporate billing</div></div><span class="ba-status pending">Under review</span></div>'+
-      '<p style="font-size:.88rem;color:var(--muted);line-height:1.6;margin-top:1rem">Your application is being reviewed. We verify your company details and confirm your spending limit, usually within 2 working days, and email you when it is approved.</p>'+
-      '<div class="ba-div"></div>'+
-      '<div class="ba-fig"><div class="t">Requested spending limit</div><div class="n" style="font-size:1.2rem">'+m(a.requested_limit||0)+'</div></div>'+
-    '</div>';
-  }
-  function suspendedCard(a){
-    return '<div class="ba-card">'+
-      '<div class="ba-head"><div><div class="ba-title">Business Account</div><div class="ba-sub">Cana Gold &middot; Corporate billing</div></div><span class="ba-status suspend">On hold</span></div>'+
-      '<div class="restrict"><span class="ic">&#9888;</span><div><h4>Additional services are paused</h4><p>Settle your outstanding balance to restore your available spending limit. Your unlimited tender generation and included membership benefits remain available.</p></div></div>'+
-      '<div class="ba-figs">'+
-        '<div class="ba-fig"><div class="t">Spending limit</div><div class="n">'+m(a.spending_limit)+'</div></div>'+
-        '<div class="ba-fig"><div class="t">Current balance</div><div class="n">'+m(a.outstanding)+'</div></div>'+
-        '<div class="ba-fig"><div class="t">Available balance</div><div class="n zero">'+m(a.available)+'</div></div>'+
-      '</div>'+
-      (a.outstanding>0?'<div class="ba-foot"><div class="ba-out"><div class="t">Outstanding balance</div><div class="n">'+m(a.outstanding)+'</div></div><button class="ba-settle" onclick="alert(\'Settling your balance will be available shortly.\')">Settle balance now</button></div>':'')+
-    '</div>';
-  }
-  function applyCard(declined){
-    return '<div class="ba-card">'+
-      '<div class="ba-head"><div><div class="ba-title">Apply for a Business Account</div><div class="ba-sub">Included with Cana Gold &middot; subject to approval</div></div></div>'+
-      (declined?'<div class="restrict"><span class="ic">i</span><div><p>A previous application was not approved. You are welcome to re-apply.</p></div></div>':'')+
-      '<p style="font-size:.88rem;color:var(--muted);line-height:1.6;margin-top:1rem">Access additional professional services without paying by card each time. Approved members receive a spending limit and are invoiced monthly.</p>'+
-      '<ul class="ba-benefits">'+
-        '<li><span class="tk">&#10003;</span> Approved spending limit up to &pound;1,500</li>'+
-        '<li><span class="tk">&#10003;</span> No immediate payment for additional reviews or S.A.T. requests</li>'+
-        '<li><span class="tk">&#10003;</span> Consolidated monthly invoicing, 14-day terms</li>'+
-        '<li><span class="tk">&#10003;</span> Real-time balance and spending visibility</li>'+
-      '</ul>'+
-      '<button class="ba-apply" onclick="openApply()">Apply for a Business Account</button>'+
-      '<p class="ba-note">Requires company verification and acceptance of the Corporate Billing Terms. Your included membership allowances are always used first; only additional services are charged to your account.</p>'+
-    '</div>';
-  }
-  function memberView(a){
-    if(a.status==='approved'){
-      return '<div class="ba-card"><div class="ba-head"><div><div class="ba-title">Business Account</div><div class="ba-sub">Managed by your account owner</div></div><span class="ba-status active">Active</span></div>'+
-        '<div class="ba-figs">'+
-          '<div class="ba-fig"><div class="t">Spending limit</div><div class="n">'+m(a.spending_limit)+'</div></div>'+
-          '<div class="ba-fig"><div class="t">Current balance</div><div class="n">'+m(a.outstanding)+'</div></div>'+
-          '<div class="ba-fig"><div class="t">Available balance</div><div class="n avail">'+m(a.available)+'</div></div>'+
-        '</div></div>';
-    }
-    return '<div class="ba-card"><div class="ba-title">Corporate billing</div><p class="ba-note" style="margin-top:.6rem">Corporate billing is managed by your account owner. Ask them to set up a Business Account for your company.</p></div>';
-  }
-
-  function render(d){
-    var a=(d&&d.account)||{status:'none'};
-    // The outstanding-balance + activity block only appears once the company has
-    // an approved Business Account (that is where an on-account balance exists).
-    var cw=document.getElementById('charges-wrap');
-    if(cw) cw.style.display=(a.status==='approved')?'block':'none';
-    if(!d||!d.eligible){ corpWrap.style.display='none'; return; }
-    corpWrap.style.display='block';
-    if(!d.isOwner){ host.innerHTML=memberView(a); return; }
-    if(a.status==='approved') host.innerHTML=activeCard(a);
-    else if(a.status==='pending') host.innerHTML=pendingCard(a);
-    else if(a.status==='suspended') host.innerHTML=suspendedCard(a);
-    else host.innerHTML=applyCard(a.status==='declined');
-  }
-
-  window.openApply=function(){ document.getElementById('apply-err').style.display='none'; document.getElementById('apply-modal').classList.add('show'); };
-  window.closeApply=function(){ document.getElementById('apply-modal').classList.remove('show'); };
-  window.submitApply=async function(){
-    var err=document.getElementById('apply-err');
-    var name=document.getElementById('auth-name').value.trim();
-    var email=document.getElementById('auth-email').value.trim();
-    var ok=document.getElementById('terms-accept').checked;
-    err.style.display='none';
-    if(!name||!email){ err.textContent='Please enter the authorised contact name and email.'; err.style.display='block'; return; }
-    if(!ok){ err.textContent='Please accept the Corporate Billing Terms.'; err.style.display='block'; return; }
-    var btn=document.getElementById('apply-submit'); btn.disabled=true; btn.textContent='Submitting...';
-    try{
-      var r=await fetch('/.netlify/functions/business-account-apply',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+_token},body:JSON.stringify({authorised_name:name,authorised_email:email,requested_limit:150000,termsAccepted:true})});
-      var d=await r.json();
-      if(!r.ok||!d.ok) throw new Error(d.error||'Could not submit your application.');
-      closeApply(); load();
-    }catch(e){ err.textContent=e.message; err.style.display='block'; btn.disabled=false; btn.textContent='Submit application'; }
-  };
-
-  async function load(){
-    try{
-      var s=await sb.auth.getSession(); var sess=s.data.session; if(!sess){ corpWrap.style.display='none'; return; }
-      _token=sess.access_token;
-      var r=await fetch('/.netlify/functions/business-account',{headers:{Authorization:'Bearer '+_token}});
-      if(!r.ok){ corpWrap.style.display='none'; return; }
-      render(await r.json());
-    }catch(e){ corpWrap.style.display='none'; }
-  }
-  load();
-})();
 </script>
 <script src="/dash-nav.js" defer></script>
 </body>

@@ -270,11 +270,13 @@ exports.handler = async (event) => {
 
       // Approval sends the activation link, so it is blocked until paid. Resend
       // only applies to an already-approved (so already-paid) application.
-      if (action === 'approve' && app.payment_status !== 'paid') {
+      if ((action === 'approve' || action === 'resend') && (app.payment_status !== 'paid' || (action === 'resend' && app.status !== 'approved') || (action === 'approve' && !['pending','approved'].includes(app.status)))) {
         return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Mark this application as paid before approving. No activation link is sent until payment is recorded.' }) };
       }
 
       if (action === 'approve' || action === 'resend') {
+        var retire = await fetch(SB_URL + '/rest/v1/membership_activations?application_id=eq.' + encodeURIComponent(app.id) + '&used_at=is.null',{method:'PATCH',headers:Object.assign({Prefer:'return=minimal'},svcHeaders()),body:JSON.stringify({used_at:now})});
+        if (!retire.ok) throw Error('Could not revoke previous invitations');
         var raw = await createToken(app);
         var mail = await sendActivationEmail(app, raw);
         var row = await patchApplication(id, { status: 'approved', approved_at: app.approved_at || now, approved_by: app.approved_by || admin, decline_reason: null, updated_at: now });

@@ -121,6 +121,7 @@ exports.handler = async (event) => {
       try { body = JSON.parse(event.body || '{}'); } catch (e) { body = {}; }
       var id = body.id;
       var action = body.action;
+      if (action !== 'settle') return {statusCode:410,headers:cors,body:JSON.stringify({error:'Business credit is retired. Historical balances may only be settled.'})};
       if (!id || !action) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Missing id or action' }) };
 
       var admin = (event._adminIdentity && event._adminIdentity.email) || null;

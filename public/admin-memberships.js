@@ -26,7 +26,7 @@ async function mbRefreshBadge() {
     if (!res.ok) return;
     var d = await res.json();
     var s = d.summary || {};
-    mbPaintBadge((s.pending || 0) + (s.baPending || 0));
+    mbPaintBadge((s.pending || 0));
   } catch (e) {}
 }
 
@@ -40,7 +40,7 @@ async function loadMemberships() {
     _mbAll = (data && data.applications) || [];
     var s = (data && data.summary) || {};
     mbRenderStats(s);
-    mbPaintBadge((s.pending || 0) + (s.baPending || 0));
+    mbPaintBadge((s.pending || 0));
     mbRender();
   } catch (e) {
     if (pend) pend.innerHTML = '<tr><td colspan="5" style="color:#dc2626;padding:1.25rem 18px;">Could not load: ' + mbEsc(e.message) + '</td></tr>';
@@ -115,7 +115,7 @@ function mbRender() {
       '<td><div class="td-title">' + mbEsc(a.company_name || '') + '</div><div class="td-org">' + mbEsc(a.email || '') + '</div></td>' +
       '<td>' + mbStatusBadge(a.status) + '</td>' +
       '<td>' + mbEsc(a.contact_name || '') + '</td>' +
-      '<td>' + mbTermCell(a) + mbBaFlag(a) + '</td>' +
+      '<td>' + mbTermCell(a) + '</td>' +
       '<td><div class="ba-limit-wrap">' + mbViewProfileBtn(a) + '</div></td>' +
     '</tr>';
   }).join('');

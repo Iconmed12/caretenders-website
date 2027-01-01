@@ -65,7 +65,7 @@ exports.handler = async (event) => {
     var svcKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY;
     var mem = await memberInfo(user.email);
     var plan = (mem && mem.sub && mem.sub.plan) || null;
-    var eligible = plan === 'gold';
+    var eligible = false; // credit retired
 
     var ident = await billingIdentity(user.email);
 

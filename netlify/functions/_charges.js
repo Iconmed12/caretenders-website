@@ -38,29 +38,8 @@ async function customerAndCard(email, key) {
 }
 
 // Charge the saved card now, off-session. Returns {ok, id, status, error}.
-async function chargeNow(opts) {
-  const body = {
-    amount: opts.amount,
-    currency: 'gbp',
-    customer: opts.customer,
-    payment_method: opts.paymentMethod,
-    off_session: 'true',
-    confirm: 'true',
-    description: opts.description || 'Cana review',
-  };
-  if (opts.metadata) {
-    Object.keys(opts.metadata).forEach(function (k) { body['metadata[' + k + ']'] = opts.metadata[k]; });
-  }
-  const r = await fetch('https://api.stripe.com/v1/payment_intents', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + opts.key, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: form(body),
-  });
-  const data = await r.json().catch(function () { return {}; });
-  if (!r.ok || (data && data.error)) {
-    return { ok: false, id: (data && data.error && data.error.payment_intent && data.error.payment_intent.id) || null, status: 'failed', error: (data && data.error && data.error.message) || 'charge failed' };
-  }
-  return { ok: data.status === 'succeeded', id: data.id, status: data.status, error: data.status === 'succeeded' ? null : 'not completed' };
+async function chargeNow() {
+  return {ok:false,id:null,status:'disabled',error:'Automatic card charges are disabled. Use customer-authorised checkout.'};
 }
 
 module.exports = { REVIEW_PRICES, REVIEW_LABEL, priceFor, labelFor, stripeKey, customerAndCard, chargeNow };

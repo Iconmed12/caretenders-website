@@ -49,7 +49,7 @@
           setAuth(loggedOutHTML());
           return;
         }
-        fetch('/.netlify/functions/check-membership?email=' + encodeURIComponent(email))
+        fetch('/.netlify/functions/check-membership',{headers:{Authorization:'Bearer '+sess.access_token}})
           .then(function (x) { return x.json(); })
           .then(function (mem) {
             var isMem = !!(mem && mem.member);

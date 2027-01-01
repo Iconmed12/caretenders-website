@@ -105,11 +105,9 @@ function mpRenderHead() {
 function mpRenderTabs() {
   var tabs = document.getElementById('mpTabs');
   if (!tabs) return;
-  var baPending = _mp && _mp.business_account && _mp.business_account.status === 'pending';
   var defs = [
     ['overview', 'Overview', ''],
     ['billing', 'Billing', ''],
-    ['business', 'Business Account', baPending ? '<span class="mp-tab-dot">1</span>' : ''],
     ['team', 'Team', ''],
     ['activity', 'Activity', '']
   ];
@@ -129,7 +127,6 @@ function mpRenderBody() {
   if (!body || !_mp) return;
   if (_mpTab === 'overview') body.innerHTML = mpOverview();
   else if (_mpTab === 'billing') body.innerHTML = mpBilling();
-  else if (_mpTab === 'business') body.innerHTML = mpBusiness();
   else if (_mpTab === 'team') body.innerHTML = mpTeam();
   else if (_mpTab === 'activity') body.innerHTML = mpActivity();
 }
