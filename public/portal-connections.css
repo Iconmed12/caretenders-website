@@ -27,9 +27,8 @@
 #portal-connections .portal-login p{font-size:.8rem;line-height:1.5;color:#617285;margin:.4rem 0 .8rem}
 #portal-connections #portal-browser-frame{display:block;max-width:100%;width:100%;height:auto;border:1px solid #dce6eb;border-radius:8px;cursor:pointer;background:white}
 #portal-connections #portal-browser-frame:focus-visible{outline:2px solid #0891a3;outline-offset:2px}
-#portal-connections #portal-browser-entry{margin-top:1rem}
-#portal-connections #portal-browser-entry label{display:block;font-size:.8rem;font-weight:600;margin-bottom:6px}
-#portal-connections .portal-entry-controls{display:flex;gap:8px;align-items:center}
-#portal-connections #portal-browser-text{flex:1;min-width:0;padding:10px 12px;border:1px solid #dce6eb;border-radius:7px;font:inherit;background:#fff}
-#portal-connections .portal-browser-controls{display:flex;flex-wrap:wrap;gap:8px}
+#portal-connections .portal-browser-surface{position:relative;line-height:0}
+#portal-connections .portal-browser-surface:focus-within{outline:2px solid #0891a3;outline-offset:3px;border-radius:8px}
+#portal-connections .portal-keyboard-capture{position:absolute!important;left:8px;top:8px;width:2px!important;height:2px!important;min-width:0!important;min-height:0!important;opacity:0;padding:0!important;border:0!important;pointer-events:none;font-size:16px;outline:none}
+#portal-connections .portal-browser-feedback{min-height:1.2em;margin:.5rem 0 0}
 #portal-connections .portal-connected{color:#0b6964;background:#e3f4f1}
