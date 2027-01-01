@@ -39,8 +39,7 @@ Required private service variables:
 - CANA_BROWSER_SIGNING_KEY (64 hexadecimal characters)
 - PORTAL_ASSIST_PROVIDER_AUTHORISED=true only after authorised access verified
 - PROCONTRACT_LOGIN_PATHS: comma-separated exact known login routes, including /Login
-- PROCONTRACT_AUTH_PATHS: exact verified post-login paths; no guesses
-- PROCONTRACT_AUTH_MARKER: verified unique visible authenticated UI marker
+The login detector uses the observed /SupplierPostLoginHome route plus exact, unique, visible Vendor profile and Workgroups labels. These were observed in a supplier screenshot; the actual Chromium login flow still needs verification before access is enabled. This is not supplier identity verification.
 
 Netlify gateway variables:
 - CANA_BROWSER_URL: private HTTPS worker origin
