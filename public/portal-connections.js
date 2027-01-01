@@ -101,7 +101,7 @@
       }
       if(queue.length>=64){feedback.textContent='Please wait for your typing to catch up.';return;}
       queue.push(event);
-      feedback.textContent=event.type==='login'?'Signing in…':'Sending input…';
+      feedback.textContent=event.type==='login'?'Signing in…':event.type==='click'?'Updating portal…':'Sending input…';
       scheduleDrain(event.type==='text'?75:0);
     }
     async function drain(){
@@ -112,8 +112,11 @@
         var id=frameId;frameId=null;
         try{
           accept(await browser('input',{sessionId,event:{...event,frameId:id}}));
-          if(!connected)await refresh();
-          if(!queue.length&&!connected)feedback.textContent=event.type==='login'?'ProContract has not confirmed sign-in. Check the message on the page.':'Input sent.';
+          if(!connected){
+            if(event.type==='click')await new Promise(resolve=>setTimeout(resolve,300));
+            await refresh();
+          }
+          if(!queue.length&&!connected)feedback.textContent=event.type==='login'?'ProContract has not confirmed sign-in. Check the message on the page.':event.type==='click'?'':'Input sent.';
         }catch(e){
           queue=[];feedback.textContent='Input was not confirmed. Click the field and try again.';
           try{if(sessionId&&!connected)await refresh();}catch{}
@@ -170,7 +173,7 @@
       sessionId=data.sessionId;await refresh();
     }));
     image.addEventListener('click',e=>{
-      if(!sessionId||connected||image.hidden||nativeMode)return;
+      if(!sessionId||connected||image.hidden||busy)return;
       var r=image.getBoundingClientRect();
       if(r.width<=0||r.height<=0)return;
       var x=Math.max(0,Math.min(1023,Math.floor((e.clientX-r.left)*1024/r.width)));
@@ -178,7 +181,7 @@
       enqueue({type:'click',x,y});
       // Keep focus through asynchronous frame refreshes; native keyboard and
       // paste input go directly to the clicked remote field, including mobile.
-      captureAt(Math.max(0,e.clientX-r.left),Math.max(0,e.clientY-r.top));
+      if(!nativeMode)captureAt(Math.max(0,e.clientX-r.left),Math.max(0,e.clientY-r.top));
     });
     nativeForm.addEventListener('submit',e=>{
       e.preventDefault();if(!nativeMode||!sessionId||!frameId||busy)return;
