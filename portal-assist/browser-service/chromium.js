@@ -34,13 +34,12 @@ async function classifyPage(page,config){
 // Locate the actual visible fields of the provider's login form; no client
 // coordinates or selectors can choose what receives credentials.
 async function loginForm(page){
- const form=page.locator('form').filter({has:page.locator('input[type=password]:visible')});
- if(await form.count()!==1)return null;
- const username=form.locator('input[type=text]:visible,input[type=email]:visible,input:not([type]):visible');
- const password=form.locator('input[type=password]:visible');
- const submit=form.getByRole('button',{name:/^continue$/i});
+ const username=page.getByLabel('User Name',{exact:true});
+ const password=page.getByLabel('Password',{exact:true});
+ const submit=page.getByRole('button',{name:/^continue$/i});
  if(await username.count()!==1||await password.count()!==1||await submit.count()!==1)return null;
- if(!await username.isEditable()||!await password.isEditable()||!await submit.isEnabled())return null;
+ if(!await username.isVisible()||!await password.isVisible()||!await submit.isVisible()||!await username.isEditable()||!await password.isEditable()||!await submit.isEnabled())return null;
+ if(!await username.evaluate(el=>el.tagName==='INPUT'&&['text','email'].includes(el.type))||!await password.evaluate(el=>el.tagName==='INPUT'&&el.type==='password'))return null;
  const fields={};
  for(const [key,el] of Object.entries({username,password,submit})){
   const box=await el.boundingBox();
