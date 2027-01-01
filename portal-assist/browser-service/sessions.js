@@ -66,15 +66,18 @@ class Sessions{
  frame(actor,id){return this.use(actor,id,async s=>{
   await this.refresh(s);
   if(s.status!=='awaiting_login')return this.public(s);
-  const image=await s.browser.screenshot();
+  const shot=await s.browser.screenshot();
+  const image=Buffer.isBuffer(shot)?shot:shot.image;
   if(!Buffer.isBuffer(image)||image.length>2_500_000)throw Error('Unexpected frame');
-  s.frame=randomUUID();return {...this.public(s),frameId:s.frame,image:image.toString('base64')};
+  s.frame=randomUUID();return {...this.public(s),frameId:s.frame,image:image.toString('base64'),...(shot.loginForm?{loginForm:shot.loginForm}:{})};
  });}
  input(actor,id,event){return this.use(actor,id,async s=>{
   await this.refresh(s);
   if(s.status!=='awaiting_login'||!s.frame||event?.frameId!==s.frame)throw new SessionError(409,'Refresh the login view');
   const type=event.type;
-  if(type==='click'){
+  if(type==='login'){
+   if(typeof event.username!=='string'||!event.username.trim()||event.username.length>320||typeof event.password!=='string'||!event.password||event.password.length>1024||/[\x00-\x1f\x7f]/.test(event.username+event.password))throw new SessionError(400,'Invalid login fields');
+  }else if(type==='click'){
    if(!Number.isInteger(event.x)||!Number.isInteger(event.y)||event.x<0||event.y<0||event.x>=W||event.y>=H)throw new SessionError(400,'Invalid pointer');
   }else if(type==='text'){
    if(typeof event.text!=='string'||!event.text.length||event.text.length>1024||/[\x00-\x1f\x7f]/.test(event.text))throw new SessionError(400,'Invalid text');
