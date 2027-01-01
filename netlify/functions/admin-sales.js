@@ -16,12 +16,13 @@ exports.handler=async event=>{
    }
    if(q.lead){
     if(!uuid(q.lead))return res(400,{error:'Invalid prospect'});
+    const active=await db('cana_sales_leads?id=eq.'+q.lead+'&archived_at=is.null&select=id');if(!active.length)return res(404,{error:'Prospect not found'});
     const [meetings,activity]=await Promise.all([db('cana_sales_meetings?lead_id=eq.'+q.lead+'&order=created_at.desc'),db('cana_sales_activity?lead_id=eq.'+q.lead+'&order=created_at.desc&limit=100')]);
     return res(200,{meetings,activity});
    }
    const [leads,meetings,mails]=await Promise.all([
-    db('cana_sales_leads?select=*&order=updated_at.desc&limit=500'),
-    db('cana_sales_meetings?select=*&status=in.(requested,confirmed)&order=starts_at.asc.nullslast&limit=500'),
+    db('cana_sales_leads?select=*&archived_at=is.null&order=updated_at.desc&limit=500'),
+    db('cana_sales_meetings?select=*,cana_sales_leads!inner(archived_at)&cana_sales_leads.archived_at=is.null&status=in.(requested,confirmed)&order=starts_at.asc.nullslast&limit=500'),
     db('cana_sales_mail?select=meeting_id,kind,revision,sent_at,attempts,last_error,cancelled_at&cancelled_at=is.null&order=available_at.desc&limit=500')
    ]);
    return res(200,{leads,meetings,mails});
@@ -34,6 +35,11 @@ exports.handler=async event=>{
    const r=await rpc('cana_sales_book',data);await logAudit(event,'sales_booking_created',{lead_id:r.lead_id,kind:b.kind});return res(200,r);
   }
   if(!uuid(b.leadId))return res(400,{error:'Invalid prospect'});
+  if(b.action==='delete'){
+   if(b.confirm!==true)return res(400,{error:'Confirm prospect deletion first.'});
+   const r=await rpc('cana_sales_archive',{p_lead:b.leadId,p_actor:actor});
+   await logAudit(event,'sales_prospect_deleted',{lead_id:b.leadId,cancelled:r.cancelled});return res(200,r);
+  }
   const data={p_action:b.action,p_lead:b.leadId,p_actor:actor,p_note:str(b.note,3000)};
   if(b.action==='update'){
    if(!['new','demo_booked','demo_completed','awaiting_decision','application','activated','closed'].includes(b.stage)||b.followUp&&!date(b.followUp))return res(400,{error:'Invalid pipeline details'});
