@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cana Portal Assist | Development workspace</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="top"><div class="brand"><svg viewBox="0 0 64 64" width="42" height="42" aria-hidden="true"><path d="M46 17 A22 22 0 1 0 46 47" fill="none" stroke="#0b1929" stroke-width="7" stroke-linecap="round"/><path d="M24 33 l6 6 L44 22" fill="none" stroke="#00C9E0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Cana<span class="turquoise"> Bids</span></span><span class="separator"></span><span class="product">Portal Assist</span></div><span class="test-label">Development workspace</span></header>
+<main>
+<div class="page-intro"><div><h1>Portal Assist</h1><p>Prepare and populate questionnaire drafts using company evidence.</p></div><div class="session-buttons"><button id="start" class="primary">Start test session</button><button id="close" disabled>End session</button></div></div>
+<div class="notice"><span class="notice-dot"></span><span id="mode">Checking test workspace...</span></div>
+<div id="error" role="alert" class="error" hidden></div>
+<section class="workspace">
+<div class="panel portal"><div class="panel-head"><div><h2>Procurement portal</h2><p id="portal-caption">Synthetic PSQ test questionnaire</p></div><span class="status" id="connection">Not connected</span></div>
+<div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><div class="address">Test procurement workspace</div><button id="refresh" aria-label="Refresh draft preview" disabled>Refresh</button></div>
+<div id="preview" class="preview"><div class="placeholder"><svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20m-14-4v4"/></svg><h3>No active session</h3><p>Start a test session to open the sample questionnaire.</p></div></div></div>
+<div class="panel review"><div class="panel-head"><div><h2>Questionnaire review</h2><p>Inspect evidence and approve draft answers.</p></div><button id="scan" disabled>Scan questionnaire</button></div>
+<div class="counts"><div><span>Ready to fill</span><strong id="ready">0</strong></div><div><span>Answered</span><strong id="filled">0</strong></div><div><span>Needs review</span><strong id="manual">0</strong></div></div>
+<div class="review-tools"><label><input type="checkbox" id="select-all" disabled> Select all ready answers</label><span id="selection-count">0 selected</span></div>
+<div id="answers" class="answers"><p class="empty">Scan the questionnaire to see evidence-backed drafts.</p></div>
+<div class="review-footer"><p>Existing answers, unsupported fields, attachments and declarations are never filled automatically.</p><button id="apply" class="primary" disabled>Populate selected drafts</button><p id="result" role="status" class="result"></p></div></div>
+</section>
+</main><footer>Development prototype · Synthetic evidence only · No real tender submissions</footer><script src="/app.js" defer></script></body></html>
