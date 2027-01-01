@@ -11,6 +11,8 @@
     if (document.getElementById('dash-nav-css')) return;
     var css = ''
       + '.dash-burger{display:none}'
+      + 'input::placeholder,textarea::placeholder{font-size:0.75rem!important;color:#687889;opacity:1}'
+      + 'select:has(>option[value=""]:checked){font-size:0.75rem;color:#687889}'
       + '@media(max-width:820px){'
       +   '.side{position:relative}'
       +   '.shell{grid-template-columns:minmax(0,1fr)}.main{min-width:0}'
@@ -63,3 +65,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
 })();
+
