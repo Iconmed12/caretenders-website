@@ -177,9 +177,16 @@
     <p class="portal-message" id="portal-connection-message" role="status" aria-live="polite"></p>
     <div class="portal-login" id="portal-login" hidden>
       <h3>Sign in to ProContract</h3>
-      <p id="portal-browser-help">Click or tap a field and type normally. Use Tab, Enter or Backspace as you usually would. Press Esc to leave the browser.</p>
+      <p id="portal-browser-help">Enter your ProContract username and password, then select Continue.</p>
       <div class="portal-browser-surface" id="portal-browser-surface">
         <img id="portal-browser-frame" alt="Live ProContract sign-in page" tabindex="0" draggable="false" hidden aria-describedby="portal-browser-help">
+        <form id="portal-native-form" class="portal-native-form" autocomplete="off" hidden>
+          <label for="portal-native-user">User Name</label>
+          <input id="portal-native-user" type="text" maxlength="320" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <label for="portal-native-pass">Password</label>
+          <input id="portal-native-pass" type="password" maxlength="1024" autocomplete="off" required>
+          <button id="portal-native-submit" type="submit">Continue</button>
+        </form>
         <input id="portal-browser-text" class="portal-keyboard-capture" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" inputmode="text" tabindex="-1" aria-label="Type into the selected ProContract field" aria-describedby="portal-browser-help">
       </div>
       <p class="portal-browser-feedback" id="portal-browser-feedback" role="status" aria-live="polite"></p>
