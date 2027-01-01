@@ -51,6 +51,43 @@ async function adminPatchTender(id, fields) {
   });
 }
 
+// Use the signed-in Supabase user's display details for the sidebar only.
+// Staff accounts currently store a username; older accounts may only have email.
+function rememberAdminProfile(user) {
+  user = user || {};
+  window._adminEmail = String(user.email || '').toLowerCase();
+  var meta = user.user_metadata || {};
+  var fullName = [meta.full_name, meta.name, meta.display_name].find(function (v) {
+    return typeof v === 'string' && v.trim();
+  });
+  var accountName = [meta.username, window._adminEmail.split('@')[0]].find(function (v) {
+    return typeof v === 'string' && v.trim();
+  });
+  window._adminDisplayName = fullName ? fullName.trim() : String(accountName || '')
+    .replace(/[._-]+/g, ' ').trim().replace(/(^|\s)\p{L}/gu, function (v) { return v.toUpperCase(); });
+}
+
+function renderAdminIdentity() {
+  var name = window._adminDisplayName || 'Signed-in user';
+  var words = name.split(/\s+/).filter(Boolean);
+  var initials = words.length > 1
+    ? Array.from(words[0])[0] + Array.from(words[words.length - 1])[0]
+    : Array.from(words[0] || '').slice(0, 2).join('');
+  var roles = { owner: 'Owner', manager: 'Manager', admin: 'Administrator', writer: 'Writer' };
+  var nameEl = document.querySelector('.sidebar-user .user-name');
+  var avatarEl = document.querySelector('.sidebar-user .user-avatar');
+  var roleEl = document.querySelector('.sidebar-user .user-role');
+  if (nameEl) {
+    nameEl.textContent = name;
+    nameEl.title = name;
+    nameEl.style.overflow = 'hidden';
+    nameEl.style.textOverflow = 'ellipsis';
+    nameEl.style.whiteSpace = 'nowrap';
+  }
+  if (avatarEl) avatarEl.textContent = initials.toUpperCase();
+  if (roleEl) roleEl.textContent = roles[window._adminRole] || 'Staff member';
+}
+
 function showAdminApp() {
   document.getElementById('loginScreen').style.display = 'none';
   var app = document.getElementById('appScreen');
@@ -114,7 +151,7 @@ async function doStaffLogin() {
       return;
     }
     window._adminToken = r.data.session.access_token;
-    window._adminEmail = (r.data.session.user.email || '').toLowerCase();
+    rememberAdminProfile(r.data.session.user);
     showAdminApp();
   } catch (e) {
     if (errEl) { errEl.textContent = 'Sign in error: ' + e.message; errEl.style.display = 'flex'; }
@@ -128,6 +165,7 @@ async function fetchAdminRole() {
     var d = await res.json();
     window._adminRole = (d && d.role) ? d.role : null;
   } catch (e) { window._adminRole = null; }
+  renderAdminIdentity();
   applyRoleVisibility();
   var app = document.getElementById('appScreen'); if (app) app.classList.remove('booting');
   refreshSidebarBadges();
@@ -233,7 +271,7 @@ async function doLoginSupabase() {
       return;
     }
     window._adminToken = r.data.session.access_token;
-    window._adminEmail = (r.data.session.user.email || '').toLowerCase();
+    rememberAdminProfile(r.data.session.user);
     showAdminApp();
   } catch (e) {
     if (errEl) { errEl.textContent = 'Sign in error: ' + e.message; errEl.style.display = 'flex'; }
@@ -250,7 +288,7 @@ async function initAdminAuth() {
       var r = await sb.auth.getSession();
       if (r && r.data && r.data.session) {
         window._adminToken = r.data.session.access_token;
-        window._adminEmail = (r.data.session.user.email || '').toLowerCase();
+        rememberAdminProfile(r.data.session.user);
         return showAdminApp();
       }
     }
@@ -264,6 +302,10 @@ function doLogout() {
   // is a network call: fire it in the background and do NOT await it (awaiting it
   // was making logout hang for ~10 seconds on a slow connection).
   window._adminToken = null;
+  window._adminEmail = '';
+  window._adminDisplayName = '';
+  window._adminRole = null;
+  renderAdminIdentity();
   showAdminLogin();
   try {
     var sb = adminSb();
