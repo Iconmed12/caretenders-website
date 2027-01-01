@@ -12,7 +12,7 @@ async function db(path,options={}){
  const k=process.env.SUPABASE_SERVICE_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!k)throw Error('Sales service unavailable');
  const r=await fetch(SB+'/rest/v1/'+path,{...options,headers:{apikey:k,Authorization:'Bearer '+k,'Content-Type':'application/json',...(options.headers||{})}});
- if(!r.ok){let json=await r.json().catch(()=>({}));let safe=['Invalid request','Prospect not found','Meeting not found','Meeting cannot be scheduled','Choose a valid future UK date and time','A valid HTTPS meeting link is required','This time overlaps another meeting','Meeting has not taken place','Meeting cannot be cancelled','Complete the demo first','Invalid action'];throw Object.assign(Error(safe.includes(json.message)?json.message:'Sales service unavailable'),{status:safe.includes(json.message)?409:503});}
+ if(!r.ok){let json=await r.json().catch(()=>({}));let safe=['Invalid request','Prospect not found','Meeting not found','Meeting cannot be scheduled','Choose a valid future UK date and time','A valid HTTPS meeting link is required','This time overlaps another meeting','This time is no longer available','Unable to book another meeting. Please contact hello@getcana.co.uk','Meeting has not taken place','Meeting cannot be cancelled','Complete the demo first','Invalid action'];throw Object.assign(Error(safe.includes(json.message)?json.message:'Sales service unavailable'),{status:safe.includes(json.message)?409:503});}
  if(r.status===204)return null;
  return r.json();
 }
@@ -30,7 +30,7 @@ function validSlot(day,time,kind,now=Date.now()){
 function requestData(b,kind,source,verifiedEmail){
  const em=verifiedEmail||email(b.email),name=str(b.name,150),company=str(b.company,200),phone=str(b.phone,40),preferred=str(b.date,10),time=str(b.time,30);
  if(!validEmail(em)||!name||!company||!['demo','onboarding'].includes(kind)|| (preferred&&!date(preferred))|| (source==='staff'&&!['','Morning','Afternoon','Flexible'].includes(time)&&!/^\d{2}:(00|30)$/.test(time)))throw Object.assign(Error('Please enter your name, company and a valid email address.'),{status:400});
- if(source!=='staff'&&!validSlot(preferred,time,kind))throw Object.assign(Error('Choose a weekday date and exact UK time, at least 24 hours in advance.'),{status:400});
+ if(!validSlot(preferred,time,kind))throw Object.assign(Error('Choose a weekday date and exact UK time, at least 24 hours in advance.'),{status:400});
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  if(preferred&&preferred<today)throw Object.assign(Error('Choose a future date.'),{status:400});
  return {p_email:em,p_name:name,p_company:company,p_phone:phone,p_kind:kind,p_date:preferred||null,p_time:time,p_note:str(b.note,1200),p_source:source};
