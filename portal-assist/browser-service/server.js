@@ -16,12 +16,13 @@ function createService({key,launch,clock=Date.now,...limits}){
  const server=http.createServer(async(req,res)=>{
   try{
    if(req.method==='GET'&&req.url==='/health'){json(res,200,{ok:true});return;}
-   if(req.method!=='POST'||!['/sessions','/status','/frame','/input','/disconnect'].includes(req.url)){json(res,404,{error:'Not found'});return;}
+   if(req.method!=='POST'||!['/ready','/sessions','/status','/frame','/input','/disconnect'].includes(req.url)){json(res,404,{error:'Not found'});return;}
    if(req.headers['content-type']!=='application/json'){json(res,415,{error:'JSON required'});return;}
    const bytes=await body(req);
    if(!verify(req.method,req.url,bytes,req.headers)){json(res,401,{error:'Unauthorised'});return;}
    let data;try{data=JSON.parse(bytes.toString('utf8'));owner(data);}catch{json(res,400,{error:'Invalid request'});return;}
    if(!data||Object.keys(data).some(k=>!['userId','orgId','sessionId','event'].includes(k))){json(res,400,{error:'Invalid request'});return;}
+   if(req.url==='/ready'){if(data.sessionId||data.event){json(res,400,{error:'Invalid request'});return;}json(res,200,{available:true,session:await sessions.existing(data)});return;}
    if(req.url==='/sessions'){if(data.sessionId||data.event){json(res,400,{error:'Invalid request'});return;}json(res,201,await sessions.create(data));return;}
    if(!ID.test(data.sessionId||'')){json(res,400,{error:'Invalid session'});return;}
    const action=req.url.slice(1);
