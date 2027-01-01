@@ -21,3 +21,9 @@ test('gateway cannot accept client account identity or arbitrary portal',async()
 test('gateway binds actual verified membership to worker, no supplied identity',async()=>{
  const t=make();assert.equal((await t.handler(event())).statusCode,201);assert.deepEqual(t.calls[0],['sessions',{userId,orgId},undefined,undefined]);
 });
+test('readiness has the same entitlement gate and refuses a session supplied by the caller',async()=>{
+ const t=make();assert.equal((await t.handler(event({action:'ready'}))).statusCode,201);
+ assert.deepEqual(t.calls[0],['ready',{userId,orgId},undefined,undefined]);
+ assert.equal((await t.handler(event({action:'ready',sessionId:userId}))).statusCode,400);
+ const denied=make({rows:[]});assert.equal((await denied.handler(event({action:'ready'}))).statusCode,403);assert.equal(denied.calls.length,0);
+});
