@@ -25,12 +25,12 @@ function createHandler({requireMember,checkRate,fetchImpl=fetch,env=process.env,
    if(!env.SUPABASE_SERVICE_KEY||!env.CANA_BROWSER_SIGNING_KEY||!env.CANA_BROWSER_URL)return response(503,{error:'Portal browser unavailable'});
    if(event.isBase64Encoded||typeof event.body!=='string'||event.body.length>4096)return response(400,{error:'Invalid request'});
    let data;try{data=JSON.parse(event.body);}catch{return response(400,{error:'Invalid request'});}
-   if(!data||Object.keys(data).some(k=>!['action','portal','sessionId','event'].includes(k))||data.portal!=='procontract'||!['sessions','status','frame','input','disconnect'].includes(data.action))return response(400,{error:'Invalid request'});
-   if(data.action==='sessions'?(data.sessionId!=null||data.event!=null):!UUID.test(data.sessionId||''))return response(400,{error:'Invalid session'});
+   if(!data||Object.keys(data).some(k=>!['action','portal','sessionId','event'].includes(k))||data.portal!=='procontract'||!['ready','sessions','status','frame','input','disconnect'].includes(data.action))return response(400,{error:'Invalid request'});
+   if(['ready','sessions'].includes(data.action)?(data.sessionId!=null||data.event!=null):!UUID.test(data.sessionId||''))return response(400,{error:'Invalid session'});
    if(data.action==='input'){
     if(!data.event||typeof data.event!=='object'||Object.keys(data.event).some(k=>!['frameId','type','x','y','text','key','delta'].includes(k)))return response(400,{error:'Invalid input'});
    }else if(data.event!=null)return response(400,{error:'Invalid request'});
-   if(!await checkRate(event,'portal-browser-'+data.action,data.action==='sessions'?4:120,60,true))return response(429,{error:'Please wait and try again'});
+   if(!await checkRate(event,'portal-browser-'+data.action,['ready','sessions'].includes(data.action)?4:120,60,true))return response(429,{error:'Please wait and try again'});
    const orgId=await resolveOrg(gate.user.id,env.SUPABASE_SERVICE_KEY,fetchImpl);
    if(!orgId)return response(403,{error:'Portal Assist access not enabled'});
    const worker=makeClient({baseUrl:env.CANA_BROWSER_URL,key:env.CANA_BROWSER_SIGNING_KEY,fetchImpl});
@@ -42,3 +42,4 @@ function createHandler({requireMember,checkRate,fetchImpl=fetch,env=process.env,
 }
 exports.createHandler=createHandler;
 exports.handler=async event=>createHandler({requireMember:require('./_require-member').requireMember,checkRate:require('./_rate-limit').checkRate})(event);
+
