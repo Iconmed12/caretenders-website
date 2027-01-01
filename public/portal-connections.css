@@ -43,7 +43,7 @@
 #portal-connections .portal-native-form button:hover{background:rgba(0,0,0,.06)}
 #portal-connections .portal-native-form button:focus-visible{outline:2px solid #0891a3;outline-offset:2px}
 @media(max-width:650px){
- #portal-connections .portal-browser-surface.portal-native-mode #portal-browser-frame{display:none}
+ #portal-connections .portal-browser-surface.portal-native-mode #portal-browser-frame{display:block;margin-bottom:12px}
  #portal-connections .portal-native-form{position:static;display:grid;gap:8px;pointer-events:auto}
  #portal-connections .portal-native-form label{position:static;width:auto;height:auto;clip-path:none;overflow:visible;font-size:.85rem;font-weight:600}
  #portal-connections .portal-native-form input,#portal-connections .portal-native-form button{position:static!important;width:100%!important;height:46px!important;min-height:46px}
