@@ -175,11 +175,31 @@
       </div>
     </div>
     <p class="portal-message" id="portal-connection-message" role="status" aria-live="polite"></p>
+    <div class="portal-login" id="portal-login" hidden>
+      <h3>Sign in to ProContract</h3>
+      <p>Use the secure browser below to sign in. Only connect an account you are authorised to use.</p>
+      <img id="portal-browser-frame" alt="ProContract sign-in page. Tap or click the field you want to use." tabindex="0" draggable="false" hidden>
+      <form id="portal-browser-entry" autocomplete="off">
+        <label for="portal-browser-text">Enter text into the selected field</label>
+        <div class="portal-entry-controls">
+          <input id="portal-browser-text" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" aria-describedby="portal-browser-help">
+          <button type="submit">Enter text</button>
+        </div>
+        <p id="portal-browser-help">Tap the field in the browser image first. Text is masked here and cleared after sending.</p>
+      </form>
+      <div class="portal-browser-controls" aria-label="Browser controls">
+        <button type="button" class="portal-secondary" id="portal-browser-tab">Next field</button>
+        <button type="button" class="portal-secondary" id="portal-browser-backspace">Backspace</button>
+        <button type="button" class="portal-secondary" id="portal-browser-up">Scroll up</button>
+        <button type="button" class="portal-secondary" id="portal-browser-down">Scroll down</button>
+        <button type="button" id="portal-browser-enter">Enter</button>
+      </div>
+    </div>
     <div class="portal-row">
       <div class="portal-icon" aria-hidden="true">IT</div>
       <div class="portal-copy">
         <div class="portal-name">In-tend</div>
-        <p class="portal-detail">Not available in the pilot.</p>
+        <p class="portal-detail">Not yet available.</p>
       </div>
       <span class="portal-status">Coming later</span>
     </div>
@@ -304,3 +324,4 @@
 <script src="/dash-nav.js" defer></script>
 </body>
 </html>
+
