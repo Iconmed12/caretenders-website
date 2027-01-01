@@ -116,3 +116,11 @@ test('signed readiness returns only the calling member and organisation session'
   assert.equal((await t.post('/ready',{...A,sessionId})).status,400);
  }finally{await t.close();}
 });
+
+test('installed but disabled worker is healthy and signed requests cannot create browser sessions',async()=>{
+ const t=await setup({enabled:false});try{
+  assert.deepEqual((await t.post('/ready',A)).value,{available:false,session:null});
+  assert.equal((await t.post('/sessions',A)).status,503);
+  assert.equal(t.browsers.length,0);
+ }finally{await t.close();}
+});
