@@ -26,6 +26,11 @@ function svcHeaders(extra) {
 }
 function emailFor(username) { return String(username).trim().toLowerCase() + '@' + STAFF_EMAIL_DOMAIN; }
 function validPin(pin) { return /^[0-9]{6}$/.test(String(pin == null ? '' : pin)); }
+// Supabase rejects short or weak passwords, so the 6-digit PIN is wrapped into a
+// longer deterministic passphrase (upper, lower, digit and symbol). The sign-in
+// page runs the exact same wrap, so staff still only ever type their PIN. Keep
+// this identical to pinPassword() in public/admin-core.js.
+function pinPassword(username, pin) { return 'Cana-Staff_' + String(username).trim().toLowerCase() + '.' + String(pin) + '_9xK'; }
 function validUsername(u) { return /^[a-z0-9._-]{2,32}$/i.test(String(u || '').trim()); }
 
 exports.handler = async (event) => {
@@ -65,7 +70,7 @@ exports.handler = async (event) => {
       // Create the Supabase Auth user with the PIN as its password.
       var cRes = await fetch(SB_URL + '/auth/v1/admin/users', {
         method: 'POST', headers: svcHeaders(),
-        body: JSON.stringify({ email: email, password: String(pin), email_confirm: true, user_metadata: { username: username, role: role } })
+        body: JSON.stringify({ email: email, password: pinPassword(username, pin), email_confirm: true, user_metadata: { username: username, role: role } })
       });
       var cData = await cRes.json();
       if (!cRes.ok) return bad(cors, 'Could not create login: ' + ((cData && (cData.msg || cData.error_description || cData.error)) || cRes.status));
@@ -122,7 +127,7 @@ exports.handler = async (event) => {
       if (!validPin(body.pin)) return bad(cors, 'PIN must be exactly 6 digits');
       if (!target.auth_user_id) return bad(cors, 'Cannot reset PIN: this login predates PIN support, remove and recreate it');
       var pRes = await fetch(SB_URL + '/auth/v1/admin/users/' + target.auth_user_id, {
-        method: 'PUT', headers: svcHeaders(), body: JSON.stringify({ password: String(body.pin) })
+        method: 'PUT', headers: svcHeaders(), body: JSON.stringify({ password: pinPassword(target.username, body.pin) })
       });
       if (!pRes.ok) { var pErr = await pRes.text(); return bad(cors, 'PIN reset failed: ' + pErr.substring(0, 120)); }
       await logAudit(event, 'staff-resetPin', { username: target.username });

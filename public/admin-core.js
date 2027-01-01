@@ -82,9 +82,14 @@ function setLoginMode(mode) {
   if (sb) { sb.style.background = isStaff ? '#fff' : 'transparent'; sb.style.color = isStaff ? 'var(--text)' : 'var(--text-muted)'; }
 }
 
+// Supabase rejects short or weak passwords, so the 6-digit PIN is wrapped into a
+// longer deterministic passphrase before it reaches Supabase. Keep this identical
+// to pinPassword() in netlify/functions/admin-manage-staff.js.
+function pinPassword(username, pin) { return 'Cana-Staff_' + String(username).trim().toLowerCase() + '.' + String(pin) + '_9xK'; }
+
 // Staff / manager sign-in by username + 6-digit PIN. Under the hood this is a
-// real Supabase login (username maps to a synthetic email, PIN is the password),
-// so it yields the same token everything else already checks.
+// real Supabase login (username maps to a synthetic email, the PIN is wrapped
+// into a passphrase), so it yields the same token everything else already checks.
 async function doStaffLogin() {
   var username = ((document.getElementById('staffUsername') || {}).value || '').trim().toLowerCase();
   var pin = (document.getElementById('staffPin') || {}).value || '';
@@ -97,7 +102,13 @@ async function doStaffLogin() {
   }
   try {
     var email = username + '@staff.getcana.co.uk';
-    var r = await sb.auth.signInWithPassword({ email: email, password: pin });
+    var r = await sb.auth.signInWithPassword({ email: email, password: pinPassword(username, pin) });
+    if (r.error || !r.data || !r.data.session) {
+      // Fallback for any login created before the passphrase wrap, which stored
+      // the raw PIN as the password.
+      var rLegacy = await sb.auth.signInWithPassword({ email: email, password: pin });
+      if (!rLegacy.error && rLegacy.data && rLegacy.data.session) { r = rLegacy; }
+    }
     if (r.error || !r.data || !r.data.session) {
       if (errEl) { errEl.innerHTML = '<i class="ti ti-alert-circle" style="font-size:15px"></i> Wrong username or PIN'; errEl.style.display = 'flex'; }
       return;
