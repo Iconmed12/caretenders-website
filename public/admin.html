@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/admin.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="/admin-sales.css">
 </head>
 <body>
 
@@ -74,6 +75,7 @@
 <button class="nav-item" onclick="showPage('requests',this)"><i class="ti ti-inbox"></i> F.A.T <span class="nav-badge" id="sbRequests">0</span></button>
 <button class="nav-item" onclick="showPage('orders',this)"><i class="ti ti-receipt"></i> Orders <span class="nav-badge" id="sbOrders">0</span></button>
 <button class="nav-item" id="navItx" onclick="showPage('itx',this)"><i class="ti ti-briefcase"></i> ITX Procurement <span class="nav-badge" id="sbItx">0</span></button>
+<button class="nav-item" id="navSales" onclick="showPage('sales',this)"><i class="ti ti-calendar-event"></i> Sales &amp; meetings <span class="nav-badge" id="sbSales" style="display:none">0</span></button>
 <button class="nav-item" id="navMemberships" onclick="showPage('memberships',this)"><i class="ti ti-id-badge-2"></i> Memberships <span class="nav-badge" id="sbMemberships">0</span></button>
 <button class="nav-item" id="navKnowledge" onclick="showPage('knowledge',this)"><i class="ti ti-brain"></i> Knowledge Base</button>
       <button class="nav-item" id="navStaff" style="display:none" onclick="showPage('staff',this)"><i class="ti ti-users"></i> Staff</button>
@@ -620,6 +622,15 @@
   <div id="itx-empty" style="display:none;text-align:center;padding:3rem;color:var(--text-muted);font-size:0.9rem;">No ITX jobs yet.</div>
 </div>
 
+<div class="page" id="page-sales">
+<div class="sales-head"><div><h1>Sales &amp; meetings</h1><p>Manage demonstrations, prospective members and onboarding appointments.</p></div><button class="sales-primary" id="sales-new">New meeting request</button></div>
+<div id="sales-metrics" class="sales-metrics"></div>
+<div class="sales-grid"><div class="sales-panel"><div class="sales-panelhead"><h2>Prospects</h2><div class="sales-controls"><input id="sales-search" type="search" placeholder="Search company or contact"><select id="sales-filter"><option value="all">All stages</option></select></div></div><div id="sales-leads" class="sales-list"></div></div>
+<div class="sales-panel"><div class="sales-panelhead"><h2>Meeting calendar</h2><span class="sales-hint">UK time</span></div><div id="sales-calendar" class="sales-list"></div></div></div>
+<div class="sales-panel" style="margin-top:20px"><div class="sales-panelhead"><h2>Direct membership applications</h2><button class="sales-quiet" onclick="showPage('memberships',document.getElementById('navMemberships'))">Open memberships</button></div><div id="sales-applications" class="sales-list"></div></div>
+<p id="sales-status" role="status" class="sales-hint" style="margin-top:12px"></p>
+<dialog id="sales-dialog" class="sales-dialog"><div class="sales-dialog-head"><div><h2 id="sales-dialog-title">Prospect</h2><p id="sales-dialog-sub"></p></div><button class="sales-quiet" id="sales-close">Close</button></div><div id="sales-dialog-body"></div><p id="sales-dialog-status" role="status"></p></dialog>
+</div>
 <div class="page" id="page-memberships">
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value" id="mbStatPending">0</div><div class="stat-sub warn"><i class="ti ti-clock" style="font-size:13px"></i> Awaiting your decision</div></div>
@@ -854,5 +865,6 @@
 <script src="/admin-itx-desk.js"></script>
 <script src="/admin-member-profile.js"></script>
 <script src="/admin-memberships.js"></script>
+<script src="/admin-sales.js"></script>
 </body>
 </html>
