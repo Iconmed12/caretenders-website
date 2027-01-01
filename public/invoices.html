@@ -124,7 +124,7 @@
   .btn-ghost:hover{border-color:var(--navy)}
   .apply-err{display:none;background:rgba(214,69,69,.08);border:1px solid rgba(214,69,69,.2);border-radius:8px;padding:9px 12px;font-size:.82rem;color:#c53030;margin-bottom:.9rem}
 </style>
-<link rel="stylesheet" href="/portal-connections.css">
+<link rel="stylesheet" href="/portal-connections.css?v=20270101-2">
 <meta name="theme-color" content="#0B1929">
 </head>
 <body>
@@ -177,7 +177,7 @@
     <p class="portal-message" id="portal-connection-message" role="status" aria-live="polite"></p>
     <div class="portal-login" id="portal-login" hidden>
       <h3>Sign in to ProContract</h3>
-      <p id="portal-browser-help">Enter your ProContract username and password, then select Continue.</p>
+      <p id="portal-browser-help">If ProContract asks about cookies, select your preference on the page first. Then enter your username and password and select Continue.</p>
       <div class="portal-browser-surface" id="portal-browser-surface">
         <img id="portal-browser-frame" alt="Live ProContract sign-in page" tabindex="0" draggable="false" hidden aria-describedby="portal-browser-help">
         <form id="portal-native-form" class="portal-native-form" autocomplete="off" hidden>
@@ -234,7 +234,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/member-guard.js"></script>
-<script src="/portal-connections.js"></script>
+<script src="/portal-connections.js?v=20270101-2"></script>
 <script>
   var SUPABASE_URL='https://igpjfpncfuawikoyzfcd.supabase.co';
   var SUPABASE_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlncGpmcG5jZnVhd2lrb3l6ZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1OTE5NDEsImV4cCI6MjA5NjE2Nzk0MX0.7s3EEk5pJzwJm8jrY4c6XNN2hga2LB1AEWb_vsxNakA';
