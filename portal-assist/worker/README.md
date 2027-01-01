@@ -60,3 +60,11 @@ generation engine; it is not a PDF completion or upload implementation.
 Run `node --test worker/procontract-reader.test.js worker/jobs.test.js tests/prototype.test.js`
 for the expanded suite. A real authorised integration host and vendor-permitted
 access are still needed for live automation and write tests.
+
+## Existing Cana engine handoff (development branch)
+
+The existing generator produces quality drafts and Word files, then sends emails; its normal result endpoint exposes only status. The new opt-in capture hook in the generator calls a service-role-only RPC after the quality generation batch, before the existing document assembly and delivery. It is disabled unless PORTAL_ASSIST_CAPTURE_ENABLED is exactly true. The migration in sql/portal_assist_generation.sql is not applied. It introduces separate, default-disabled premium entitlements and expiring links to the exact generation job, organisation, requesting user, tender and lot. No grant or link is created by a public request. Existing Gold and review flows are unchanged.
+
+The worker generation bridge reads the linked result only after the existing generator reports complete. It uses exact question matching for quality drafts and trusted evidence resolution for PSQ facts. A generated draft is never automatically promoted to a verified answer, and the verifier must attest to the original exact answer with tenant-scoped evidence. Pricing, legal, existing answers and incomplete draft markers are filtered. No AI calls, emails or database changes were performed in the development tests.
+
+Before deployment: apply and exercise the migration against a disposable development database, build the trusted entitlement/link provisioning endpoint, bind the Cana tender/lot to the exact authorised ProContract activity/response, implement the actual Evidence Vault resolver and evidence verifier, set up private storage and expiry cleanup for captured draft contents, and connect an authorised browser runner. The capture hook and bridge have unit tests but have not been run against the real generation service or database. The production environment remains untouched.
