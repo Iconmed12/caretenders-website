@@ -7,7 +7,7 @@
 //                                                      at month 3 or 6). Returns the
 //                                                      invoice.
 //   list           {application_id | email}         -> invoices + their payments.
-//   record_payment {invoice_id, instalment_no, reference, amount?}
+//   record_payment {invoice_id, instalment_no, reference, paid_on?}
 //                                                    -> log a received payment, move
 //                                                       the invoice to part_paid/paid,
 //                                                       and mark the application paid
@@ -15,8 +15,8 @@
 //   email          {invoice_id}                     -> email the client a link to
 //                                                       view / print the invoice.
 //
-// Payment is taken OFFLINE (bank transfer): this records money the owner confirms
-// has landed. Nothing here touches Stripe.
+// Manual recording logs money the owner confirms has been received. This endpoint
+// never charges a card; Stripe receipts use the same atomic database writer.
 
 const crypto = require('crypto');
 const { requireAdmin, logAudit } = require('./_admin-auth');
@@ -25,7 +25,7 @@ const { sendInvoiceEmail } = require('./_invoice-email');
 const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
 const MEMBERSHIP_FEE = 250000;                    // pence, Cana Gold 12 months (2,500)
 
-function svcKey() { return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY; }
+function svcKey() { return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY; }
 function svcHeaders() { var k = svcKey(); return { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }; }
 
 async function sbGet(path) {
@@ -49,31 +49,6 @@ async function nextInvoiceNumber() {
   if (!r.ok) throw new Error('Could not allocate an invoice number.');
   var val = await r.json();
   return typeof val === 'string' ? val : String(val);
-}
-
-// Extend a member's subscription by 12 months when a renewal is paid. Extends from
-// the later of (their current end, today) so time is never lost, and sets the row
-// active again. Creates a Gold subscription as a safety net if none exists.
-async function extendMembership(email) {
-  var em = (email || '').toLowerCase();
-  var subs = await sbGet('/rest/v1/subscriptions?email=eq.' + encodeURIComponent(em) + '&select=*&order=current_period_end.desc&limit=1');
-  var sub = subs[0] || null;
-  var now = new Date();
-  var base = (sub && sub.current_period_end && new Date(sub.current_period_end) > now) ? new Date(sub.current_period_end) : now;
-  var newEnd = new Date(base); newEnd.setMonth(newEnd.getMonth() + 12);
-  var nowISO = new Date().toISOString();
-  if (sub) {
-    await fetch(SB_URL + '/rest/v1/subscriptions?id=eq.' + encodeURIComponent(sub.id), {
-      method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
-      body: JSON.stringify({ status: 'active', current_period_end: newEnd.toISOString(), updated_at: nowISO })
-    });
-  } else {
-    await fetch(SB_URL + '/rest/v1/subscriptions', {
-      method: 'POST', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
-      body: JSON.stringify({ id: 'mem_' + Date.now(), email: em, product: 'membership', plan: 'gold', term_months: 12, status: 'active', current_period_end: newEnd.toISOString(), created_at: nowISO, updated_at: nowISO })
-    });
-  }
-  return { extended_to: newEnd.toISOString() };
 }
 
 exports.handler = async (event) => {
@@ -147,62 +122,33 @@ exports.handler = async (event) => {
     if (action === 'record_payment') {
       var inv2 = await getInvoice(body.invoice_id);
       if (!inv2) return { statusCode: 404, headers: cors, body: JSON.stringify({ error: 'Invoice not found' }) };
-      var instNo = (body.instalment_no === 2) ? 2 : 1;
-      var amount = (typeof body.amount === 'number' && body.amount > 0)
-        ? Math.round(body.amount)
-        : (instNo === 1 ? inv2.inst1_amount : inv2.inst2_amount);
-      // Date the money was received, chosen by the admin (defaults to today).
+      var instNo = Number(body.instalment_no);
+      var ref = typeof body.reference === 'string' ? body.reference.trim() : '';
+      if (!Number.isInteger(instNo) || instNo < 1 || instNo > 12 || !ref || ref.length > 120) {
+        return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Select an instalment and enter its unique payment reference.' }) };
+      }
       var paidAt = now;
-      if (body.paid_on && /^\d{4}-\d{2}-\d{2}$/.test(body.paid_on)) {
-        var pd = new Date(body.paid_on + 'T12:00:00Z');
-        if (!isNaN(pd.getTime())) paidAt = pd.toISOString();
-      }
-      var pay = {
-        invoice_id: inv2.id, email: inv2.email, instalment_no: instNo,
-        amount: amount, reference: (body.reference || '').toString().slice(0, 120) || null,
-        recorded_by: admin, paid_at: paidAt, created_at: now
-      };
-      var pr = await fetch(SB_URL + '/rest/v1/membership_payments', {
-        method: 'POST', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()), body: JSON.stringify(pay)
-      });
-      if (!pr.ok) { var pt = await pr.text(); throw new Error('Could not record payment. ' + pt.slice(0, 140)); }
-
-      // Total paid so far decides invoice status.
-      var paidRows = await sbGet('/rest/v1/membership_payments?invoice_id=eq.' + encodeURIComponent(inv2.id) + '&select=amount');
-      var paidSum = paidRows.reduce(function (t, r) { return t + (r.amount || 0); }, 0);
-      var newStatus = paidSum >= inv2.amount_total ? 'paid' : 'part_paid';
-      await fetch(SB_URL + '/rest/v1/membership_invoices?id=eq.' + encodeURIComponent(inv2.id), {
-        method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()), body: JSON.stringify({ status: newStatus, updated_at: now })
-      });
-
-      // A payment clears any suspension: reinstate a member who had fallen behind,
-      // so access returns as soon as they pay. Best effort; never blocks the record.
-      try {
-        var subRows = await sbGet('/rest/v1/subscriptions?email=eq.' + encodeURIComponent(inv2.email) + '&select=id,status&order=current_period_end.desc&limit=1');
-        if (subRows[0] && subRows[0].status === 'suspended') {
-          await fetch(SB_URL + '/rest/v1/subscriptions?id=eq.' + encodeURIComponent(subRows[0].id), {
-            method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
-            body: JSON.stringify({ status: 'active', updated_at: now })
-          });
+      if (body.paid_on) {
+        var pd = new Date(body.paid_on + 'T00:00:00Z');
+        var today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(body.paid_on) || isNaN(pd.getTime()) || pd.toISOString().slice(0,10) !== body.paid_on || body.paid_on > today) {
+          return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Enter a valid payment date that is not in the future.' }) };
         }
-      } catch (e) { /* reinstate is best effort */ }
-
-      var extra = {};
-      if (inv2.kind === 'renewal') {
-        // A renewal's first payment extends the member's term by 12 months. Only on
-        // the first payment (paidRows now includes the one just inserted), so a
-        // two-part payment never extends twice.
-        if (paidRows.length === 1) extra = await extendMembership(inv2.email);
-      } else if (inv2.application_id) {
-        // Initial membership: mark the application paid so it can be approved
-        // (the first instalment is enough).
-        await fetch(SB_URL + '/rest/v1/membership_applications?id=eq.' + encodeURIComponent(inv2.application_id), {
-          method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()),
-          body: JSON.stringify({ payment_status: 'paid', paid_at: paidAt, paid_by: admin, payment_ref: inv2.invoice_number, paid_amount: paidSum, updated_at: now })
-        });
+        // Store the date independently from the due date. For today's date use
+        // the actual recording time to avoid a future timestamp around midnight.
+        paidAt = body.paid_on === today ? now : pd.toISOString();
       }
-      await logAudit(event, 'invoice:payment', { number: inv2.invoice_number, kind: inv2.kind || 'membership', instalment: instNo, amount: amount, status: newStatus });
-      return { statusCode: 200, headers: cors, body: JSON.stringify(Object.assign({ ok: true, status: newStatus, paid: paidSum }, extra)) };
+      var result = await fetch(SB_URL + '/rest/v1/rpc/record_cana_membership_payment', {
+        method: 'POST', headers: svcHeaders(),
+        body: JSON.stringify({ p_invoice_id: inv2.id, p_instalment: instNo, p_reference: ref, p_paid_at: paidAt, p_actor: admin, p_amount: null })
+      });
+      var data = await result.json().catch(function () { return {}; });
+      if (!result.ok) {
+        var message = data.code === 'P0001' ? data.message : 'Payment could not be recorded. Check the invoice and try again.';
+        return { statusCode: data.code === 'P0001' ? 409 : 503, headers: cors, body: JSON.stringify({ error: message }) };
+      }
+      if (!data.duplicate) await logAudit(event, 'invoice:payment', { number: inv2.invoice_number, instalment: instNo, status: data.status });
+      return { statusCode: 200, headers: cors, body: JSON.stringify(data) };
     }
 
     if (action === 'email') {
@@ -218,3 +164,4 @@ exports.handler = async (event) => {
     return { statusCode: 500, headers: cors, body: JSON.stringify({ error: err.message }) };
   }
 };
+

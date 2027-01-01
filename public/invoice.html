@@ -67,7 +67,8 @@
     var payUrl = '/.netlify/functions/membership-card-setup?id=' + encodeURIComponent(qp('id')) + '&t=' + encodeURIComponent(qp('t'));
 
     var banner = '';
-    if (qp('paid')) banner = '<div class="msg" style="color:#166534;margin:0 auto 18px;">Thank you. Your monthly payment is set up and your first payment has gone through.</div>';
+    if (qp('paid') && (inv.status === 'part_paid' || inv.status === 'paid')) banner = '<div class="msg" style="color:#166534;margin:0 auto 18px;">Thank you. Your monthly payment is set up and your first payment has gone through.</div>';
+    else if (qp('paid')) banner = '<div class="msg" style="color:#64748b;margin:0 auto 18px;">Awaiting payment confirmation. Please refresh this page shortly.</div>';
     else if (qp('cancelled')) banner = '<div class="msg" style="color:#92400e;margin:0 auto 18px;">Payment setup was cancelled. You can set it up again below whenever you are ready.</div>';
 
     var action;
@@ -125,3 +126,4 @@
 </script>
 </body>
 </html>
+

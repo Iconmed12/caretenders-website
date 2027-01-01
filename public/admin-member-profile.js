@@ -10,8 +10,30 @@ var _mpTab = 'overview';
 
 function mpEsc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function mpMoney(pence) { return '£' + ((pence || 0) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-function mpDate(d) { if (!d) return ''; try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
-function mpAddMonths(d, n) { try { var dt = new Date(d); if (isNaN(dt.getTime())) return null; dt.setMonth(dt.getMonth() + n); return dt.toISOString(); } catch (e) { return null; } }
+function mpDate(d) { if (!d) return ''; try { return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/London' }); } catch (e) { return ''; } }
+function mpAddMonths(d, n) {
+  if (!d) return null;
+  var dt = new Date(d);
+  if (isNaN(dt.getTime())) return null;
+  var date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt).split('-').map(Number);
+  var target = new Date(Date.UTC(date[0], date[1] - 1 + n, 1));
+  var last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  target.setUTCDate(Math.min(date[2], last));
+  return target.toISOString().slice(0, 10);
+}
+function mpSchedule(iv, payments) {
+  var first = payments.find(function (p) { return p.instalment_no === 1 && !p.voided_at; });
+  var anchor = iv.due_on || (first && first.paid_at);
+  var base = Math.floor(iv.amount_total / 12);
+  return Array.from({length:12}, function (_, i) {
+    var number = i + 1;
+    var amount = number === 12 ? iv.amount_total - base * 11 : base;
+    var receipts = payments.filter(function(p) { return !p.voided_at && p.instalment_no === number; });
+    var paid = receipts.reduce(function(t,p) { return t + (p.amount || 0); }, 0);
+    return { number:number, due:mpAddMonths(anchor,i), amount:amount, paid:paid,
+      received:receipts.map(function(p) { return mpDate(p.paid_at); }).join(', ') };
+  });
+}
 function mpInitials(name, email) {
   var s = (name || email || '?').trim();
   var parts = s.split(/\s+/);
@@ -249,54 +271,51 @@ function mpBilling() {
   if (!invoices.length) {
     html += '<p style="color:var(--text-light);font-size:13px;margin-bottom:1rem;">No invoice raised yet.</p>';
   } else {
-    var MONTHLY = 20833; // pence, the fixed monthly card charge
     invoices.forEach(function (iv) {
       var kind = iv.kind === 'renewal' ? ' <span style="color:var(--text-light);font-size:11px;">(renewal)</span>' : '';
-      var isMonthly = iv.plan === 'monthly';
+      var isMonthly = iv.plan === 'monthly' && !iv.month_no && iv.split_months === 12;
       var planLbl = isMonthly ? ' <span style="color:var(--text-light);font-size:11px;">(annual, paid monthly by card)</span>' : '';
-      // Payments are recorded by the Stripe webhook (one per monthly charge),
-      // ordered oldest first so the first one anchors the billing date.
-      var invPays = payments.filter(function (p) { return p.invoice_id === iv.id; })
+      // Receipt dates are independent of the fixed due-date schedule.
+      var excluded = payments.filter(function(p) { return p.invoice_id === iv.id && p.voided_at; });
+      var invPays = payments.filter(function (p) { return p.invoice_id === iv.id && !p.voided_at; })
         .sort(function (a, b) { return new Date(a.paid_at || 0) - new Date(b.paid_at || 0); });
       var paid = invPays.reduce(function (t, p) { return t + (p.amount || 0); }, 0);
+      var schedule = isMonthly ? mpSchedule(iv, invPays) : [];
+      var next = isMonthly ? schedule.find(function(m) { return m.paid < m.amount; }) : null;
+      var paidMonths = schedule.filter(function(m) { return m.paid >= m.amount; }).length;
+      var nextInst = isMonthly ? (next && next.number) : (iv.status === 'part_paid' ? 2 : 1);
 
       var statusText = iv.status === 'paid' ? '<span style="color:#166534;">Paid in full</span>'
         : iv.status === 'part_paid' ? '<span style="color:#92400e;">Collecting</span>'
         : '<span style="color:var(--text-muted);">Awaiting card setup</span>';
       var summary = isMonthly
-        ? statusText + ' &middot; collected <span style="color:#166534;">' + mpMoney(paid) + '</span> of ' + mpMoney(iv.amount_total) + ' &middot; ' + invPays.length + ' of 12 months'
+        ? statusText + ' &middot; collected <span style="color:#166534;">' + mpMoney(paid) + '</span> of ' + mpMoney(iv.amount_total) + ' &middot; ' + paidMonths + ' of 12 instalments paid'
         : statusText + ' &middot; paid ' + mpMoney(paid) + ' of ' + mpMoney(iv.amount_total);
 
       var buttons = '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mpEsc(iv.id) + '\',\'' + mpEsc(iv.view_token) + '\')">View</button>' +
         (iv.status !== 'paid' ? '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mpEsc(iv.id) + '\',this)">Email</button>' +
-          '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mpEsc(iv.id) + '\',' + (iv.status === 'part_paid' ? 2 : 1) + ',this,\'' + mpEsc(iv.plan || 'monthly') + '\')">Record payment</button>' : '');
+          (nextInst ? '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mpEsc(iv.id) + '\',' + nextInst + ',this,\'' + mpEsc(iv.plan || 'half') + '\',' + (next ? next.amount - next.paid : 0) + ')">Record payment</button>' : '') : '');
 
       var sched = '';
       if (isMonthly) {
-        var anchor = invPays.length ? invPays[0].paid_at : null;
-        var cols = 'grid-template-columns:22px 1fr 76px 74px;gap:6px;';
+        var cols = 'grid-template-columns:22px minmax(90px,1fr) 76px minmax(84px,1fr);gap:6px;';
         sched = '<div style="margin-top:10px;">' +
           '<div style="display:grid;' + cols + 'padding:4px 0;font-size:10px;color:var(--text-muted);border-bottom:0.5px solid var(--border);">' +
-            '<div>#</div><div>Date due</div><div style="text-align:right;">Amount</div><div style="text-align:right;">Status</div></div>';
-        for (var m = 1; m <= 12; m++) {
-          var p = invPays[m - 1];
-          var dateCell, amtCell, statCell;
-          if (p) {
-            dateCell = mpDate(p.paid_at);
-            amtCell = mpMoney(p.amount);
-            statCell = '<span style="color:#166534;">Paid</span>';
-          } else {
-            dateCell = anchor ? mpDate(mpAddMonths(anchor, m - 1)) : '<span style="color:var(--text-light);">Month ' + m + '</span>';
-            amtCell = mpMoney(MONTHLY);
-            statCell = '<span style="color:var(--text-muted);">Pending</span>';
-          }
+            '<div>#</div><div>Scheduled due</div><div style="text-align:right;">Amount</div><div style="text-align:right;">Status / received</div></div>';
+        schedule.forEach(function(m) {
+          var dateCell = m.due ? mpDate(m.due) : 'Month ' + m.number;
+          var statCell = m.paid >= m.amount ? '<span style="color:#166534;">Paid</span>'
+            : m.paid ? '<span style="color:#92400e;">Part paid ' + mpMoney(m.paid) + '</span>'
+            : '<span style="color:var(--text-muted);">Pending</span>';
+          if (m.received) statCell += '<div style="font-size:10px;color:var(--text-muted);">' + mpEsc(m.received) + '</div>';
           sched += '<div style="display:grid;' + cols + 'padding:6px 0;font-size:12px;border-top:0.5px solid var(--border);">' +
-            '<div style="color:var(--text-light);">' + m + '</div>' +
+            '<div style="color:var(--text-light);">' + m.number + '</div>' +
             '<div>' + dateCell + '</div>' +
-            '<div style="text-align:right;">' + amtCell + '</div>' +
+            '<div style="text-align:right;">' + mpMoney(m.amount) + '</div>' +
             '<div style="text-align:right;">' + statCell + '</div></div>';
-        }
+        });
         sched += '</div>';
+        if (excluded.length) sched += '<p style="font-size:11px;color:var(--text-muted);margin-top:8px;">' + excluded.length + ' duplicate receipt excluded from totals; original audit records retained.</p>';
       } else {
         sched = invPays.map(function (p) {
           return '<div style="color:var(--text-light);font-size:11px;">Instalment ' + (p.instalment_no || '') + ': ' + mpMoney(p.amount) + ' on ' + mpDate(p.paid_at) + (p.reference ? ' (' + mpEsc(p.reference) + ')' : '') + '</div>';
@@ -422,3 +441,4 @@ function mpBADecline(btn) {
   if (reason === null) return;
   mpBAPost('decline', { reason: reason }, btn);
 }
+

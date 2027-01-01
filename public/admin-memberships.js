@@ -155,7 +155,7 @@ function mbActivatedActions(a) {
   var openRenewal = inv && inv.kind === 'renewal' && inv.status !== 'paid';
   if (openRenewal) {
     var instNo = inv.status === 'part_paid' ? 2 : 1;
-    var rec = '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mbEsc(inv.id) + '\',' + instNo + ',this)">Record payment</button>';
+    var rec = inv.plan === 'monthly' ? '<span style="font-size:12px;color:var(--text-muted);">Record from Billing tab</span>' : '<button class="ba-btn ba-approve" onclick="mbRecordPayment(\'' + mbEsc(inv.id) + '\',' + instNo + ',this)">Record payment</button>';
     var view = '<button class="ba-btn ba-decline" onclick="mbViewInvoice(\'' + mbEsc(inv.id) + '\',\'' + mbEsc(inv.view_token) + '\')">View invoice</button>';
     var mail = instNo === 1 ? '<button class="ba-btn ba-decline" onclick="mbEmailInvoice(\'' + mbEsc(inv.id) + '\',this)">Email to client</button>' : '';
     return rec + view + mail;
@@ -243,14 +243,14 @@ function invSetGenText(t) { var el = document.getElementById('invGenText'); if (
 function mbGenerateInvoice(appId, btn) {
   _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'membership';
   invSetGenTitle('Generate membership invoice');
-  invSetGenText('Annual Cana Gold invoice: \u00a32,500, billed \u00a3208.33 a month by card.');
+  invSetGenText('Annual Cana Gold invoice: \u00a32,500, scheduled as 11 instalments of \u00a3208.33 and a final instalment of \u00a3208.37.');
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
 }
 
 function mbRenew(appId, btn) {
   _invGenAppId = appId; _invGenBtn = btn; _invGenKind = 'renewal';
   invSetGenTitle('Renew membership (new invoice)');
-  invSetGenText('Fresh annual Cana Gold invoice: \u00a32,500, billed \u00a3208.33 a month by card. Term extends on first payment.');
+  invSetGenText('Fresh annual Cana Gold invoice: \u00a32,500, scheduled as 11 instalments of \u00a3208.33 and a final instalment of \u00a3208.37. Term extends on first payment.');
   var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.add('open');
 }
 function invGenClose() { var ov = document.getElementById('invGenOverlay'); if (ov) ov.classList.remove('open'); }
@@ -282,20 +282,21 @@ async function mbEmailInvoice(invId, btn) {
 }
 
 // Record payment: opens the in-app modal (no native prompt) to capture the reference.
-var _invPayInvId = null, _invPayInst = 1, _invPayBtn = null;
+var _invPayInvId = null, _invPayInst = 1, _invPayBtn = null, _invPayBusy = false;
 
-function mbRecordPayment(invId, instNo, btn, plan) {
-  _invPayInvId = invId; _invPayInst = (instNo === 2) ? 2 : 1; _invPayBtn = btn;
+function mbRecordPayment(invId, instNo, btn, plan, amount) {
+  if (_invPayBusy) return;
+  _invPayInvId = invId; _invPayInst = Number(instNo); _invPayBtn = btn;
   var pl = (plan === 'full' || plan === 'monthly') ? plan : 'half';
   var ref = document.getElementById('invPayRef'); if (ref) ref.value = '';
-  var dt = document.getElementById('invPayDate'); if (dt) dt.value = new Date().toISOString().slice(0, 10);
+  var dt = document.getElementById('invPayDate'); if (dt) dt.value = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
   var t = document.getElementById('invPayTitle'); var s = document.getElementById('invPaySub');
   if (pl === 'full') {
     if (t) t.textContent = 'Record payment';
     if (s) s.textContent = 'Log the full payment for this invoice. Once recorded you can approve the member.';
   } else if (pl === 'monthly') {
     if (t) t.textContent = 'Record monthly payment';
-    if (s) s.textContent = 'Log this month\u2019s payment. The first month lets you approve the member; later months keep them active and clear any suspension.';
+    if (s) s.textContent = 'Record money received for instalment ' + _invPayInst + ' of 12' + (amount ? ' (' + '\u00a3' + (amount/100).toFixed(2) + ')' : '') + '. This does not charge the customer.';
   } else {
     if (t) t.textContent = _invPayInst === 2 ? 'Record final payment' : 'Record first payment';
     if (s) s.textContent = _invPayInst === 2
@@ -306,16 +307,23 @@ function mbRecordPayment(invId, instNo, btn, plan) {
 }
 function invPayClose() { var ov = document.getElementById('invPayOverlay'); if (ov) ov.classList.remove('open'); }
 async function invPayDo() {
+  if (_invPayBusy || !_invPayInvId) return;
   var invId = _invPayInvId, inst = _invPayInst, btn = _invPayBtn;
   var refEl = document.getElementById('invPayRef');
   var ref = refEl ? refEl.value : '';
   var dtEl = document.getElementById('invPayDate');
   var paidOn = dtEl ? dtEl.value : '';
-  invPayClose();
+  if (!ref.trim() || !paidOn) { if (typeof showToast === 'function') showToast('Enter the receipt date and unique payment reference.', 'error'); return; }
+  _invPayBusy = true;
+  var confirmBtn = document.getElementById('invPayConfirm');
+  if (confirmBtn) confirmBtn.disabled = true;
   try {
     var d = await mbInvoicePost({ action: 'record_payment', invoice_id: invId, instalment_no: inst, reference: ref, paid_on: paidOn }, btn);
-    var msg = d.status === 'paid' ? 'Payment recorded. Invoice is now paid in full.' : 'Payment recorded. You can now approve and invite the member.';
+    invPayClose();
+    _invPayInvId = null;
+    var msg = d.duplicate ? 'This payment was already recorded.' : d.status === 'paid' ? 'Payment recorded. Invoice is now paid in full.' : 'Payment recorded.';
     if (typeof showToast === 'function') showToast(msg, 'success');
     loadMemberships(); if (typeof mpRefresh === 'function') mpRefresh();
-  } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); }
+  } catch (e) { if (typeof showToast === 'function') showToast('Error: ' + e.message, 'error'); else alert('Error: ' + e.message); } finally { _invPayBusy = false; if (confirmBtn) confirmBtn.disabled = false; }
 }
+
