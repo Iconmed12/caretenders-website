@@ -73,16 +73,16 @@ test('expiry, unrecognised page and shutdown discard sessions and close browsers
  }finally{await t.close();}
 });
 test('provider and key fail closed; only exact HTTPS provider origin allowed',()=>{
- assert.throws(()=>secretKey('weak'));assert.throws(()=>providerConfig({}));
- assert.throws(()=>providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true',PROCONTRACT_LOGIN_PATHS:'/Login,/SupplierPostLoginHome'}));
- const cfg=providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true'});
+ assert.throws(()=>secretKey('weak'));assert.throws(()=>providerConfig({}));assert.throws(()=>providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true'}));
+ assert.throws(()=>providerConfig({PORTAL_ASSIST_USER_LOGIN_ENABLED:'true',PROCONTRACT_LOGIN_PATHS:'/Login,/SupplierPostLoginHome'}));
+ const cfg=providerConfig({PORTAL_ASSIST_USER_LOGIN_ENABLED:'true'});
  assert.equal(cfg.start,'https://procontract.due-north.com/Login');
  for(const x of ['https://procontract.due-north.com.evil.test/Login','http://procontract.due-north.com/Login','https://procontract.due-north.com@evil.test/','file:///etc/passwd','https://user@procontract.due-north.com/Login','https://127.0.0.1/'])assert.equal(allowedURL(x,cfg.origin),false);
  assert.equal(allowedURL(cfg.start,cfg.origin),true);
 });
 
 test('observed supplier home requires the exact portal origin, path and both unique visible labels',async()=>{
- const cfg=providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true'});
+ const cfg=providerConfig({PORTAL_ASSIST_USER_LOGIN_ENABLED:'true'});
  let url='https://procontract.due-north.com/SupplierPostLoginHome?initialLogin=True';
  let labels={'Vendor profile':{count:1,visible:true},Workgroups:{count:1,visible:true}};
  const page={url:()=>url,getByText:(label,opts)=>{
