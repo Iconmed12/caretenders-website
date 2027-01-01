@@ -63,3 +63,6 @@
 
 [functions."membership-expiry-sweep"]
   schedule = "0 3 * * *"
+
+[functions."sales-meeting-mail"]
+  schedule = "*/10 * * * *"

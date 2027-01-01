@@ -126,6 +126,7 @@ async function fetchAdminRole() {
 // is noticed without opening those pages. Writers only see the delivery desk.
 function refreshSidebarBadges() {
   if (typeof itxRefreshBadge === 'function') itxRefreshBadge();
+  if (window._adminRole !== 'writer' && typeof refreshSalesBadge === 'function') refreshSalesBadge();
   if (window._adminRole !== 'writer' && typeof mbRefreshBadge === 'function') mbRefreshBadge();
   if (window._adminRole !== 'writer' && typeof loadTenderRequests === 'function') loadTenderRequests();
   // Preload the Users count on login (owner/manager only, matching who can see
@@ -307,6 +308,7 @@ function autoDetectCategory(text) {
 }
 
 function showPage(page, btn) {
+  if (page === 'sales' && typeof loadSales === 'function') setTimeout(loadSales,100);
   if (page === 'tenders-import' && typeof loadImportedTenders === 'function') {
     setTimeout(loadImportedTenders, 100);
   }
@@ -326,7 +328,7 @@ function showPage(page, btn) {
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   if (btn) btn.classList.add('active');
-  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', itx:'ITX Procurement', memberships:'Memberships', staff:'Staff', users:'Users', settings:'Settings' };
+  const titles = { dashboard:'Dashboard', care:'Care tenders', commercial:'Commercial tenders', noncqc:'Non-CQC listings', cana:'Cana', knowledge:'Knowledge Base', 'tenders-import':'Tender Import', requests:'F.A.T', orders:'Orders', itx:'ITX Procurement', memberships:'Memberships', sales:'Sales & meetings', staff:'Staff', users:'Users', settings:'Settings' };
   document.getElementById('topbarTitle').textContent = titles[page] || page;
   ['aiUploadBtn','addTenderBtn','aiCommercialBtn','addCommercialBtn','aiNonCqcBtn','addNonCqcBtn'].forEach(function(id) {
     var el = document.getElementById(id); if(el) el.style.display = 'none';
