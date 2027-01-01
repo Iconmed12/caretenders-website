@@ -4,6 +4,10 @@ const kind=new URLSearchParams(location.search).get('kind')==='onboarding'?'onbo
 const form=$('booking-form'), submit=$('submit'), error=$('form-error');
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 $('date').min=today;
+$('date').max=new Date(Date.now()+180*86400000).toISOString().slice(0,10);
+function option(label,value){const o=document.createElement('option');o.textContent=label;o.value=value;return o;}
+function slots(){const select=$('time');select.replaceChildren(option('Select a time',''));const day=$('date').value;if(!day)return;const d=new Date(day+'T12:00:00Z');if([0,6].includes(d.getUTCDay())){ $('date').setCustomValidity('Choose a weekday.');return;} $('date').setCustomValidity('');for(let m=540;m+(kind==='onboarding'?45:30)<=1020;m+=30){const t=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');const utc=Date.parse(day+'T'+t+':00Z');const uk=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(utc));if(utc-(uk===t?0:3600000)>=Date.now()+86400000)select.add(option(t,t));}}
+$('date').addEventListener('change',slots);slots();
 let token='';
 function fail(msg){error.hidden=false;error.textContent=msg;}
 async function init(){

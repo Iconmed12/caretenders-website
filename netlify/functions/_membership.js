@@ -31,6 +31,7 @@ async function sbGet(path) {
 // (3-day grace beyond current_period_end to cover renewal lag).
 function subIsActive(sub) {
   if (!sub) return false;
+  if (sub.product === 'complimentary') return sub.status === 'active' && !!sub.current_period_end && Date.parse(sub.current_period_end) > Date.now();
   if (!sub.current_period_end) return sub.status === 'active';
   return (new Date(sub.current_period_end).getTime() + 3 * 24 * 3600 * 1000) > Date.now();
 }

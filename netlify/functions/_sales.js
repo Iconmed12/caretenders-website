@@ -17,11 +17,22 @@ async function db(path,options={}){
  return r.json();
 }
 const rpc=(name,data)=>db('rpc/'+name,{method:'POST',body:JSON.stringify(data)});
+function validSlot(day,time,kind,now=Date.now()){
+ if(!date(day)||!/^\d{2}:(00|30)$/.test(time))return false;
+ const weekday=new Date(day+'T12:00:00Z').getUTCDay(),[h,m]=time.split(':').map(Number),mins=h*60+m;
+ if(weekday===0||weekday===6||mins<540||mins+(kind==='onboarding'?45:30)>1020)return false;
+ // All permitted UK hours are outside daylight-saving transition hours.
+ const utc=Date.parse(day+'T'+time+':00Z');
+ const london=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(utc));
+ const start=utc-(london===time?0:3600000);
+ return start>=now+86400000&&start<=now+180*86400000;
+}
 function requestData(b,kind,source,verifiedEmail){
  const em=verifiedEmail||email(b.email),name=str(b.name,150),company=str(b.company,200),phone=str(b.phone,40),preferred=str(b.date,10),time=str(b.time,30);
- if(!validEmail(em)||!name||!company||!['demo','onboarding'].includes(kind)|| (preferred&&!date(preferred))|| !['','Morning','Afternoon','Flexible'].includes(time))throw Object.assign(Error('Please enter your name, company and a valid email address.'),{status:400});
+ if(!validEmail(em)||!name||!company||!['demo','onboarding'].includes(kind)|| (preferred&&!date(preferred))|| (source==='staff'&&!['','Morning','Afternoon','Flexible'].includes(time)&&!/^\d{2}:(00|30)$/.test(time)))throw Object.assign(Error('Please enter your name, company and a valid email address.'),{status:400});
+ if(source!=='staff'&&!validSlot(preferred,time,kind))throw Object.assign(Error('Choose a weekday date and exact UK time, at least 24 hours in advance.'),{status:400});
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  if(preferred&&preferred<today)throw Object.assign(Error('Choose a future date.'),{status:400});
  return {p_email:em,p_name:name,p_company:company,p_phone:phone,p_kind:kind,p_date:preferred||null,p_time:time,p_note:str(b.note,1200),p_source:source};
 }
-module.exports={res,db,rpc,body,uuid,date,str,email,validEmail,meetingLink,requestData};
+module.exports={res,db,rpc,body,uuid,date,str,email,validEmail,meetingLink,requestData,validSlot};

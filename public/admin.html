@@ -632,6 +632,21 @@
 <dialog id="sales-dialog" class="sales-dialog"><div class="sales-dialog-head"><div><h2 id="sales-dialog-title">Prospect</h2><p id="sales-dialog-sub"></p></div><button class="sales-quiet" id="sales-close">Close</button></div><div id="sales-dialog-body"></div><p id="sales-dialog-status" role="status"></p></dialog>
 </div>
 <div class="page" id="page-memberships">
+  <div id="direct-account-panel" class="table-card" style="margin-bottom:20px;display:none">
+    <div class="table-header"><div><h2>Direct access accounts</h2><p style="font-size:12px;color:#64748b;margin:5px 0">Test and trial access, without payment or application.</p></div><button type="button" class="sales-primary" id="direct-create">+ Create account</button></div>
+    <div id="direct-list" style="padding:12px 18px;overflow:auto"></div>
+  </div>
+  <dialog id="direct-dialog" class="sales-dialog"><div class="sales-dialog-head"><div><h2>Create member account</h2><p>Immediate Cana Gold access. No invoice or payment is created.</p></div><button type="button" class="sales-quiet" id="direct-close">Close</button></div>
+    <form id="direct-form" class="sales-form">
+      <label class="sales-field">Full name<input name="name" required maxlength="150" autocomplete="off"></label>
+      <label class="sales-field">Company name<input name="company" required maxlength="200" autocomplete="off"></label>
+      <label class="sales-field sales-wide">Email<input name="email" type="email" required maxlength="254" autocomplete="off"></label>
+      <label class="sales-field sales-wide">Temporary password<input name="password" type="password" required minlength="12" maxlength="72" autocomplete="new-password"><small>At least 12 characters. Share securely with the user.</small></label>
+      <label class="sales-field">Account type<select name="kind"><option value="test">Internal test</option><option value="trial">Complimentary trial</option><option value="complimentary">Complimentary Cana Gold</option></select></label>
+      <label class="sales-field">Access duration<select name="days"><option value="7">7 days</option><option value="14">14 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">12 months (365 days)</option></select></label>
+      <p id="direct-error" class="sales-wide" role="alert" style="color:#a12626"></p><button type="submit" class="sales-primary sales-wide">Create account</button>
+    </form>
+  </dialog>
   <div class="stats-grid">
     <div class="stat-card"><div class="stat-label">Pending review</div><div class="stat-value" id="mbStatPending">0</div><div class="stat-sub warn"><i class="ti ti-clock" style="font-size:13px"></i> Awaiting your decision</div></div>
     <div class="stat-card"><div class="stat-label">Invite sent</div><div class="stat-value" id="mbStatApproved">0</div><div class="stat-sub"><i class="ti ti-mail-forward" style="font-size:13px"></i> Approved, not yet activated</div></div>
@@ -865,6 +880,7 @@
 <script src="/admin-itx-desk.js"></script>
 <script src="/admin-member-profile.js"></script>
 <script src="/admin-memberships.js"></script>
+<script src="/admin-direct-accounts.js"></script>
 <script src="/admin-sales.js"></script>
 </body>
 </html>
