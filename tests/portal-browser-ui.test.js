@@ -10,7 +10,7 @@ function fixture({eligible=true,available=false,pending=false,resume=false}={}){
  }
  const response=(value,status=200)=>({ok:status===200,status,json:async()=>value});
  const frame=()=>({sessionId,status:state,...(state==='awaiting_login'?{frameId,image:'YWJj'}:{})});
- const window={addEventListener(){}};
+ const window={addEventListener(){},confirm:()=>true};
  vm.runInNewContext(script,{window,document:{getElementById:el},setTimeout:()=>1,clearTimeout(){},AbortSignal,fetch:async(url,opt)=>{
   const body=opt.body?JSON.parse(opt.body):null;calls.push({url,body});
   if(url.endsWith('portal-assist-connections'))return response({eligible,status:pending?'setup_requested':'not_connected'});
