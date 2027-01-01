@@ -7,8 +7,9 @@
     var wrap=el('portal-connections');if(!wrap||wrap.dataset.initialised)return;
     wrap.dataset.initialised='true';
     var button=el('portal-connection-action'),status=el('portal-connection-status'),detail=el('portal-connection-detail'),message=el('portal-connection-message');
-    var login=el('portal-login'),image=el('portal-browser-frame'),form=el('portal-browser-entry'),input=el('portal-browser-text');
-    var controls=['tab','backspace','up','down','enter'].map(name=>el('portal-browser-'+name));
+    var login=el('portal-login'),image=el('portal-browser-frame'),input=el('portal-browser-text'),feedback=el('portal-browser-feedback');
+    var queue=[],drainTimer=null,composing=false;
+    var sentinel='\u200b';
     var ready=false,workerVerified=false,pending=false,busy=false,sessionId=null,frameId=null,connected=false,timer=null;
     function display(label,copy,action){
       status.textContent=label;detail.textContent=copy;button.textContent=action;
@@ -24,10 +25,9 @@
       else display(workerVerified?'Worker ready':'Unavailable',workerVerified?'Secure worker verified. External portal access is not enabled.':'Direct portal access is not available yet.','Connect ProContract');
       button.disabled=busy||(!ready&&!pending&&!sessionId);
       login.hidden=!sessionId||connected;
-      if(login.hidden){image.hidden=true;image.removeAttribute('src');input.value='';frameId=null;}
-      input.disabled=busy||!frameId;form.querySelector('button').disabled=busy||!frameId;
-      controls.forEach(c=>c.disabled=busy||!frameId);
-      image.setAttribute('aria-disabled',String(busy||!frameId));
+      if(login.hidden){image.hidden=true;image.removeAttribute('src');input.blur();input.value='';frameId=null;queue=[];feedback.textContent='';}
+      input.disabled=login.hidden;
+      image.setAttribute('aria-disabled',String(login.hidden||image.hidden));
     }
     async function api(endpoint,body){
       var auth=await sb.auth.getSession(),token=auth.data?.session?.access_token;
@@ -44,7 +44,7 @@
     function accept(data){
       if(!data||data.sessionId!==sessionId||!['awaiting_login','connected'].includes(data.status))throw Error('Unexpected browser response.');
       connected=data.status==='connected';
-      if(connected){frameId=null;image.removeAttribute('src');input.value='';}
+      if(connected){frameId=null;image.removeAttribute('src');input.value='';queue=[];}
       if(data.status==='awaiting_login'&&UUID.test(data.frameId||'')&&typeof data.image==='string'&&data.image.length<=3400000&&/^[A-Za-z0-9+/]+={0,2}$/.test(data.image)){
         frameId=data.frameId;image.src='data:image/jpeg;base64,'+data.image;image.hidden=false;
       }
@@ -55,7 +55,8 @@
       if(!connected&&!frameId)accept(await browser('frame',{sessionId}));
     }
     function clear(){
-      sessionId=null;frameId=null;connected=false;input.value='';image.removeAttribute('src');image.hidden=true;
+      sessionId=null;frameId=null;connected=false;queue=[];input.value='';input.blur();image.removeAttribute('src');image.hidden=true;
+      if(drainTimer){clearTimeout(drainTimer);drainTimer=null;}
       if(timer){clearTimeout(timer);timer=null;}
     }
     function schedule(){
@@ -67,17 +68,66 @@
       busy=true;message.textContent='';render();
       try{await fn();}
       catch(e){if(e.status===404||e.status===401||e.status===403)clear();message.textContent=e.message||'Unable to connect.';}
-      finally{busy=false;render();schedule();}
+      finally{busy=false;render();schedule();scheduleDrain();}
     }
-    async function send(event){
-      if(!frameId||!sessionId||connected||busy)return;
+    function scheduleDrain(delay=0){
+      if(drainTimer||busy||!queue.length||!sessionId||connected)return;
+      drainTimer=setTimeout(()=>{drainTimer=null;drain();},delay);
+    }
+    function enqueue(event){
+      if(!sessionId||connected||image.hidden)return;
+      if(event.type==='text'){
+        if(!event.text||event.text.length>1024||/[\x00-\x1f\x7f]/.test(event.text)){feedback.textContent='Please enter ordinary text only (maximum 1,024 characters).';return;}
+        var last=queue[queue.length-1];
+        if(last?.type==='text'&&last.text.length+event.text.length<=1024){last.text+=event.text;scheduleDrain(75);return;}
+      }
+      if(queue.length>=64){feedback.textContent='Please wait for your typing to catch up.';return;}
+      queue.push(event);
+      feedback.textContent='Sending input…';
+      scheduleDrain(event.type==='text'?75:0);
+    }
+    async function drain(){
+      if(busy||!queue.length||!sessionId||connected)return;
+      if(!frameId){queue=[];feedback.textContent='Click the field again once the browser has refreshed.';await run(refresh);return;}
+      var event=queue.shift();
       await run(async()=>{
         var id=frameId;frameId=null;
-        try{accept(await browser('input',{sessionId,event:{...event,frameId:id}}));}
-        catch(e){if(e.status===409||e.status===400)await refresh();throw e;}
-        finally{event.text&&delete event.text;}
-        if(!connected)await refresh();
+        try{
+          accept(await browser('input',{sessionId,event:{...event,frameId:id}}));
+          if(!connected)await refresh();
+          if(!queue.length&&!connected)feedback.textContent='Input sent.';
+        }catch(e){
+          queue=[];feedback.textContent='Input was not confirmed. Click the field and try again.';
+          try{if(sessionId&&!connected)await refresh();}catch{}
+          throw e;
+        }finally{if(event.type==='text')event.text='';}
       });
+    }
+    function resetCapture(){
+      input.value=sentinel;
+      try{input.setSelectionRange(1,1);}catch{}
+    }
+    function captureAt(x,y){
+      input.style.left=x+'px';input.style.top=y+'px';
+      resetCapture();
+      input.focus({preventScroll:true});
+    }
+    function forwardKey(e){
+      if(!sessionId||connected||image.hidden||e.isComposing)return;
+      if(e.key==='Escape'){e.preventDefault();input.blur();return;}
+      if(e.ctrlKey||e.metaKey||e.altKey)return;
+      if(['Tab','Enter','Backspace','Delete','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+        e.preventDefault();
+        enqueue({type:'key',key:e.key==='Tab'&&e.shiftKey?'Shift+Tab':e.key});
+      }
+    }
+    function forwardText(e){
+      if(composing||e?.isComposing)return;
+      var value=input.value;
+      resetCapture();
+      if(e?.inputType==='deleteContentBackward'&&!value){enqueue({type:'key',key:'Backspace'});return;}
+      var text=value.startsWith(sentinel)?value.slice(1):value;
+      if(text)enqueue({type:'text',text});
     }
     try{
       var data=await api('portal-assist-connections');
@@ -93,7 +143,7 @@
       render();
     }catch{return;}
     button.addEventListener('click',()=>run(async()=>{
-      if(sessionId){await browser('disconnect',{sessionId});clear();return;}
+      if(sessionId){queue=[];await browser('disconnect',{sessionId});clear();return;}
       if(!ready&&pending){await api('portal-assist-connections',{action:'cancel',portal:'procontract'});pending=false;return;}
       if(!ready)return;
       if(!window.confirm('Only sign in to a ProContract account you own or are specifically authorised to operate. Use this only if permitted by your portal agreement. Cana will relay your login input to the remote browser; no automated tender actions will be taken. Continue?'))return;
@@ -102,16 +152,38 @@
       sessionId=data.sessionId;await refresh();
     }));
     image.addEventListener('click',e=>{
-      if(!frameId||busy)return;
+      if(!sessionId||connected||image.hidden)return;
       var r=image.getBoundingClientRect();
       if(r.width<=0||r.height<=0)return;
       var x=Math.max(0,Math.min(1023,Math.floor((e.clientX-r.left)*1024/r.width)));
       var y=Math.max(0,Math.min(767,Math.floor((e.clientY-r.top)*768/r.height)));
-      send({type:'click',x,y});
+      enqueue({type:'click',x,y});
+      // Keep focus through asynchronous frame refreshes; native keyboard and
+      // paste input go directly to the clicked remote field, including mobile.
+      captureAt(Math.max(0,e.clientX-r.left),Math.max(0,e.clientY-r.top));
     });
-    form.addEventListener('submit',e=>{e.preventDefault();if(busy||!frameId)return;var text=input.value;input.value='';if(text)send({type:'text',text});});
-    var events=[{type:'key',key:'Tab'},{type:'key',key:'Backspace'},{type:'scroll',delta:-600},{type:'scroll',delta:600},{type:'key',key:'Enter'}];
-    controls.forEach((c,i)=>c.addEventListener('click',()=>send({...events[i]})));
+    image.addEventListener('keydown',e=>{
+      if(e.key==='Escape')return;
+      if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+        e.preventDefault();captureAt(8,8);enqueue({type:'text',text:e.key});return;
+      }
+      forwardKey(e);
+      if(e.key==='Tab')captureAt(8,8);
+    });
+    image.addEventListener('wheel',e=>{
+      if(document.activeElement!==input||!sessionId||connected)return;
+      e.preventDefault();var delta=Math.max(-1200,Math.min(1200,Math.round(e.deltaY)));
+      if(delta)enqueue({type:'scroll',delta});
+    },{passive:false});
+    input.addEventListener('keydown',forwardKey);
+    input.addEventListener('input',forwardText);
+    input.addEventListener('compositionstart',()=>{composing=true;});
+    input.addEventListener('compositionend',e=>{composing=false;forwardText(e);});
+    input.addEventListener('paste',e=>{
+      e.preventDefault();
+      var text=e.clipboardData?.getData('text/plain')||'';
+      resetCapture();if(text)enqueue({type:'text',text});
+    });
     // Discard all displayed material on page exit. The worker also enforces expiry.
     window.addEventListener('pagehide',()=>{clear();});
   };
