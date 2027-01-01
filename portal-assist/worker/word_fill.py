@@ -9,7 +9,9 @@ PROTECTED = re.compile(
     r"\b(pric(?:e|es|ing|ed)|rates?|tariff|costs?|fees?|charges?|discount|commercial|"
     r"financial offer|form of tender|declaration|certif(?:y|ication)|attest|signature|"
     r"signatory|legally binding|accept(?:ance)?|terms and conditions|submit|submission confirmation|"
-    r"exclusion grounds|conflict of interest)\b", re.I
+    r"exclusion grounds|conflict of interest|confirmations?|signed|artificial intelligence|ai[- ]assisted|"
+    r"machine learning|debarment|exclusions?|legal capacity|self[- ]?certif\w*|commit to|undertaking|"
+    r"financial submission|payment terms|non[- ]collusion|non[- ]canvassing)\b", re.I
 )
 MAX_BYTES = 20 * 1024 * 1024
 
