@@ -1,0 +1,22 @@
+#portal-connections[hidden]{display:none!important}
+#portal-connections{margin:1.4rem 0;background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+#portal-connections .portal-heading{padding:1.2rem 1.4rem;border-bottom:1px solid var(--border)}
+#portal-connections h2{font-size:1rem;font-weight:700;color:var(--navy);margin:0}
+#portal-connections .portal-heading p{font-size:.82rem;color:#617285;margin:.35rem 0 0;line-height:1.55}
+#portal-connections .portal-row{display:flex;align-items:center;gap:13px;padding:1.15rem 1.4rem}
+#portal-connections .portal-row+.portal-row{border-top:1px solid var(--border)}
+#portal-connections .portal-icon{width:42px;height:42px;display:grid;place-items:center;flex-shrink:0;border:1px solid #dce6eb;border-radius:10px;background:#f6f9fa;color:#0b1929;font-weight:700;font-size:.82rem}
+#portal-connections .portal-name{font-size:.92rem;font-weight:700;line-height:1.4}
+#portal-connections .portal-copy{flex:1;min-width:0}
+#portal-connections .portal-detail{font-size:.78rem;color:#617285;line-height:1.5;margin-top:3px}
+#portal-connections .portal-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
+#portal-connections .portal-status{font-size:.72rem;font-weight:600;color:#546579;background:#f2f5f7;padding:5px 9px;border-radius:5px;white-space:nowrap}
+#portal-connections .portal-pending{color:#8a5c14;background:#fff3d9}
+#portal-connections button{appearance:none;background:#0B1929;color:white;font:600 .79rem 'Inter',sans-serif;border:1px solid #0B1929;border-radius:7px;min-height:38px;padding:8px 13px;cursor:pointer}
+#portal-connections button:hover{background:#183148}
+#portal-connections button:focus-visible{outline:2px solid #0891a3;outline-offset:3px}
+#portal-connections button:disabled{opacity:.55;cursor:wait}
+#portal-connections button.portal-secondary{background:white;color:#0b1929;border-color:#dce6eb}
+#portal-connections .portal-message{font-size:.78rem;line-height:1.5;color:#465c6d;margin:0;padding:0 1.4rem 1rem}
+#portal-connections .portal-message:empty{display:none}
+@media(max-width:650px){#portal-connections .portal-row{flex-wrap:wrap;padding:1rem}#portal-connections .portal-actions{width:100%;padding-left:55px;justify-content:space-between}#portal-connections .portal-heading{padding:1rem}#portal-connections .portal-message{padding:0 1rem 1rem}}
