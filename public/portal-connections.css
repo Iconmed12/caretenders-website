@@ -32,3 +32,21 @@
 #portal-connections .portal-keyboard-capture{position:absolute!important;left:8px;top:8px;width:2px!important;height:2px!important;min-width:0!important;min-height:0!important;opacity:0;padding:0!important;border:0!important;pointer-events:none;font-size:16px;outline:none}
 #portal-connections .portal-browser-feedback{min-height:1.2em;margin:.5rem 0 0}
 #portal-connections .portal-connected{color:#0b6964;background:#e3f4f1}
+
+#portal-connections .portal-native-form[hidden]{display:none!important}
+#portal-connections .portal-native-form{position:absolute;inset:0;pointer-events:none;line-height:normal}
+#portal-connections .portal-native-form label{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#portal-connections .portal-native-form input,#portal-connections .portal-native-form button{position:absolute;pointer-events:auto;box-sizing:border-box;margin:0;min-height:0;min-width:0}
+#portal-connections .portal-native-form input{background:#fff;color:#152332;border:1px solid #77828a;border-radius:4px;padding:1px 5px;font:400 14px Inter,sans-serif}
+#portal-connections .portal-native-form input:focus-visible{outline:2px solid #0891a3;outline-offset:1px}
+#portal-connections .portal-native-form button{background:transparent;border:0;color:transparent;padding:0;cursor:pointer}
+#portal-connections .portal-native-form button:hover{background:rgba(0,0,0,.06)}
+#portal-connections .portal-native-form button:focus-visible{outline:2px solid #0891a3;outline-offset:2px}
+@media(max-width:650px){
+ #portal-connections .portal-browser-surface.portal-native-mode #portal-browser-frame{display:none}
+ #portal-connections .portal-native-form{position:static;display:grid;gap:8px;pointer-events:auto}
+ #portal-connections .portal-native-form label{position:static;width:auto;height:auto;clip-path:none;overflow:visible;font-size:.85rem;font-weight:600}
+ #portal-connections .portal-native-form input,#portal-connections .portal-native-form button{position:static!important;width:100%!important;height:46px!important;min-height:46px}
+ #portal-connections .portal-native-form input{font-size:16px;padding:10px 12px;border-color:#dce6eb}
+ #portal-connections .portal-native-form button{background:#0b1929;color:white;border-radius:7px;font-size:.9rem;margin-top:6px}
+}
