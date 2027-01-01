@@ -18,7 +18,7 @@
     var _hasToken = false;
     try { _hasToken = !!localStorage.getItem('sb-igpjfpncfuawikoyzfcd-auth-token'); } catch (e) {}
     if (!_hasToken) {
-      window.location.replace('/become-member.html');
+      window.location.replace(params.get('review_job') ? '/login.html?redirect=' + encodeURIComponent(location.pathname+location.search) : '/become-member.html');
     } else {
       window._sessionHint = true;
       showState('loading');
@@ -47,24 +47,7 @@
       '<span style="color:var(--muted);font-size:0.88em;">Cana is researching your local area and writing your responses in full. Please allow up to a couple of hours for your documents to arrive by email; there is no need to keep this page open. ' +
       'If nothing has arrived after that, please email <strong>hello@getcana.co.uk</strong></span>'; }
 
-    // Prompt guest buyers to create an account. Never show it to someone who is
-    // already signed in or is a member.
-    setTimeout(function() {
-      var loadingState = document.querySelector('.loading-state');
-      if (!loadingState) return;
-      if (document.getElementById('register-prompt')) return;
-      if (window._sessEmail || window._isMember) return; // signed in / member: skip
-      var promptDiv = document.createElement('div');
-      promptDiv.id = 'register-prompt';
-      promptDiv.style.cssText = 'margin-top:2rem;padding:1.5rem;background:linear-gradient(135deg,rgba(0,201,224,0.08),rgba(11,25,41,0.04));border:1.5px solid rgba(0,201,224,0.3);border-radius:14px;text-align:center;';
-      promptDiv.innerHTML =
-        '<div style="font-family:\'Playfair Display\',serif;font-size:1.15rem;font-weight:700;color:var(--navy);margin-bottom:0.5rem;">Save your details for next time</div>' +
-        '<p style="color:var(--muted);font-size:0.88rem;margin-bottom:1rem;line-height:1.6;">Create a free account to track this bid, store your company profile and CQC rating, and complete future bids in minutes instead of starting from scratch.</p>' +
-        '<a href="/register.html?email=' + encodeURIComponent(email||'') + '" style="display:inline-block;background:var(--navy);color:#fff;padding:11px 28px;border-radius:8px;font-weight:700;text-decoration:none;font-size:0.9rem;">Create free account</a>';
-      loadingState.appendChild(promptDiv);
-    }, 2500);
 
-    window._jobId = jobId;
   }
 
   var STAGES = [
@@ -134,7 +117,7 @@
         return; // Simple message already showing, just stop polling
       }
       try {
-        var res = await fetch('/.netlify/functions/get-cana-result?jobId=' + encodeURIComponent(jobId));
+        var res = await fetch('/.netlify/functions/get-cana-result?jobId=' + encodeURIComponent(jobId), {headers:{Authorization:'Bearer '+(window._authToken||'')}});
         var job = await res.json();
         console.log('Job status:', job.status);
         if (job.status === 'complete') {
@@ -190,7 +173,8 @@
 
   async function loadTender() {
     try {
-      const res = await fetch('/.netlify/functions/get-tender-full?id=' + encodeURIComponent(tenderId));
+      var auth=await getAuthSession();
+      const res = await fetch('/.netlify/functions/get-tender-full?id=' + encodeURIComponent(tenderId),{headers:{Authorization:'Bearer '+(auth?.token||'')}});
       tenderData = res.ok ? await res.json() : null;
       if (tenderData && tenderData.error) tenderData = null;
       window._tenderData = tenderData;
@@ -216,7 +200,7 @@
 
       // Set paywall stripe link
       // Always use the fixed Cana payment link
-      document.getElementById('paywall-btn').href = 'https://buy.stripe.com/5kQfZgcFx0fJeqR3MUcbC03';
+      document.getElementById('paywall-btn').href = '/become-member.html';
 
     initMemberExperience();
     } catch(e) {
@@ -282,7 +266,24 @@
   async function initMemberExperience() {
     // Single auth call, then parallel membership + profile fetches
     var sess = await getAuthSession();
-    if (!sess || !sess.email) { showState('form'); return; } // no real session: show the form
+    if (!sess || !sess.email) { showState('form'); return; }
+    window._authToken = sess.token;
+    if (params.get('review_job')) {
+      window._isMember = true;
+      try {
+        var resumed = await fetch('/.netlify/functions/member-start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sess.token},body:JSON.stringify({resumeJob:params.get('review_job')})});
+        var rd=await resumed.json();
+        if(!resumed.ok)throw new Error(rd.error||'Could not confirm payment');
+        for(var i=sessionStorage.length-1;i>=0;i--){var k=sessionStorage.key(i);if(k&&k.indexOf('cana-review-request:'+tenderId+':')===0)sessionStorage.removeItem(k);}
+        showProcessingScreen(rd.jobId,rd.email);
+        pollJobStatus(rd.jobId);
+      } catch(e) {
+        showState('form');
+        alert(e.message+' If you have paid, please contact hello@getcana.co.uk before purchasing again.');
+      }
+      return;
+    }
+ // no real session: show the form
 
     // Signed in: pre-fill the email field so they don't retype it, and greet them
     var emailField = document.getElementById('f-email');
@@ -510,8 +511,8 @@
       if (btn) btn.textContent = 'Generate my tender';
     } else {
       var label = tier === 'review_docs' ? 'full tender review' : 'response reviews';
-      if (note) note.textContent = 'You have used your included ' + label + ' this year. This extra review (£' + price + ') will be added to your Business Account and invoiced, subject to your available balance.';
-      if (btn) btn.textContent = 'Generate my tender';
+      if (note) note.textContent = 'You have used your included ' + label + ' this year. Pay £' + price + ' for this additional review through secure checkout.';
+      if (btn) btn.textContent = 'Continue to review checkout';
     }
   }
   window.updateMemberGenerateUI = updateMemberGenerateUI;
@@ -581,14 +582,10 @@
       try {
         var res = await fetch('/.netlify/functions/member-start', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tenderId: tenderId, includeSq: false, companyDetails: companyDetails, accessToken: window._authToken || '', wantsReview: false })
+          body: JSON.stringify({ tenderId: tenderId, includeSq: false, companyDetails: companyDetails, accessToken: window._authToken || '', wantsReview: false, lotName:lot.name, lotRef:lot.ref, requestId:crypto.randomUUID() })
         });
         var data = await res.json();
         if (!res.ok || !data.member) throw new Error(data.error || 'Membership could not be verified');
-        fetch('/.netlify/functions/generate-cana-background', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ jobId: data.jobId, tenderId: data.tenderId || tenderId, sessionId: 'member_' + data.jobId, includeSq: false, wantsReview: false, tier: 'none', lotName: lot.name, lotRef: lot.ref, companyDetails: data.companyDetails || companyDetails })
-        }).catch(function(e){ console.error('Lot generation trigger failed:', e.message); });
         ok++;
       } catch (e) { console.error('Lot start failed (' + lot.name + '):', e.message); }
     }
@@ -620,101 +617,41 @@
   };
 
   // Kick off the background generation for a member job and poll for it.
-  async function startMemberGeneration(data, companyDetails) {
+  async function startMemberGeneration(data) {
     showProcessingScreen(data.jobId, data.email);
-    try {
-      await fetch('/.netlify/functions/generate-cana-background', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          jobId: data.jobId,
-          tenderId: data.tenderId || tenderId,
-          sessionId: 'member_' + data.jobId,
-          includeSq: data.includeSq,
-          wantsReview: data.wantsReview !== false,
-          tier: data.tier || 'none',
-          reviewScope: data.reviewScope || null,
-          reviewSource: data.reviewSource || null,
-          companyDetails: data.companyDetails || companyDetails
-        })
-      });
-    } catch(e) { console.error('Background trigger:', e.message); }
     pollJobStatus(data.jobId);
   }
 
-  // Called by the SQ confirm button (same path as non-member) -- fires generation
   window.memberStartGeneration = async function() {
     var btn = document.getElementById('sq-confirm-btn');
-    if (btn) { btn.disabled = true; }
+    if (window._canaStarting) return;
+    window._canaStarting=true;
+    if (btn) btn.disabled=true;
     try {
       var companyDetails = window._companyDetails || memberCompanyDetails();
       var tier = window._canaTier || 'none';
-      var includedType = tier === 'review' ? 'response' : (tier === 'review_docs' ? 'full' : null);
-
-      if (includedType) {
-        // A review was chosen. Try the plan-INCLUDED (free) path first; the
-        // server is the source of truth on how many are left this year. If the
-        // allowance is used up it returns 429, and we fall back to payment.
-        var incRes = await fetch('/.netlify/functions/member-start', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            tenderId: tenderId,
-            tenderTitle: (tenderData && tenderData.title) || (window._tenderData && window._tenderData.title) || '',
-            includeSq: false,
-            companyDetails: companyDetails,
-            accessToken: window._authToken || '',
-            wantsReview: false,
-            includedReview: includedType
-          })
-        });
-        var incData = await incRes.json();
-        if (incRes.status === 402 && incData.reviewBlocked) {
-          // Included allowance is used up and this extra review would take them
-          // over their account balance (or they have no approved account). The
-          // review is NOT added and the team has been alerted. Generate the plain
-          // included bid and tell them we will be in touch about the review.
-          var lbl = includedType === 'full' ? 'full tender review' : 'response review';
-          alert('Your included ' + lbl + ' allowance for this year is used up, and this extra review would take you over your account balance. We will be in touch to arrange it. Your bid will still be generated now.');
-          var pres = await fetch('/.netlify/functions/member-start', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ tenderId: tenderId, includeSq: false, companyDetails: companyDetails, accessToken: window._authToken || '', wantsReview: false })
-          });
-          var pdata = await pres.json();
-          if (!pres.ok || !pdata.member) throw new Error(pdata.error || 'Membership could not be verified');
-          await startMemberGeneration(pdata, companyDetails);
-          return;
-        }
-        if (!incRes.ok || !incData.member) throw new Error(incData.error || 'Membership could not be verified');
-        // Only an INCLUDED review draws down the yearly allowance; an on-account
-        // review is billed, so it does not.
-        if (incData.reviewSource === 'included' && window._reviewRemaining && window._reviewRemaining[includedType] != null) {
-          window._reviewRemaining[includedType] = Math.max(0, window._reviewRemaining[includedType] - 1);
-        }
-        await startMemberGeneration(incData, companyDetails);
-        return;
+      var type = tier === 'review' ? 'response' : (tier === 'review_docs' ? 'full' : null);
+      var storageKey='cana-review-request:'+tenderId+':'+(type||'none');
+      var requestRef=sessionStorage.getItem(storageKey)||crypto.randomUUID();
+      sessionStorage.setItem(storageKey,requestRef);
+      var request = {tenderId,companyDetails,includedReview:type,requestId:requestRef};
+      async function submit() {
+        var r=await fetch('/.netlify/functions/member-start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(window._authToken||'')},body:JSON.stringify(request)});
+        return {status:r.status,ok:r.ok,data:await r.json()};
       }
-
-      // No review: the base bid is included in membership, generate now.
-      var res = await fetch('/.netlify/functions/member-start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          tenderId: tenderId,
-          includeSq: false, // SQ auto-fill paused for launch - see SQ_FEATURE_PAUSED note
-          companyDetails: companyDetails,
-          accessToken: window._authToken || '',
-          wantsReview: false
-        })
-      });
-      var data = await res.json();
-      if (!res.ok || !data.member) throw new Error(data.error || 'Membership could not be verified');
-      await startMemberGeneration(data, companyDetails);
-    } catch (e) {
-      alert('Could not start: ' + e.message);
-      if (btn) { btn.disabled = false; }
-    }
+      var r=await submit();
+      if (r.status===402 && r.data.paymentRequired) {
+        if (!r.data.paymentAvailable) { alert(r.data.error); if(btn)btn.disabled=false; window._canaStarting=false; return; }
+        var amount='£'+(r.data.checkoutAmount/100).toFixed(2);
+        if (!confirm('Your included allowance has been used. Continue to Stripe to pay '+amount+(r.data.checkoutAmount===100?' (test payment)':'')+' for this additional review?')) { if(btn)btn.disabled=false; window._canaStarting=false; return; }
+        request.confirmPaid=true;
+        r=await submit();
+      }
+      if(r.ok && r.data.checkoutUrl) { location.assign(r.data.checkoutUrl); return; }
+      if(!r.ok || !r.data.member) throw new Error(r.data.error||'Could not start your tender');
+      sessionStorage.removeItem(storageKey);
+      await startMemberGeneration(r.data);
+    } catch(e) { alert(e.message); if(btn)btn.disabled=false; window._canaStarting=false; }
   };
 
   // Opens Stripe's on-page checkout in an overlay (customer stays on
@@ -826,45 +763,15 @@
 
   // ── Membership: unlimited only for a signed-in account that owns the email ──
   async function checkMembership(email) {
-    window._isMember = false;
-    window._authToken = null;
-    if (!email) return { member: false, verified: false };
-    var member = false;
-    var cacheKey = 'cana_member_' + email.toLowerCase();
-    // Always fetch fresh so the tier and term are current: a cached value went
-    // stale right after an upgrade (e.g. Silver still showing as Bronze). The
-    // cache is only a fallback if the network call fails.
+    var sess=await getAuthSession();
+    if(!sess || !email || sess.email!==email.toLowerCase())return {member:false,verified:false};
     try {
-      var res = await fetch('/.netlify/functions/check-membership?email=' + encodeURIComponent(email));
-      var data = await res.json();
-      member = !!data.member;
-      window._memberMeta = { member: member, has_account: !!data.has_account, term_months: data.term_months, current_period_end: data.current_period_end, ts: Date.now() };
-      try { sessionStorage.setItem(cacheKey, JSON.stringify(window._memberMeta)); } catch(e2) {}
-    } catch (e) {
-      try {
-        var c = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
-        if (c) { member = !!c.member; window._memberMeta = c; }
-      } catch (e3) {}
-    }
-
-    var verified = false;
-    if (member) {
-      var sess = await getAuthSession();
-      if (sess && sess.email === email.toLowerCase()) {
-        verified = true;
-        window._isMember = true;
-        window._authToken = sess.token;
-      }
-    }
-    if (window._isMember && typeof window.applyMemberPaywall === 'function') window.applyMemberPaywall();
-    var meta = window._memberMeta || {};
-    return {
-      member: member,
-      verified: verified,
-      has_account: !!meta.has_account,
-      term_months: meta.term_months || null,       // needed for the tier (was missing -> always Bronze)
-      current_period_end: meta.current_period_end || null
-    };
+      var res=await fetch('/.netlify/functions/check-membership',{headers:{Authorization:'Bearer '+sess.token}});
+      if(!res.ok)return {member:false,verified:false};
+      var d=await res.json();window._memberMeta=d;window._authToken=sess.token;window._isMember=!!d.member;
+      if(d.member&&typeof window.applyMemberPaywall==='function')window.applyMemberPaywall();
+      return {...d,verified:!!d.member};
+    }catch(e){return {member:false,verified:false};}
   }
 
   window.applyMemberPaywall = function() {

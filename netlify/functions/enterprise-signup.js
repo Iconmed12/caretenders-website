@@ -1,3 +1,4 @@
+const {activeSubFor}=require('./_membership');
 // One-step sign-up for an INVITED teammate.
 //
 // The invite email you were sent is the verification, so there is no second
@@ -43,6 +44,9 @@ exports.handler = async (event) => {
     var iRes = await sb('/rest/v1/enterprise_invites?token=eq.' + encodeURIComponent(tok) + '&select=*&limit=1');
     var inv = iRes.ok ? (await iRes.json())[0] : null;
     if (!inv) return { statusCode: 404, headers: cors, body: JSON.stringify({ error: 'This invitation is not valid.' }) };
+    var ownerRes=await sb('/rest/v1/enterprises?id=eq.'+encodeURIComponent(inv.enterprise_id)+'&select=owner_email&limit=1');
+    var owner=ownerRes.ok?(await ownerRes.json())[0]:null;
+    if(!owner || !(await activeSubFor(String(owner.owner_email||'').toLowerCase())))return {statusCode:403,headers:cors,body:JSON.stringify({error:'The inviting company no longer has an active membership.'})};
     if (inv.status !== 'pending') return { statusCode: 409, headers: cors, body: JSON.stringify({ error: 'This invitation has already been used.' }) };
     if (inv.expires_at && new Date(inv.expires_at).getTime() < Date.now()) return { statusCode: 410, headers: cors, body: JSON.stringify({ error: 'This invitation has expired. Please ask for a new one.' }) };
 

@@ -31,9 +31,6 @@ function ordReviewChip(rv) {
   else if (st === 'failed') c = { t: 'Review ' + money + ' · Payment failed', bg: '#fee2e2', fg: '#991b1b' };
   else c = { t: 'Review ' + money + ' · Pending', bg: '#fef9c3', fg: '#854d0e' };
   var chip = '<span style="background:' + c.bg + ';color:' + c.fg + ';font-size:0.72rem;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;">' + ordEsc(c.t) + '</span>';
-  if (st === 'failed') {
-    chip += '<button onclick="retryReviewCharge(\'' + ordEsc(rv.id) + '\',this)" style="background:#0B1929;border:none;color:#fff;font-size:0.72rem;font-weight:700;padding:5px 11px;border-radius:8px;white-space:nowrap;cursor:pointer;"><i class="ti ti-refresh" style="font-size:12px;vertical-align:-2px;margin-right:2px;"></i>Retry</button>';
-  }
   return chip;
 }
 

@@ -370,7 +370,7 @@
       var initials = ((meta.first_name || '?')[0] + (meta.last_name || '?')[0]).toUpperCase();
       var firstName = meta.first_name || 'My Account';
       var email = (session.user.email || '').toLowerCase();
-      fetch('/.netlify/functions/check-membership?email=' + encodeURIComponent(email))
+      fetch('/.netlify/functions/check-membership',{headers:{Authorization:'Bearer '+session.access_token}})
         .then(function(r){ return r.json(); })
         .then(function(m) {
           var memberPill = m && m.member

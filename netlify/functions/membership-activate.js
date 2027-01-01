@@ -1,3 +1,4 @@
+const {checkRate,tooMany}=require('./_rate-limit');
 // Public: consume a membership activation token.
 //
 //   action 'check'    {token}            -> validates the token and returns the
@@ -53,6 +54,7 @@ exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers: cors, body: JSON.stringify({ error: 'Method not allowed' }) };
 
+  if(!(await checkRate(event,'membership-activate',10,60,true)))return tooMany(cors);
   try {
     var body = {};
     try { body = JSON.parse(event.body || '{}'); } catch (e) { body = {}; }
@@ -62,6 +64,8 @@ exports.handler = async (event) => {
 
     var row = await tokenRow(raw);
     var state = tokenState(row);
+    var eligibility = state === 'ok' ? await applicationFor(row) : null;
+    if (state === 'ok' && (!eligibility || eligibility.status !== 'approved' || eligibility.payment_status !== 'paid' || String(eligibility.email).toLowerCase() !== String(row.email).toLowerCase())) state = 'invalid';
 
     if (action === 'check') {
       if (state !== 'ok') return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: false, state: state }) };
@@ -93,34 +97,8 @@ exports.handler = async (event) => {
         }
       }
 
-      // Provision Cana Gold (same shape as the admin manual-grant path).
-      var end = new Date(); end.setMonth(end.getMonth() + TERM_MONTHS);
-      var nowISO = new Date().toISOString();
-      var subPayload = {
-        id: 'mem_' + Date.now(), email: email, product: 'membership', plan: 'gold',
-        term_months: TERM_MONTHS, status: 'active', current_period_end: end.toISOString(),
-        created_at: nowISO, updated_at: nowISO
-      };
-      var sRes = await fetch(SB_URL + '/rest/v1/subscriptions', {
-        method: 'POST', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()), body: JSON.stringify(subPayload)
-      });
-      if (!sRes.ok) {
-        var st = await sRes.text();
-        return { statusCode: 502, headers: cors, body: JSON.stringify({ error: 'Account ready but membership could not be set. Please contact us. ' + st.slice(0, 120) }) };
-      }
-
-      // Burn the token and mark the application activated (best-effort).
-      try {
-        await fetch(SB_URL + '/rest/v1/membership_activations?id=eq.' + encodeURIComponent(row.id), {
-          method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()), body: JSON.stringify({ used_at: nowISO })
-        });
-        if (row.application_id) {
-          await fetch(SB_URL + '/rest/v1/membership_applications?id=eq.' + encodeURIComponent(row.application_id), {
-            method: 'PATCH', headers: Object.assign({ Prefer: 'return=minimal' }, svcHeaders()), body: JSON.stringify({ status: 'activated', activated_at: nowISO, updated_at: nowISO })
-          });
-        }
-      } catch (e) { /* non-fatal */ }
-
+      var finalized = await fetch(SB_URL + '/rest/v1/rpc/finalize_cana_activation', {method:'POST',headers:svcHeaders(),body:JSON.stringify({p_hash:sha256(raw)})});
+      if (!finalized.ok) return {statusCode:409,headers:cors,body:JSON.stringify({error:'Activation could not be completed or was already used. Sign in or contact Cana.'})};
       return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, email: email, existed: existed }) };
     }
 

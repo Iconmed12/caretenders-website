@@ -243,6 +243,8 @@
       return;
     }
 
+    var gate=await fetch('/.netlify/functions/check-membership',{headers:{Authorization:'Bearer '+session.access_token}});
+    if (!gate.ok || !(await gate.json()).member) {location.replace('/become-member.html');return;}
     var user = session.user;
 
     // Staff and owner accounts (getcana.co.uk domain) are not customers and do
@@ -311,7 +313,7 @@
 
     // For existing members, the upgrade card becomes a manage card.
     try {
-      var memRes = await fetch('/.netlify/functions/check-membership?email=' + encodeURIComponent(user.email));
+      var memRes = await fetch('/.netlify/functions/check-membership',{headers:{Authorization:'Bearer '+session.access_token}});
       var memData = await memRes.json();
       if (memData && memData.member) {
         var uT = document.querySelector('#upgrade-card h3');

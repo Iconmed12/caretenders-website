@@ -1,3 +1,5 @@
+const { memberInfo } = require('./_membership');
+const crypto = require('crypto');
 // Enterprise ("company circle") management for customers.
 //   GET               -> the caller's enterprise context (owner overview, or member view, or none)
 //   POST {action:create, name}                -> create an enterprise (caller becomes owner)
@@ -26,7 +28,7 @@ async function verifyUser(event) {
   } catch (e) { return null; }
 }
 
-function token() { return 'inv_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }
+function token() { return 'inv_' + crypto.randomBytes(32).toString('hex'); }
 
 exports.handler = async (event) => {
   const cors = {
@@ -46,6 +48,7 @@ exports.handler = async (event) => {
   try {
     var user = await verifyUser(event);
     if (!user) return { statusCode: 401, headers: cors, body: JSON.stringify({ error: 'Please sign in.' }) };
+  if (!(await memberInfo(user.email)).member) return {statusCode:403,headers:cors,body:JSON.stringify({error:'Active membership required.'})};
 
     // Resolve the caller's enterprise: as owner first, else as an active member.
     async function findEnterpriseForUser() {

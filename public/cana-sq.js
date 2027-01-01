@@ -480,7 +480,7 @@ async function confirmSqAndGenerate() {
 
     var pack = null;
     try {
-      var res = await fetch('/.netlify/functions/get-delivery-pack?id=' + encodeURIComponent(tenderId));
+      var res = await fetch('/.netlify/functions/get-delivery-pack?id=' + encodeURIComponent(tenderId),{headers:{Authorization:'Bearer '+(window._authToken||'')}});
       if (res.ok) pack = await res.json();
     } catch (e) { return; }
     if (!pack) return;
