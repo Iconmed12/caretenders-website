@@ -3,6 +3,14 @@ const {randomUUID} = require('node:crypto');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const {answerFor, documentAllowed} = require('./policy');
+const {assertScope} = require('./cana-generation');
+const bindingKeys=['sourceJobId','userId','lotRef','lotName'];
+function binding(grant) {
+  if(!grant.sourceJobId) return {};
+  const out={sourceJobId:grant.sourceJobId,userId:grant.userId,lotRef:grant.lotRef??null,lotName:grant.lotName??null};
+  assertScope({...out,orgId:grant.orgId,tenderId:grant.tenderId,portal:grant.portal});return out;
+}
+function sameBinding(a,b){return bindingKeys.every(k=>(a[k]??null)===(b[k]??null));}
 const terminal = new Set(['ready_for_review','needs_action','failed']);
 const safeId = x=>typeof x==='string' && /^[\w-]{1,100}$/.test(x);
 class LocalJobStore {
@@ -31,22 +39,23 @@ class PortalJobs {
     // Authorisation must be supplied by trusted server-side membership/tenant code.
     const grant=await this.authorise(actor,intent);
     if(!grant?.enabled||!safeId(grant.orgId)||grant.tenderId!==intent.tenderId||grant.portal!=='procontract') throw Error('Portal Assist access denied');
+    const source=binding(grant);
     return this.store.serial(async()=>{
       const prior=(await this.store.all()).find(j=>j.orgId===grant.orgId&&j.requestId===intent.requestId);
       if(prior){
-        if(prior.tenderId!==intent.tenderId) throw Error('Request already used for another tender');
+        if(prior.tenderId!==intent.tenderId||!sameBinding(prior,source)) throw Error('Request already used for another generation');
         return prior;
       }
       if((await this.store.all()).some(j=>j.orgId===grant.orgId&&j.tenderId===intent.tenderId&&!terminal.has(j.status))) throw Error('Tender already has an active job');
-      const job={id:randomUUID(),orgId:grant.orgId,tenderId:intent.tenderId,requestId:intent.requestId,portal:'procontract',status:'queued',filled:0,uploaded:0,issues:[],createdAt:new Date().toISOString()};
+      const job={id:randomUUID(),orgId:grant.orgId,tenderId:intent.tenderId,requestId:intent.requestId,portal:'procontract',...source,status:'queued',filled:0,uploaded:0,issues:[],createdAt:new Date().toISOString()};
       await this.store.save(job);
       return job;
     });
   }
   async status(actor,id) {
     const job=await this.store.read(id);
-    const grant=await this.authorise(actor,{portal:job.portal,tenderId:job.tenderId});
-    if(!grant?.enabled||grant.orgId!==job.orgId||grant.tenderId!==job.tenderId||grant.portal!==job.portal) throw Error('Access denied');
+    const grant=await this.authorise(actor,{portal:job.portal,tenderId:job.tenderId,sourceJobId:job.sourceJobId});
+    if(!grant?.enabled||grant.orgId!==job.orgId||grant.tenderId!==job.tenderId||grant.portal!==job.portal||!sameBinding(job,binding(grant))) throw Error('Access denied');
     return job;
   }
   async run(id) {
@@ -61,7 +70,7 @@ class PortalJobs {
         job.status='needs_action';job.issues.push('Interrupted job: reconcile portal state before restarting.');await this.store.save(job);return job;
       }
       const set=async(status)=>{job.status=status;await this.store.save(job);};
-      const scope={orgId:job.orgId,tenderId:job.tenderId,portal:job.portal};
+      const scope={orgId:job.orgId,tenderId:job.tenderId,portal:job.portal,...Object.fromEntries(bindingKeys.filter(k=>Object.hasOwn(job,k)).map(k=>[k,job[k]]))};
       if(await this.authoriseJob(scope)!==true) throw Error('Current entitlement or connection denied');
       await set('discovering');
       // Adapter must enforce authorised account, exact tender identity and current scope.
