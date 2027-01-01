@@ -4,7 +4,7 @@ const ORIGIN='https://procontract.due-north.com';
 // Observed in the supplier's authenticated dashboard. Require both exact visible
 // labels rather than guessing an element ID or treating the URL alone as proof.
 const HOME_PATH='/SupplierPostLoginHome';
-const HOME_LABELS=Object.freeze(['Vendor profile','Workgroups']);
+const HOME_LABELS=Object.freeze(['Vendor profile','Workgroups','Company details summary','Activities','Opportunities']);
 function providerConfig(env){
  // This switch enables only the member-controlled login browser; it is not
  // provider approval for automated tender access or credential sharing.
@@ -25,11 +25,20 @@ async function classifyPage(page,config){
  const exact=paths=>paths.some(x=>x.toLowerCase()===pathname.toLowerCase());
  if(exact(config.loginPaths))return 'login';
  if(!exact(config.authPaths))return 'unknown';
+ // Require two independent, previously observed supplier-home sections.
+ // The visible sections may differ by account and screen configuration.
+ let verified=0;
  for(const label of config.authLabels){
   const marker=page.getByText(label,{exact:true});
-  if(await marker.count()!==1||!await marker.isVisible())return 'unknown';
+  const count=await marker.count();
+  if(count===1&&await marker.isVisible())verified++;
+  else if(count>1&&count<=20&&typeof marker.nth==='function'){
+   const visibility=await Promise.all(Array.from({length:count},(_,i)=>marker.nth(i).isVisible()));
+   if(visibility.filter(Boolean).length===1)verified++;
+  }
+  if(verified>=2)return 'authenticated';
  }
- return 'authenticated';
+ return 'verification_pending';
 }
 // Locate the actual visible fields of the provider's login form; no client
 // coordinates or selectors can choose what receives credentials.
@@ -62,9 +71,11 @@ async function launchBrowser(config,{chromium=require('playwright').chromium}={}
    // Login may redirect before dashboard content is visible. Wait briefly on
    // the observed home path; never expose an authenticated frame.
    if(allowedURL(page.url(),config.origin)&&config.authPaths.some(x=>x.toLowerCase()===new URL(page.url()).pathname.toLowerCase())){
-    for(const label of config.authLabels){
-     await page.getByText(label,{exact:true}).waitFor({state:'visible',timeout:6000});
-    }
+    // Delayed or ambiguous dashboard markers must not destroy a signed-in
+    // browser or be treated as proof of sign-in.
+    if(await classifyPage(page,config)==='authenticated')return 'authenticated';
+    // Wait once for content to settle; a later status check can complete verification.
+    await new Promise(resolve=>setTimeout(resolve,1200));
    }
    return classifyPage(page,config);
   };
@@ -84,7 +95,7 @@ async function launchBrowser(config,{chromium=require('playwright').chromium}={}
      if(!form)throw Error('Login form not recognised');
      await form.username.fill(e.username);
      await form.password.fill(e.password);
-     await form.submit.click();
+     await form.submit.click({timeout:8000});
      await page.waitForURL(url=>config.authPaths.some(x=>x.toLowerCase()===url.pathname.toLowerCase()),{timeout:5000}).catch(()=>{});
      // A submitted form may return a login error or navigate to the dashboard.
      // Do not retry or handle MFA automatically.
