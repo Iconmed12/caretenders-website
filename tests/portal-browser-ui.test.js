@@ -89,3 +89,19 @@ test('native fields do not transmit any keystrokes; one submit sends one login a
  assert.equal(actions[0].body.event.password,'fixture-secret');
  assert.equal(password.value,'');assert.equal(form.hidden,true);
 });
+
+test('cookie and other portal clicks remain interactive with native login fields visible',async()=>{
+ const t=fixture({available:true,resume:true,native:true});await t.init();
+ const form=t.el('portal-native-form'),username=t.el('portal-native-user'),password=t.el('portal-native-pass');
+ username.value='fixture-user';password.value='fixture-secret';
+ t.el('portal-browser-frame').click({clientX:300,clientY:185});
+ await until(()=>t.calls.filter(c=>c.body?.action==='input').length===1 && !t.el('portal-native-submit').disabled);
+ const actions=t.calls.filter(c=>c.body?.action==='input');
+ assert.equal(actions[0].body.event.type,'click');
+ assert.equal(actions[0].body.event.x,600);assert.equal(actions[0].body.event.y,370);
+ assert.equal(t.el('portal-browser-text').focused,false);
+ assert.equal(username.value,'fixture-user');assert.equal(password.value,'fixture-secret');assert.equal(form.hidden,false);
+ form.submit({preventDefault(){}});
+ await until(()=>t.el('portal-connection-status').textContent==='Signed in');
+ assert.deepEqual(t.calls.filter(c=>c.body?.action==='input').map(c=>c.body.event.type),['click','login']);
+});
