@@ -177,23 +177,12 @@
     <p class="portal-message" id="portal-connection-message" role="status" aria-live="polite"></p>
     <div class="portal-login" id="portal-login" hidden>
       <h3>Sign in to ProContract</h3>
-      <p>Use the secure browser below to sign in. Only connect an account you are authorised to use.</p>
-      <img id="portal-browser-frame" alt="ProContract sign-in page. Tap or click the field you want to use." tabindex="0" draggable="false" hidden>
-      <form id="portal-browser-entry" autocomplete="off">
-        <label for="portal-browser-text">Enter text into the selected field</label>
-        <div class="portal-entry-controls">
-          <input id="portal-browser-text" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="1024" aria-describedby="portal-browser-help">
-          <button type="submit">Enter text</button>
-        </div>
-        <p id="portal-browser-help">Tap the field in the browser image first. Text is masked here and cleared after sending.</p>
-      </form>
-      <div class="portal-browser-controls" aria-label="Browser controls">
-        <button type="button" class="portal-secondary" id="portal-browser-tab">Next field</button>
-        <button type="button" class="portal-secondary" id="portal-browser-backspace">Backspace</button>
-        <button type="button" class="portal-secondary" id="portal-browser-up">Scroll up</button>
-        <button type="button" class="portal-secondary" id="portal-browser-down">Scroll down</button>
-        <button type="button" id="portal-browser-enter">Enter</button>
+      <p id="portal-browser-help">Click or tap a field and type normally. Use Tab, Enter or Backspace as you usually would. Press Esc to leave the browser.</p>
+      <div class="portal-browser-surface" id="portal-browser-surface">
+        <img id="portal-browser-frame" alt="Live ProContract sign-in page" tabindex="0" draggable="false" hidden aria-describedby="portal-browser-help">
+        <input id="portal-browser-text" class="portal-keyboard-capture" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" inputmode="text" tabindex="-1" aria-label="Type into the selected ProContract field" aria-describedby="portal-browser-help">
       </div>
+      <p class="portal-browser-feedback" id="portal-browser-feedback" role="status" aria-live="polite"></p>
     </div>
     <div class="portal-row">
       <div class="portal-icon" aria-hidden="true">IT</div>
