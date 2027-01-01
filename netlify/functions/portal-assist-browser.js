@@ -1,0 +1,44 @@
+'use strict';
+// Netlify gateway, intentionally disabled until an authorised private browser
+// host has been provisioned and its real login flow has passed verification.
+const {workerClient}=require('../../portal-assist/browser-service/client');
+const SB='https://igpjfpncfuawikoyzfcd.supabase.co';
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const headers={'Content-Type':'application/json','Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+const response=(statusCode,value)=>({statusCode,headers,body:JSON.stringify(value)});
+async function resolveOrg(userId,key,fetchImpl){
+ const url=new URL(SB+'/rest/v1/portal_assist_entitlements');
+ url.search=new URLSearchParams({select:'org_id,valid_until',user_id:'eq.'+userId,enabled:'eq.true',valid_until:'gt.'+new Date().toISOString(),limit:'2'}).toString();
+ const res=await fetchImpl(url,{headers:{apikey:key,Authorization:'Bearer '+key},signal:AbortSignal.timeout(5000)});
+ if(!res.ok)throw Error('Entitlements unavailable');
+ const rows=await res.json();
+ return Array.isArray(rows)&&rows.length===1&&UUID.test(rows[0].org_id)&&Date.parse(rows[0].valid_until)>Date.now()?rows[0].org_id:null;
+}
+function createHandler({requireMember,checkRate,fetchImpl=fetch,env=process.env,makeClient=workerClient}){
+ return async event=>{
+  try{
+   if(event.httpMethod!=='POST')return response(405,{error:'Method not allowed'});
+   const gate=await requireMember(event,headers);
+   if(gate.denied)return gate.denied;
+   if(!UUID.test(gate.user?.id||''))return response(403,{error:'Access denied'});
+   if(env.PORTAL_ASSIST_BROWSER_ENABLED!=='true')return response(503,{error:'Portal browser unavailable'});
+   if(!env.SUPABASE_SERVICE_KEY||!env.CANA_BROWSER_SIGNING_KEY||!env.CANA_BROWSER_URL)return response(503,{error:'Portal browser unavailable'});
+   if(event.isBase64Encoded||typeof event.body!=='string'||event.body.length>4096)return response(400,{error:'Invalid request'});
+   let data;try{data=JSON.parse(event.body);}catch{return response(400,{error:'Invalid request'});}
+   if(!data||Object.keys(data).some(k=>!['action','portal','sessionId','event'].includes(k))||data.portal!=='procontract'||!['sessions','status','frame','input','disconnect'].includes(data.action))return response(400,{error:'Invalid request'});
+   if(data.action==='sessions'?(data.sessionId!=null||data.event!=null):!UUID.test(data.sessionId||''))return response(400,{error:'Invalid session'});
+   if(data.action==='input'){
+    if(!data.event||typeof data.event!=='object'||Object.keys(data.event).some(k=>!['frameId','type','x','y','text','key','delta'].includes(k)))return response(400,{error:'Invalid input'});
+   }else if(data.event!=null)return response(400,{error:'Invalid request'});
+   if(!await checkRate(event,'portal-browser-'+data.action,data.action==='sessions'?4:120,60,true))return response(429,{error:'Please wait and try again'});
+   const orgId=await resolveOrg(gate.user.id,env.SUPABASE_SERVICE_KEY,fetchImpl);
+   if(!orgId)return response(403,{error:'Portal Assist access not enabled'});
+   const worker=makeClient({baseUrl:env.CANA_BROWSER_URL,key:env.CANA_BROWSER_SIGNING_KEY,fetchImpl});
+   const result=await worker(data.action,{userId:gate.user.id,orgId},data.sessionId,data.event);
+   if(![200,201,400,401,404,409,413,429,503].includes(result.status))return response(503,{error:'Portal browser unavailable'});
+   return response(result.status===401?503:result.status,result.status===401?{error:'Portal browser unavailable'}:result.body);
+  }catch{return response(503,{error:'Portal browser unavailable'});}
+ };
+}
+exports.createHandler=createHandler;
+exports.handler=async event=>createHandler({requireMember:require('./_require-member').requireMember,checkRate:require('./_rate-limit').checkRate})(event);

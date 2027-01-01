@@ -1,0 +1,45 @@
+'use strict';
+const http=require('node:http');
+const {secretKey,verifier,ID,owner}=require('./auth');
+const {Sessions,SessionError}=require('./sessions');
+const {providerConfig,launchBrowser}=require('./chromium');
+function json(res,status,value){
+ res.writeHead(status,{'content-type':'application/json','cache-control':'no-store, private','x-content-type-options':'nosniff','referrer-policy':'no-referrer'});res.end(JSON.stringify(value));
+}
+async function body(req){
+ let size=0;const chunks=[];
+ for await(const chunk of req){size+=chunk.length;if(size>8192)throw new SessionError(413,'Request too large');chunks.push(chunk);}
+ return Buffer.concat(chunks);
+}
+function createService({key,launch,clock=Date.now,...limits}){
+ const verify=verifier(key,{clock}),sessions=new Sessions({launch,clock,...limits});
+ const server=http.createServer(async(req,res)=>{
+  try{
+   if(req.method==='GET'&&req.url==='/health'){json(res,200,{ok:true});return;}
+   if(req.method!=='POST'||!['/sessions','/status','/frame','/input','/disconnect'].includes(req.url)){json(res,404,{error:'Not found'});return;}
+   if(req.headers['content-type']!=='application/json'){json(res,415,{error:'JSON required'});return;}
+   const bytes=await body(req);
+   if(!verify(req.method,req.url,bytes,req.headers)){json(res,401,{error:'Unauthorised'});return;}
+   let data;try{data=JSON.parse(bytes.toString('utf8'));owner(data);}catch{json(res,400,{error:'Invalid request'});return;}
+   if(!data||Object.keys(data).some(k=>!['userId','orgId','sessionId','event'].includes(k))){json(res,400,{error:'Invalid request'});return;}
+   if(req.url==='/sessions'){if(data.sessionId||data.event){json(res,400,{error:'Invalid request'});return;}json(res,201,await sessions.create(data));return;}
+   if(!ID.test(data.sessionId||'')){json(res,400,{error:'Invalid session'});return;}
+   const action=req.url.slice(1);
+   if(action==='input'){
+    if(!data.event||Object.keys(data.event).some(k=>!['frameId','type','x','y','text','key','delta'].includes(k))){json(res,400,{error:'Invalid input'});return;}
+   }else if(data.event){json(res,400,{error:'Invalid request'});return;}
+   json(res,200,await sessions[action](data,data.sessionId,data.event));
+  }catch(e){if(!res.headersSent)json(res,e instanceof SessionError?e.status:503,{error:e instanceof SessionError?e.message:'Browser service unavailable'});}
+ });
+ server.requestTimeout=30_000;server.headersTimeout=10_000;
+ const timer=setInterval(()=>sessions.sweep().catch(()=>{}),15_000);timer.unref();
+ return {server,sessions,async close(){clearInterval(timer);await sessions.close();await new Promise(r=>server.close(r));}};
+}
+if(require.main===module){
+ const key=secretKey(process.env.CANA_BROWSER_SIGNING_KEY),config=providerConfig(process.env);
+ const service=createService({key,launch:()=>launchBrowser(config)});
+ // Run behind private networking or a TLS proxy. Never expose directly to browsers.
+ service.server.listen(Number(process.env.PORT||8080),process.env.BIND_HOST||'127.0.0.1');
+ for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>service.close().finally(()=>process.exit(0)));
+}
+module.exports={createService};

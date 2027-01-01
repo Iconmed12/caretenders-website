@@ -1,0 +1,82 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {randomBytes}=require('node:crypto');
+const {createService}=require('./server');
+const {secretKey,sign}=require('./auth');
+const {providerConfig,allowedURL}=require('./chromium');
+const A={userId:'00000000-0000-4000-8000-000000000001',orgId:'00000000-0000-4000-8000-000000000010'};
+const B={userId:'00000000-0000-4000-8000-000000000002',orgId:A.orgId};
+const C={userId:A.userId,orgId:'00000000-0000-4000-8000-000000000020'};
+async function setup(limits={}){
+ const key=randomBytes(32),browsers=[];let now=1800000000000;
+ const launch=async()=>{
+  let state='login',closed=false;
+  const browser={get closed(){return closed;},async state(){if(closed)throw Error('Closed');return state;},async screenshot(){return Buffer.from('fixture-frame');},
+   async input(e){if(e.type==='key'&&e.key==='Enter')state='authenticated';},async close(){closed=true;},expire(){state='login';},unexpected(){state='unknown';}};
+  browsers.push(browser);return browser;
+ };
+ const service=createService({key,launch,clock:()=>now,...limits});
+ await new Promise(r=>service.server.listen(0,'127.0.0.1',r));
+ const base='http://127.0.0.1:'+service.server.address().port;
+ const make=(path,data)=>{const body=Buffer.from(JSON.stringify(data));return {body,headers:{'content-type':'application/json',...sign(key,'POST',path,body,now)}};};
+ const raw=async(path,request)=>{const r=await fetch(base+path,{method:'POST',...request});return {status:r.status,value:await r.json()};};
+ const post=(path,data)=>raw(path,make(path,data));
+ return {post,raw,make,browsers,service,advance:ms=>now+=ms,close:()=>service.close()};
+}
+test('only signed backend requests are accepted; tampering and replay rejected',async()=>{
+ const t=await setup();try{
+  let req=t.make('/sessions',A);assert.equal((await t.raw('/sessions',{...req,body:JSON.stringify(B)})).status,401);
+  assert.equal((await t.raw('/sessions',{...req,headers:{'content-type':'application/json'}})).status,401);
+  assert.equal((await t.raw('/sessions',req)).status,201);assert.equal((await t.raw('/sessions',req)).status,401);
+  req=t.make('/status',A);t.advance(31_000);assert.equal((await t.raw('/status',req)).status,401);
+ }finally{await t.close();}
+});
+test('isolate members and organisations, one browser each, enforce capacity',async()=>{
+ const t=await setup({capacity:2});try{
+  const a=(await t.post('/sessions',A)).value;
+  assert.equal(a.status,'awaiting_login');assert.ok(!a.image);
+  assert.equal((await t.post('/sessions',A)).status,409);
+  assert.equal((await t.post('/sessions',C)).status,409);
+  const b=(await t.post('/sessions',B)).value;assert.notEqual(a.sessionId,b.sessionId);
+  for(const actor of [B,C])for(const op of ['status','frame','disconnect'])assert.equal((await t.post('/'+op,{...actor,sessionId:a.sessionId})).status,404);
+  assert.equal((await t.post('/sessions',{...B,userId:'00000000-0000-4000-8000-000000000003'})).status,503);
+  assert.equal(t.browsers.length,2);
+ }finally{await t.close();}
+});
+test('login frame and bounded input; connected status only after authenticated marker; no controls after login',async()=>{
+ const t=await setup();try{
+  const {sessionId}=(await t.post('/sessions',A)).value,data={...A,sessionId};
+  let f=(await t.post('/frame',data)).value;assert.equal(Buffer.from(f.image,'base64').toString(),'fixture-frame');
+  const input=event=>t.post('/input',{...data,event:{frameId:f.frameId,...event}});
+  assert.equal((await input({type:'click',x:1024,y:20})).status,400);
+  assert.equal((await input({type:'key',key:'Control+L'})).status,400);
+  assert.equal((await input({type:'text',text:'x\n'})).status,400);
+  assert.equal((await input({type:'navigate',url:'https://other.test'})).status,400);
+  assert.equal((await input({type:'text',text:'fixture only'})).status,200);
+  assert.equal((await input({type:'key',key:'Enter'})).status,409);
+  f=(await t.post('/frame',data)).value;
+  assert.equal((await input({type:'key',key:'Enter'})).value.status,'connected');
+  const state=(await t.post('/frame',data)).value;assert.equal(state.status,'connected');assert.ok(!state.image);
+  assert.equal((await input({type:'key',key:'Enter'})).status,409);
+  t.browsers[0].expire();assert.equal((await t.post('/status',data)).value.status,'awaiting_login');
+  assert.equal((await t.post('/disconnect',data)).value.status,'disconnected');assert.ok(t.browsers[0].closed);
+  assert.equal((await t.post('/status',data)).status,404);
+ }finally{await t.close();}
+});
+test('expiry, unrecognised page and shutdown discard sessions and close browsers',async()=>{
+ const t=await setup({loginMs:100,idleMs:300,lifeMs:1000});try{
+  const x=(await t.post('/sessions',A)).value;t.advance(101);
+  assert.equal((await t.post('/status',{...A,sessionId:x.sessionId})).status,404);assert.ok(t.browsers[0].closed);
+  const y=(await t.post('/sessions',A)).value;t.browsers[1].unexpected();
+  assert.equal((await t.post('/frame',{...A,sessionId:y.sessionId})).status,503);assert.ok(t.browsers[1].closed);
+  await t.post('/sessions',A);await t.service.sessions.close();assert.ok(t.browsers[2].closed);
+ }finally{await t.close();}
+});
+test('provider and key fail closed; only exact HTTPS provider origin allowed',()=>{
+ assert.throws(()=>secretKey('weak'));assert.throws(()=>providerConfig({}));
+ assert.throws(()=>providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true'}));
+ const cfg=providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true',PROCONTRACT_AUTH_PATHS:'/Supplier/Home',PROCONTRACT_AUTH_MARKER:'[data-fixture-marker]'});
+ assert.equal(cfg.start,'https://procontract.due-north.com/Login');
+ for(const x of ['https://procontract.due-north.com.evil.test/Login','http://procontract.due-north.com/Login','https://procontract.due-north.com@evil.test/','file:///etc/passwd','https://user@procontract.due-north.com/Login','https://127.0.0.1/'])assert.equal(allowedURL(x,cfg.origin),false);
+ assert.equal(allowedURL(cfg.start,cfg.origin),true);
+});

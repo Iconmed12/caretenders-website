@@ -1,0 +1,9 @@
+{
+  "name": "cana-portal-browser-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "commonjs",
+  "engines": {"node": ">=22"},
+  "scripts": {"start": "node server.js", "test": "node --test service.test.js"},
+  "dependencies": {"playwright": "1.62.1"}
+}
