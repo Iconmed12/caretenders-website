@@ -28,7 +28,8 @@ function createService({key,launch,enabled=true,clock=Date.now,...limits}){
    if(!ID.test(data.sessionId||'')){json(res,400,{error:'Invalid session'});return;}
    const action=req.url.slice(1);
    if(action==='input'){
-    if(!data.event||Object.keys(data.event).some(k=>!['frameId','type','x','y','text','key','delta'].includes(k))){json(res,400,{error:'Invalid input'});return;}
+    if(!data.event||Object.keys(data.event).some(k=>!['frameId','type','x','y','text','key','delta','username','password'].includes(k))){json(res,400,{error:'Invalid input'});return;}
+    if(data.event.type==='login'&&Object.keys(data.event).some(k=>!['frameId','type','username','password'].includes(k))){json(res,400,{error:'Invalid login input'});return;}
    }else if(data.event){json(res,400,{error:'Invalid request'});return;}
    json(res,200,await sessions[action](data,data.sessionId,data.event));
   }catch(e){if(!res.headersSent)json(res,e instanceof SessionError?e.status:503,{error:e instanceof SessionError?e.message:'Browser service unavailable'});}
