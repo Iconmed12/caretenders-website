@@ -31,6 +31,7 @@ async function mbRefreshBadge() {
 }
 
 async function loadMemberships() {
+  if (typeof loadDirectAccounts === "function") loadDirectAccounts();
   var pend = document.getElementById('mbPendingBody');
   if (pend) pend.innerHTML = '<tr><td colspan="5" style="color:var(--text-muted);padding:1.25rem 18px;">Loading...</td></tr>';
   try {

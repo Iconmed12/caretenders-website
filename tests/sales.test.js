@@ -1,8 +1,9 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 const sales=require('../netlify/functions/_sales');
 const {message}=require('../netlify/functions/sales-meeting-mail');
+function nextWeekday(){let d=new Date(Date.now()+3*86400000);while([0,6].includes(d.getUTCDay()))d=new Date(+d+86400000);return d.toISOString().slice(0,10);}
 test('public request validation, verified member identity and meeting link safety',()=>{
- const base={email:'someone@example.invalid',name:'Test Person',company:'Example',time:'Flexible'};
+ const base={email:'someone@example.invalid',name:'Test Person',company:'Example',date:nextWeekday(),time:'10:00'};
  assert.equal(sales.requestData(base,'demo','website').p_email,base.email);
  assert.equal(sales.requestData(base,'onboarding','member','verified@example.invalid').p_email,'verified@example.invalid');
  assert.throws(()=>sales.requestData({...base,email:'bad'},'demo','website'));
