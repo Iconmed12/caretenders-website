@@ -8,7 +8,7 @@ function make({member=true,enabled=true,via='direct',owner=orgId,rate=true,worke
  const handler=createHandler({env,requireMember:async()=>({denied:member?null:{statusCode:403},user:{id:userId,email},mem:{member,via}}),checkRate:async()=>rate,enterpriseSeatOwner:async(e,id)=>{lookups++;assert.equal(e,email);assert.equal(id,userId);return owner?{owner_user_id:owner}:null;},makeClient:()=>async(...args)=>{calls.push(args);return workerResponse;}});
  return {handler,calls,lookups:()=>lookups};
 }
-const event=(data)=>({httpMethod:'POST',body:JSON.stringify({action:'sessions',portal:'procontract',...data})});
+const event=(data)=>({httpMethod:'POST',body:JSON.stringify({action:'sessions',portal:'procontract',...(data?.action&&data.action!=='sessions'?{}:{confirmOwnAccount:true}),...data})});
 test('membership, disabled flag, rate limit and invalid membership scope stop before worker',async()=>{
  for(const opts of [{member:false},{enabled:false},{rate:false},{via:'enterprise',owner:null},{via:'unknown'}]){
   const t=make(opts);assert.notEqual((await t.handler(event())).statusCode,201);assert.equal(t.calls.length,0);
@@ -31,4 +31,11 @@ test('disabled worker readiness accessible to any active member; no login is ena
  assert.equal(t.calls.length,1);
  const unexpected=make({enabled:false,workerResponse:{status:200,body:{available:true,session:null}}});
  assert.equal((await unexpected.handler(event({action:'ready'}))).statusCode,503);
+});
+
+test('user controlled login requires explicit own-account acknowledgement',async()=>{
+ const t=make();
+ assert.equal((await t.handler(event({confirmOwnAccount:false}))).statusCode,400);
+ assert.equal(t.calls.length,0);
+ assert.equal((await t.handler(event())).statusCode,201);
 });
