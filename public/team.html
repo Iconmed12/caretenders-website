@@ -156,6 +156,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/member-guard.js"></script>
 <script>
 const SUPABASE_URL='https://igpjfpncfuawikoyzfcd.supabase.co';
 const SUPABASE_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlncGpmcG5jZnVhd2lrb3l6ZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1OTE5NDEsImV4cCI6MjA5NjE2Nzk0MX0.7s3EEk5pJzwJm8jrY4c6XNN2hga2LB1AEWb_vsxNakA';
@@ -226,6 +227,7 @@ window.removeMember=removeMember;
 document.addEventListener('DOMContentLoaded',async function(){
   var s=await sb.auth.getSession();
   if(!s.data.session){ window.location.href='/login.html?redirect=/team.html'; return; }
+    if (!await window.canaMemberGuard(s.data.session)) return;
   TOKEN=s.data.session.access_token;
   document.getElementById('create-btn').addEventListener('click',async function(){
     var name=document.getElementById('create-name').value.trim();
@@ -245,7 +247,7 @@ document.addEventListener('DOMContentLoaded',async function(){
     var r=await api('POST',{action:'invite',email:email,department:dept});
     if(!r.ok){msg.style.color='#b4232a';msg.textContent=r.data.error||'Could not send invite.';this.disabled=false;this.textContent='Send invite';return;}
     document.getElementById('inv-email').value='';document.getElementById('inv-dept').value='';
-    msg.style.color='var(--good)';msg.textContent='Invite sent.';
+    msg.style.color='var(--good)';msg.textContent=r.data.emailed===false?'Email delivery failed. Copy this invitation link: '+r.data.invitationLink:'Invite sent.';
     this.disabled=false;this.textContent='Send invite';
     load();
   });

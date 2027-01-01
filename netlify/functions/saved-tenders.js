@@ -1,3 +1,4 @@
+const { requireMember } = require('./_require-member');
 // A member's saved (bookmarked) tenders. GET lists them, POST saves one, DELETE
 // removes one. Auth is the member's Bearer access token; all database access is
 // with the service key and every query is scoped to that member's user_id, so a
@@ -11,18 +12,7 @@ const cors = {
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
 };
 
-async function verifyUser(event) {
-  const hdrs = (event && event.headers) || {};
-  const auth = hdrs.authorization || hdrs.Authorization || '';
-  const token = auth.indexOf('Bearer ') === 0 ? auth.slice(7).trim() : '';
-  if (!token) return null;
-  const anon = process.env.SUPABASE_ANON_KEY;
-  const res = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + token } });
-  if (!res.ok) return null;
-  const u = await res.json();
-  if (!u || !u.id) return null;
-  return { id: u.id, email: (u.email || '').toLowerCase() };
-}
+
 
 function svcKey() {
   return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -31,8 +21,9 @@ function svcKey() {
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
 
-  const user = await verifyUser(event);
-  if (!user) return { statusCode: 401, headers: cors, body: JSON.stringify({ error: 'Please sign in.' }) };
+  const gate = await requireMember(event, cors);
+    if (gate.denied) return gate.denied;
+    const user = gate.user;
 
   const key = svcKey();
   if (!key) return { statusCode: 500, headers: cors, body: JSON.stringify({ error: 'Server not configured.' }) };

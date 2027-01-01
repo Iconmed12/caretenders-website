@@ -1,3 +1,4 @@
+const {digest,teamAction}=require('./_team');
 const {activeSubFor}=require('./_membership');
 // One-step sign-up for an INVITED teammate.
 //
@@ -23,7 +24,7 @@ exports.handler = async (event) => {
   };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
   if (event.httpMethod !== 'POST') return { statusCode: 405, headers: cors, body: JSON.stringify({ error: 'Method not allowed' }) };
-  if (!(await checkRate(event, 'enterprise-signup', 6, 300))) return tooMany(cors);
+  if (!(await checkRate(event, 'enterprise-signup', 6, 300, true))) return tooMany(cors);
 
   const SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!SB_KEY) return { statusCode: 500, headers: cors, body: JSON.stringify({ error: 'Server not configured.' }) };
@@ -36,12 +37,12 @@ exports.handler = async (event) => {
     var lastName = (body.lastName || '').trim().substring(0, 60);
     var password = String(body.password || '');
 
-    if (!tok) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Missing invitation token.' }) };
+    if (!/^inv_[0-9a-f]{64}$/.test(tok)) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Missing invitation token.' }) };
     if (!firstName) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please enter your first name.' }) };
-    if (password.length < 8) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please choose a password of at least 8 characters.' }) };
+    if (password.length < 12) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Please choose a password of at least 12 characters.' }) };
 
     // Validate the invite.
-    var iRes = await sb('/rest/v1/enterprise_invites?token=eq.' + encodeURIComponent(tok) + '&select=*&limit=1');
+    var iRes = await sb('/rest/v1/enterprise_invites?token=eq.' + encodeURIComponent(digest(tok)) + '&select=*&limit=1');
     var inv = iRes.ok ? (await iRes.json())[0] : null;
     if (!inv) return { statusCode: 404, headers: cors, body: JSON.stringify({ error: 'This invitation is not valid.' }) };
     var ownerRes=await sb('/rest/v1/enterprises?id=eq.'+encodeURIComponent(inv.enterprise_id)+'&select=owner_email&limit=1');
@@ -88,25 +89,8 @@ exports.handler = async (event) => {
     if (!userId) return { statusCode: 500, headers: cors, body: JSON.stringify({ error: 'Account created but could not be linked. Please contact hello@getcana.co.uk' }) };
 
     // Link the invited seat to the new account and activate it.
-    var upd = await sb('/rest/v1/enterprise_members?enterprise_id=eq.' + encodeURIComponent(inv.enterprise_id) + '&email=eq.' + encodeURIComponent(email) + '&status=eq.invited', {
-      method: 'PATCH',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify({ user_id: userId, status: 'active', joined_at: new Date().toISOString() })
-    });
-    var rows = upd.ok ? await upd.json() : [];
-    if (!Array.isArray(rows) || !rows.length) {
-      // The seat could not be linked (already taken or removed). The account
-      // still exists; tell them to sign in and contact support if needed.
-      return { statusCode: 409, headers: cors, body: JSON.stringify({ error: 'Your account was created but the team seat is no longer available. Please sign in, or ask for a new invitation.' }) };
-    }
-
-    // Mark the invite used.
-    await sb('/rest/v1/enterprise_invites?token=eq.' + encodeURIComponent(tok), {
-      method: 'PATCH',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ status: 'accepted' })
-    });
-
+    try {await teamAction({p_user:userId,p_action:'accept',p_token:digest(tok)});}
+    catch(e){return {statusCode:409,headers:cors,body:JSON.stringify({error:'Your account was created but the invitation is unavailable. Sign in or contact Cana.'})};}
     return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true, email: email, enterprise: ent ? ent.name : '', department: inv.department || '' }) };
   } catch (err) {
     return { statusCode: 500, headers: cors, body: JSON.stringify({ error: err.message }) };

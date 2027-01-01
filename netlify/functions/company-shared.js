@@ -1,3 +1,4 @@
+const { requireMember } = require('./_require-member');
 // Returns the shared company profile for the signed-in caller, if they are an
 // enterprise MEMBER. The member's profile page shows these company-level fields
 // read-only (a live mirror of the account owner's profile). Owners and solo
@@ -7,20 +8,7 @@ const { enterpriseSeatOwner, companyProfileByUser } = require('./_membership');
 
 const SB_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
 
-async function verifyUser(event) {
-  try {
-    var hdrs = (event && event.headers) || {};
-    var auth = hdrs.authorization || hdrs.Authorization || '';
-    var token = auth.indexOf('Bearer ') === 0 ? auth.slice(7).trim() : '';
-    if (!token) return null;
-    var anon = process.env.SUPABASE_ANON_KEY;
-    var res = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + token } });
-    if (!res.ok) return null;
-    var u = await res.json();
-    if (!u || !u.id) return null;
-    return { id: u.id, email: (u.email || '').toLowerCase() };
-  } catch (e) { return null; }
-}
+
 
 exports.handler = async (event) => {
   const cors = {
@@ -32,10 +20,11 @@ exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
 
   try {
-    var user = await verifyUser(event);
-    if (!user) return { statusCode: 401, headers: cors, body: JSON.stringify({ error: 'Please sign in.' }) };
+    const gate = await requireMember(event, cors);
+    if (gate.denied) return gate.denied;
+    const user = gate.user;
 
-    var seat = await enterpriseSeatOwner(user.email);
+    var seat = await enterpriseSeatOwner(user.email, user.id);
     if (!seat) return { statusCode: 200, headers: cors, body: JSON.stringify({ role: 'owner_or_solo' }) };
 
     var op = await companyProfileByUser(seat.owner_user_id) || {};

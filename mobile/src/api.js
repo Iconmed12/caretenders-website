@@ -292,24 +292,7 @@ export async function startGeneration(tender, user, token, includedReview) {
   const data = await msRes.json().catch(() => ({}));
   if (!msRes.ok) throw new Error(data.error || 'Could not start generation.');
 
-  // Kick off the background writer (returns quickly; it runs on the server). Pass
-  // through whatever review the server confirmed, so the ops team is told the scope.
-  await fetch(`${API_BASE}/.netlify/functions/generate-cana-background`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      jobId: data.jobId,
-      tenderId: data.tenderId || tender.id,
-      sessionId: 'member_' + data.jobId,
-      includeSq: false,
-      wantsReview: !!data.wantsReview,
-      tier: data.tier || 'none',
-      reviewScope: data.reviewScope || null,
-      reviewSource: data.reviewSource || null,
-      companyDetails: data.companyDetails || companyDetails,
-    }),
-  }).catch(() => {});
-
+  // The server starts the validated, immutable generation job.
   return { jobId: data.jobId, email: data.email || user.email, tier: data.tier || 'none', reviewScope: data.reviewScope || null };
 }
 
@@ -333,7 +316,9 @@ export async function fetchReviewAllowance(token) {
 export async function fetchMembership(email) {
   if (!email) return null;
   try {
-    const res = await fetch(`${API_BASE}/.netlify/functions/check-membership?email=${encodeURIComponent(email)}`);
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return null;
+    const res = await fetch(`${API_BASE}/.netlify/functions/check-membership`, { headers: { Authorization: 'Bearer ' + session.access_token } });
     if (!res.ok) return null;
     return await res.json();
   } catch (e) { return null; }
@@ -577,7 +562,9 @@ export function satStatusOf(status) {
 export async function fetchJobStatus(jobId) {
   if (!jobId) return 'pending';
   try {
-    const res = await fetch(`${API_BASE}/.netlify/functions/get-cana-result?jobId=${encodeURIComponent(jobId)}`);
+    const {data:{session}} = await supabase.auth.getSession();
+    if (!session) return 'error';
+    const res = await fetch(`${API_BASE}/.netlify/functions/get-cana-result?jobId=${encodeURIComponent(jobId)}`, {headers:{Authorization:'Bearer '+session.access_token}});
     if (!res.ok) return 'running';
     const data = await res.json().catch(() => ({}));
     return data.status || 'pending';

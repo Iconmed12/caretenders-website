@@ -1,3 +1,5 @@
+const {checkRate,tooMany}=require('./_rate-limit');
+const { requireMember } = require('./_require-member');
 // Store (or refresh) a device's Expo push token for the signed-in user, so the
 // send-alerts job can push to them. Auth is the Bearer access token.
 
@@ -9,18 +11,7 @@ const cors = {
   'Access-Control-Allow-Methods': 'POST, DELETE, OPTIONS',
 };
 
-async function verifyUser(event) {
-  const hdrs = (event && event.headers) || {};
-  const auth = hdrs.authorization || hdrs.Authorization || '';
-  const token = auth.indexOf('Bearer ') === 0 ? auth.slice(7).trim() : '';
-  if (!token) return null;
-  const anon = process.env.SUPABASE_ANON_KEY;
-  const res = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + token } });
-  if (!res.ok) return null;
-  const u = await res.json();
-  if (!u || !u.id) return null;
-  return { id: u.id, email: (u.email || '').toLowerCase() };
-}
+
 
 function svcKey() {
   return process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -29,8 +20,10 @@ function svcKey() {
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
 
-  const user = await verifyUser(event);
-  if (!user) return { statusCode: 401, headers: cors, body: JSON.stringify({ error: 'Please sign in.' }) };
+  const gate = await requireMember(event, cors);
+    if (gate.denied) return gate.denied;
+    const user = gate.user;
+    if (!(await checkRate(event,'register-push', 10, 60, true))) return tooMany(cors);
 
   const key = svcKey();
   if (!key) return { statusCode: 500, headers: cors, body: JSON.stringify({ error: 'Server not configured.' }) };

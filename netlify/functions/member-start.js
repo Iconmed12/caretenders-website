@@ -39,14 +39,14 @@ exports.handler=async function(event){
     const review=['response','full'].includes(b.includedReview)?b.includedReview:null;
     if(b.wantsReview && !review)return response(400,{error:'Choose a review from the member page'});
     const co={...b.companyDetails,email:user.email};
-    const seat=await enterpriseSeatOwner(user.email);
+    const seat=await enterpriseSeatOwner(user.email, user.id);
     if(seat){const op=await companyProfileByUser(seat.owner_user_id);if(op){co.name=op.company_name||co.name||'';if(op.founded_year)co.founded=op.founded_year;}}
     let lot=null;
     if(b.lotName||b.lotRef){
       lot=(Array.isArray(tender.lots)?tender.lots:[]).find(x=>String(x.name||'')===String(b.lotName||'')&&String(x.ref||'')===String(b.lotRef||''));
       if(!lot)return response(400,{error:'Invalid tender lot'});
     }
-    const scope=await enterpriseScope(user.email);
+    const scope=await enterpriseScope(user.email, user.id);
     const account=scope?.owner_email||user.email;
     const emails=[...new Set([user.email,account,...(scope?.emails||[])])];
     const requestId=b.requestId||crypto.randomUUID();

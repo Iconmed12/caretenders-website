@@ -73,10 +73,10 @@
       <div class="form-group">
         <label class="form-label" for="password">Create a password</label>
         <div class="pw-wrap">
-          <input class="form-input" type="password" id="password" autocomplete="new-password" placeholder="At least 8 characters">
+          <input class="form-input" type="password" id="password" autocomplete="new-password" placeholder="At least 12 characters">
           <button type="button" class="pw-eye" aria-label="Show password" onclick="togglePw('password',this)"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.9"/></svg></button>
         </div>
-        <div class="field-error" id="password-error">Password must be at least 8 characters.</div>
+        <div class="field-error" id="password-error">Password must be at least 12 characters.</div>
       </div>
       <div class="form-group">
         <label class="form-label" for="password2">Confirm password</label>
@@ -158,7 +158,7 @@
     document.getElementById('password2-error').classList.remove('show');
     document.getElementById('form-error').classList.remove('show');
     var bad2 = false;
-    if (pw.length < 8) { document.getElementById('password-error').classList.add('show'); document.getElementById('password').classList.add('error'); bad2 = true; }
+    if (pw.length < 12) { document.getElementById('password-error').classList.add('show'); document.getElementById('password').classList.add('error'); bad2 = true; }
     if (pw2 !== pw) { document.getElementById('password2-error').classList.add('show'); document.getElementById('password2').classList.add('error'); bad2 = true; }
     if (bad2) return;
 

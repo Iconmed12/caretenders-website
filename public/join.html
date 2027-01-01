@@ -76,7 +76,7 @@ function renderForm(info, tok){
     '<div class="field"><label>Company</label><input id="j-company" type="text" value="'+esc(info.company_name||info.enterprise_name)+'" readonly><div class="locknote">You are joining this organisation.</div></div>'+
     '<div class="two"><div class="field"><label>First name</label><input id="j-first" type="text" placeholder="Jamie"></div>'+
     '<div class="field"><label>Last name</label><input id="j-last" type="text" placeholder="Harris"></div></div>'+
-    '<div class="field"><label>Password</label><div class="pw-wrap"><input id="j-pass" type="password" placeholder="At least 8 characters"><button type="button" id="j-toggle">Show</button></div></div>'+
+    '<div class="field"><label>Password</label><div class="pw-wrap"><input id="j-pass" type="password" placeholder="At least 12 characters"><button type="button" id="j-toggle">Show</button></div></div>'+
     '<button class="btn" id="j-submit">Create account and join</button>'+
     '<div class="err" id="j-err" style="display:none"></div>'+
     '<div class="alt">Already have a Cana account? <a href="/login.html?redirect='+encodeURIComponent('/join.html?token='+tok)+'">Sign in to accept</a></div>'
@@ -96,7 +96,7 @@ async function submitSignup(info, tok, btn){
   err.style.display='none';
   function fail(m){ err.textContent=m; err.style.display='block'; btn.disabled=false; btn.textContent='Create account and join'; }
   if(!first){ return fail('Please enter your first name.'); }
-  if((pass||'').length<8){ return fail('Please choose a password of at least 8 characters.'); }
+  if((pass||'').length<12){ return fail('Please choose a password of at least 12 characters.'); }
   btn.disabled=true; btn.textContent='Creating your account…';
   try{
     var r=await fetch('/.netlify/functions/enterprise-signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:tok,firstName:first,lastName:last,password:pass})});

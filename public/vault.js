@@ -555,6 +555,7 @@
   async function init() {
     var { data: { session } } = await sb.auth.getSession();
     if (!session) { window.location.href = '/login.html?redirect=/vault.html'; return; }
+    if (!await window.canaMemberGuard(session)) return;
     currentUser = session.user;
     var meta = session.user.user_metadata || {};
     var initials = ((meta.first_name||'?')[0]+(meta.last_name||'?')[0]).toUpperCase();

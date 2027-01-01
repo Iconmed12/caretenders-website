@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, View, Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -34,7 +34,7 @@ import AlertsScreen from './src/screens/AlertsScreen';
 import ReviewsScreen from './src/screens/ReviewsScreen';
 import './src/push';
 import SignInScreen from './src/screens/SignInScreen';
-import { AuthProvider, useAuth } from './src/auth';
+import { AuthProvider, useAuth, supabase } from './src/auth';
 import { SavedProvider } from './src/saved';
 import { IconHome, IconDoc, IconMore, IconBookmark, IconFilePlus, IconSend, IconChevron } from './src/icons';
 import BottomSheet from './src/components/BottomSheet';
@@ -271,12 +271,32 @@ function SignedOutApp() {
 // moment someone signs in or out, so neither screen needs to navigate.
 function Root() {
   const { session, loading } = useAuth();
-  // The signed-out screens are on white now, so keep the clock and battery dark
-  // there too; only the navy splash needs light.
+  const [checked, setChecked] = useState({token:null, allowed:false, unavailable:false});
+  const [attempt, setAttempt] = useState(0);
+  const token = session?.access_token;
+  useEffect(() => {
+    let current = true;
+    if (!token) return;
+    fetch('https://getcana.co.uk/.netlify/functions/check-membership', {headers:{Authorization:'Bearer '+token}})
+      .then(async res => {
+        if (!res.ok) throw Error('Membership unavailable');
+        const result = await res.json();
+        if(current) setChecked({token,allowed:result.member===true,unavailable:false});
+      })
+      .catch(() => {if(current) setChecked({token,allowed:false,unavailable:true});});
+    return () => {current=false;};
+  }, [token,attempt]);
+  const waiting=loading || !!(token && checked.token!==token);
   return (
     <>
-      <StatusBar style={loading ? 'light' : 'dark'} />
-      {loading ? <Splash /> : session ? <SignedInApp /> : <SignedOutApp />}
+      <StatusBar style={waiting ? 'light' : 'dark'} />
+      {waiting ? <Splash /> : !session ? <SignedOutApp /> : checked.allowed ? <SignedInApp /> :
+        <View style={{flex:1,justifyContent:'center',padding:28,backgroundColor:'#fff'}}>
+          <Text style={{fontSize:24,fontWeight:'700',color:'#0B1929'}}>{checked.unavailable?'Membership check unavailable':'Cana membership required'}</Text>
+          <Text style={{fontSize:16,color:'#475569',marginTop:12,marginBottom:24}}>{checked.unavailable?'Please try again.':'Your account needs an active membership to access Cana.'}</Text>
+          <TouchableOpacity onPress={()=>checked.unavailable?(setChecked({token:null,allowed:false}),setAttempt(x=>x+1)):Linking.openURL('https://getcana.co.uk/become-member.html')}><Text style={{fontSize:16,color:'#087f8c',fontWeight:'600'}}>{checked.unavailable?'Try again':'Become a member'}</Text></TouchableOpacity>
+          <TouchableOpacity onPress={()=>supabase.auth.signOut()} style={{marginTop:24}}><Text style={{fontSize:16,color:'#475569'}}>Sign out</Text></TouchableOpacity>
+        </View>}
     </>
   );
 }

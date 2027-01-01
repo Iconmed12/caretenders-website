@@ -6,6 +6,6 @@ exports.handler=async function(event){
   if(event.httpMethod==='OPTIONS')return {statusCode:200,headers,body:''};
   const user=await verifyUser(event);
   if(!user)return {statusCode:401,headers,body:JSON.stringify({member:false,has_account:false})};
-  const mem=await memberInfo(user.email);const sub=mem.sub;
+  const mem=await memberInfo(user.email, user.id);const sub=mem.sub;
   return {statusCode:200,headers,body:JSON.stringify({member:!!mem.member,via:mem.via,has_account:true,plan:sub?.plan||null,status:sub?.status||null,term_months:sub?.term_months||null,current_period_end:sub?.current_period_end||null,created_at:sub?.created_at||null})};
 };

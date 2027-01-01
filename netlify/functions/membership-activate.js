@@ -77,7 +77,7 @@ exports.handler = async (event) => {
       if (state !== 'ok') return { statusCode: 400, headers: cors, body: JSON.stringify({ error: state === 'used' ? 'This link has already been used.' : state === 'expired' ? 'This link has expired. Please ask us to re-send it.' : 'This activation link is not valid.', state: state }) };
 
       var password = String(body.password || '');
-      if (password.length < 8) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Password must be at least 8 characters' }) };
+      if (password.length < 12) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Password must be at least 12 characters' }) };
 
       var email = String(row.email || '').toLowerCase();
       var app2 = await applicationFor(row);

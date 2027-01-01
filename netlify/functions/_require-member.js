@@ -29,7 +29,7 @@ async function verifyUser(event) {
     var res = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + token } });
     if (!res.ok) return null;
     var u = await res.json();
-    if (!u || !u.email || !u.id) return null;
+    if (!u || !u.email || !u.id || !u.email_confirmed_at) return null;
     return { id: u.id || null, email: (u.email || '').toLowerCase() };
   } catch (e) { return null; }
 }
@@ -40,7 +40,7 @@ async function requireMember(event, cors) {
   if (!user) {
     return { denied: { statusCode: 401, headers: headers, body: JSON.stringify({ error: 'Please sign in.' }) }, user: null, mem: null };
   }
-  var mem = await memberInfo(user.email);
+  var mem = await memberInfo(user.email, user.id);
   if (!mem || !mem.member) {
     return { denied: { statusCode: 403, headers: headers, body: JSON.stringify({ error: 'This area is for Cana members. Become a member to access your dashboard.', member: false }) }, user: user, mem: mem || null };
   }
