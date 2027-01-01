@@ -11,7 +11,7 @@
     var queue=[],drainTimer=null,composing=false,nativeMode=false;
     var nativeForm=el('portal-native-form'),nativeUser=el('portal-native-user'),nativePass=el('portal-native-pass'),nativeSubmit=el('portal-native-submit'),surface=el('portal-browser-surface');
     var sentinel='\u200b';
-    var ready=false,workerVerified=false,pending=false,busy=false,sessionId=null,frameId=null,connected=false,timer=null;
+    var ready=false,workerVerified=false,pending=false,busy=false,sessionId=null,frameId=null,connected=false,verifying=false,timer=null;
     function display(label,copy,action){
       status.textContent=label;detail.textContent=copy;button.textContent=action;
       status.classList.toggle('portal-connected',connected);
@@ -20,12 +20,13 @@
     }
     function render(){
       if(connected)display('Signed in','Signed in to the temporary browser session. Tender automation is not enabled yet.','Disconnect');
+      else if(verifying)display('Verifying sign-in','ProContract opened its supplier dashboard. Cana is checking the connection; please do not enter your password again.','Cancel sign-in');
       else if(sessionId)display('Signing in','Complete sign-in in the secure browser below.','Cancel sign-in');
       else if(ready)display('Not connected','Sign in to your ProContract supplier account.','Connect ProContract');
       else if(pending)display(workerVerified?'Worker ready':'Setup pending',workerVerified?'Secure worker verified. External portal access is not enabled.':'Direct portal access is not available yet.','Cancel request');
       else display(workerVerified?'Worker ready':'Unavailable',workerVerified?'Secure worker verified. External portal access is not enabled.':'Direct portal access is not available yet.','Connect ProContract');
       button.disabled=busy||(!ready&&!pending&&!sessionId);
-      login.hidden=!sessionId||connected;
+      login.hidden=!sessionId||connected||verifying;
       if(login.hidden){image.hidden=true;image.removeAttribute('src');input.blur();input.value='';frameId=null;queue=[];feedback.textContent='';}
       input.disabled=login.hidden||nativeMode;
       nativeForm.hidden=login.hidden||!nativeMode;
@@ -40,16 +41,21 @@
       var opts={method:body?'POST':'GET',headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'same-origin',signal:AbortSignal.timeout(30000)};
       if(body){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
       var res=await fetch(BASE+endpoint,opts);
-      if(!res.ok){var err=Error(res.status===404?'Session expired. Please reconnect.':res.status===409?'Browser is busy. Please try again.':res.status===403?'Portal access is not enabled for your account.':'Secure browser unavailable. Please try again.');err.status=res.status;throw err;}
+      if(!res.ok){
+        var payload=await res.json().catch(()=>({}));
+        var unexpected=payload?.error==='ProContract returned an unrecognised page. Sign-in was not verified.';
+        var err=Error(unexpected?payload.error:res.status===404?'Session ended. Please reconnect.':res.status===409?'Browser is busy. Please wait.':res.status===403?'Portal access is not enabled for your account.':res.status===429?'Too many attempts. Please wait before reconnecting.':'Secure browser unavailable. Sign-in could not be confirmed.');
+        err.status=res.status;throw err;
+      }
       return res.json();
     }
     function browser(action,more={}){
       return api('portal-assist-browser',{action,portal:'procontract',...more});
     }
     function accept(data){
-      if(!data||data.sessionId!==sessionId||!['awaiting_login','connected'].includes(data.status))throw Error('Unexpected browser response.');
-      connected=data.status==='connected';
-      if(connected){frameId=null;image.removeAttribute('src');input.value='';nativeUser.value='';nativePass.value='';queue=[];nativeMode=false;}
+      if(!data||data.sessionId!==sessionId||!['awaiting_login','connected','verification_pending'].includes(data.status))throw Error('Unexpected browser response.');
+      connected=data.status==='connected';verifying=data.status==='verification_pending';
+      if(connected||verifying){frameId=null;image.removeAttribute('src');input.value='';nativeUser.value='';nativePass.value='';queue=[];nativeMode=false;}
       if(data.status==='awaiting_login'&&UUID.test(data.frameId||'')&&typeof data.image==='string'&&data.image.length<=3400000&&/^[A-Za-z0-9+/]+={0,2}$/.test(data.image)){
         frameId=data.frameId;image.src='data:image/jpeg;base64,'+data.image;image.hidden=false;
         configureNative(data.loginForm);
@@ -69,17 +75,17 @@
     }
     async function refresh(){
       if(!sessionId)return;
-      accept(await browser(connected?'status':'frame',{sessionId}));
-      if(!connected&&!frameId)accept(await browser('frame',{sessionId}));
+      accept(await browser(connected||verifying?'status':'frame',{sessionId}));
+      if(!connected&&!verifying&&!frameId)accept(await browser('frame',{sessionId}));
     }
     function clear(){
-      sessionId=null;frameId=null;connected=false;queue=[];input.value='';input.blur();image.removeAttribute('src');image.hidden=true;
+      sessionId=null;frameId=null;connected=false;verifying=false;queue=[];input.value='';input.blur();image.removeAttribute('src');image.hidden=true;
       if(drainTimer){clearTimeout(drainTimer);drainTimer=null;}
       if(timer){clearTimeout(timer);timer=null;}
     }
     function schedule(){
       if(timer)clearTimeout(timer);
-      if(sessionId)timer=setTimeout(()=>{if(connected)run(refresh);else schedule();},15000);
+      if(sessionId)timer=setTimeout(()=>{if(connected||verifying)run(refresh);else schedule();},verifying?5000:15000);
     }
     async function run(fn){
       if(busy)return;
@@ -112,14 +118,18 @@
         var id=frameId;frameId=null;
         try{
           accept(await browser('input',{sessionId,event:{...event,frameId:id}}));
-          if(!connected){
+          if(!connected&&!verifying){
             if(event.type==='click')await new Promise(resolve=>setTimeout(resolve,300));
             await refresh();
           }
-          if(!queue.length&&!connected)feedback.textContent=event.type==='login'?'ProContract has not confirmed sign-in. Check the message on the page.':event.type==='click'?'':'Input sent.';
+          if(!queue.length&&!connected&&!verifying)feedback.textContent=event.type==='login'?'ProContract has not confirmed sign-in. Check the message on the page.':event.type==='click'?'':'Input sent.';
         }catch(e){
-          queue=[];feedback.textContent='Input was not confirmed. Click the field and try again.';
-          try{if(sessionId&&!connected)await refresh();}catch{}
+          queue=[];
+          // An uncertain login must not be automatically resubmitted.
+          try{if(sessionId&&!connected)await refresh();}
+          catch(recovery){if([401,403,404].includes(recovery.status)||e.status===503){clear();var ended=Error(e.message+' The browser session has ended.');ended.status=404;throw ended;}}
+          if(connected||verifying)return;
+          feedback.textContent=event.type==='login'?'Sign-in could not be verified. Do not submit again until the portal is ready.':'The portal did not confirm the action.';
           throw e;
         }finally{if(event.type==='text')event.text='';if(event.type==='login'){event.username='';event.password='';}}
       });
@@ -160,7 +170,7 @@
           sessionId=availability.session.sessionId;
           accept(availability.session);await refresh();schedule();
         }
-      }catch(e){clear();ready=false;}
+      }catch(e){clear();if(!ready)ready=false;message.textContent=e.message||'Could not restore the previous session.';}
       render();
     }catch{return;}
     button.addEventListener('click',()=>run(async()=>{
