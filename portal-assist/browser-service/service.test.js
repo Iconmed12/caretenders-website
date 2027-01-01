@@ -12,7 +12,7 @@ async function setup(limits={}){
  const launch=async()=>{
   let state='login',closed=false;
   const browser={get closed(){return closed;},async state(){if(closed)throw Error('Closed');return state;},async screenshot(){return Buffer.from('fixture-frame');},
-   async input(e){if(e.type==='key'&&e.key==='Enter')state='authenticated';},async close(){closed=true;},expire(){state='login';},unexpected(){state='unknown';}};
+   async input(e){if((e.type==='key'&&e.key==='Enter')||e.type==='login')state='authenticated';},async close(){closed=true;},expire(){state='login';},unexpected(){state='unknown';}};
   browsers.push(browser);return browser;
  };
  const service=createService({key,launch,clock:()=>now,...limits});
@@ -122,5 +122,19 @@ test('installed but disabled worker is healthy and signed requests cannot create
   assert.deepEqual((await t.post('/ready',A)).value,{available:false,session:null});
   assert.equal((await t.post('/sessions',A)).status,503);
   assert.equal(t.browsers.length,0);
+ }finally{await t.close();}
+});
+
+test('one explicit login action requires a current frame and never returns credentials',async()=>{
+ const t=await setup();try{
+  const {sessionId}=(await t.post('/sessions',A)).value;
+  const {frameId}=(await t.post('/frame',{...A,sessionId})).value;
+  const event={type:'login',frameId,username:'fixture-user',password:'fixture-secret'};
+  assert.equal((await t.post('/input',{...B,sessionId,event})).status,404);
+  assert.equal((await t.post('/input',{...A,sessionId,event:{...event,password:''}})).status,400);
+  const signed=await t.post('/input',{...A,sessionId,event});
+  assert.equal(signed.value.status,'connected');
+  assert.doesNotMatch(JSON.stringify(signed.value),/fixture-secret|fixture-user/);
+  assert.equal((await t.post('/input',{...A,sessionId,event})).status,409);
  }finally{await t.close();}
 });
