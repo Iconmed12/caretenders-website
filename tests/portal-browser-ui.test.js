@@ -3,14 +3,14 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const script=fs.readFileSync(require('node:path').join(__dirname,'../public/portal-connections.js'),'utf8');
 const sessionId='11111111-1111-4111-8111-111111111111',frameId='22222222-2222-4222-8222-222222222222';
 async function until(fn){for(let i=0;i<25;i++){if(fn())return;await new Promise(r=>setImmediate(r));}assert.ok(fn(),'expected asynchronous state not reached');}
-function fixture({eligible=true,available=false,pending=false,resume=false}={}){
+function fixture({eligible=true,available=false,pending=false,resume=false,native=false}={}){
  const calls=[],nodes=new Map();let state='awaiting_login';
  function el(id){
   if(!nodes.has(id))nodes.set(id,{hidden:true,value:'',style:{},dataset:{},classList:{toggle(){}},addEventListener(k,fn){this[k]=fn;},removeAttribute(k){delete this[k];},setAttribute(k,v){this[k]=v;},focus(){this.focused=true;},blur(){this.focused=false;},setSelectionRange(){},getBoundingClientRect(){return {width:512,height:384,left:0,top:0};}});
   return nodes.get(id);
  }
  const response=(value,status=200)=>({ok:status===200,status,json:async()=>value});
- const frame=()=>({sessionId,status:state,...(state==='awaiting_login'?{frameId,image:'YWJj'}:{})});
+ const frame=()=>({sessionId,status:state,...(state==='awaiting_login'?{frameId,image:'YWJj',...(native?{loginForm:{username:{x:60,y:170,width:180,height:28},password:{x:60,y:250,width:180,height:28},submit:{x:60,y:330,width:60,height:24}}}:{})}:{})});
  const window={addEventListener(){},confirm:()=>true};
  vm.runInNewContext(script,{window,document:{getElementById:el},setTimeout:(fn,ms)=>ms<1000?setImmediate(fn):null,clearTimeout:clearImmediate,AbortSignal,fetch:async(url,opt)=>{
   const body=opt.body?JSON.parse(opt.body):null;calls.push({url,body});
@@ -18,7 +18,7 @@ function fixture({eligible=true,available=false,pending=false,resume=false}={}){
   if(body.action==='ready')return available?response({available:true,session:resume?frame():null}):response({},503);
   if(body.action==='sessions')return response({sessionId,status:state});
   if(body.action==='frame')return response(frame());
-  if(body.action==='input'){if(body.event.key==='Enter')state='connected';return response({sessionId,status:state});}
+  if(body.action==='input'){if(body.event.key==='Enter'||body.event.type==='login')state='connected';return response({sessionId,status:state});}
   if(body.action==='disconnect')return response({status:'disconnected'});
   return response(frame());
  }});
@@ -73,4 +73,19 @@ test('backspace and escape are handled without sending unwanted characters',asyn
  await until(()=>t.calls.filter(c=>c.body?.action==='input').length===2);
  const events=t.calls.filter(c=>c.body?.action==='input').map(c=>c.body.event);
  assert.equal(events[1].key,'Backspace');
+});
+
+test('native fields do not transmit any keystrokes; one submit sends one login action and clears password',async()=>{
+ const t=fixture({available:true,resume:true,native:true});await t.init();
+ const form=t.el('portal-native-form'),username=t.el('portal-native-user'),password=t.el('portal-native-pass');
+ assert.equal(form.hidden,false);
+ username.value='fixture-user';password.value='fixture-secret';
+ assert.equal(t.calls.filter(c=>c.body?.action==='input').length,0);
+ form.submit({preventDefault(){}});
+ assert.equal(password.value,'');
+ await until(()=>t.el('portal-connection-status').textContent==='Signed in');
+ const actions=t.calls.filter(c=>c.body?.action==='input');
+ assert.equal(actions.length,1);assert.equal(actions[0].body.event.type,'login');
+ assert.equal(actions[0].body.event.password,'fixture-secret');
+ assert.equal(password.value,'');assert.equal(form.hidden,true);
 });
