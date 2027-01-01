@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {randomBytes}=require('node:crypto');
 const {createService}=require('./server');
 const {secretKey,sign}=require('./auth');
-const {providerConfig,allowedURL}=require('./chromium');
+const {providerConfig,allowedURL,classifyPage}=require('./chromium');
 const A={userId:'00000000-0000-4000-8000-000000000001',orgId:'00000000-0000-4000-8000-000000000010'};
 const B={userId:'00000000-0000-4000-8000-000000000002',orgId:A.orgId};
 const C={userId:A.userId,orgId:'00000000-0000-4000-8000-000000000020'};
@@ -74,9 +74,33 @@ test('expiry, unrecognised page and shutdown discard sessions and close browsers
 });
 test('provider and key fail closed; only exact HTTPS provider origin allowed',()=>{
  assert.throws(()=>secretKey('weak'));assert.throws(()=>providerConfig({}));
- assert.throws(()=>providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true'}));
- const cfg=providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true',PROCONTRACT_AUTH_PATHS:'/Supplier/Home',PROCONTRACT_AUTH_MARKER:'[data-fixture-marker]'});
+ assert.throws(()=>providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true',PROCONTRACT_LOGIN_PATHS:'/Login,/SupplierPostLoginHome'}));
+ const cfg=providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true'});
  assert.equal(cfg.start,'https://procontract.due-north.com/Login');
  for(const x of ['https://procontract.due-north.com.evil.test/Login','http://procontract.due-north.com/Login','https://procontract.due-north.com@evil.test/','file:///etc/passwd','https://user@procontract.due-north.com/Login','https://127.0.0.1/'])assert.equal(allowedURL(x,cfg.origin),false);
  assert.equal(allowedURL(cfg.start,cfg.origin),true);
+});
+
+test('observed supplier home requires the exact portal origin, path and both unique visible labels',async()=>{
+ const cfg=providerConfig({PORTAL_ASSIST_PROVIDER_AUTHORISED:'true'});
+ let url='https://procontract.due-north.com/SupplierPostLoginHome?initialLogin=True';
+ let labels={'Vendor profile':{count:1,visible:true},Workgroups:{count:1,visible:true}};
+ const page={url:()=>url,getByText:(label,opts)=>{
+  assert.equal(opts.exact,true);
+  return {count:async()=>labels[label]?.count||0,isVisible:async()=>labels[label]?.visible||false};
+ }};
+ assert.equal(await classifyPage(page,cfg),'authenticated');
+ labels.Workgroups.visible=false;
+ assert.equal(await classifyPage(page,cfg),'unknown');
+ labels.Workgroups.visible=true;labels.Workgroups.count=2;
+ assert.equal(await classifyPage(page,cfg),'unknown');
+ labels.Workgroups.count=1;delete labels['Vendor profile'];
+ assert.equal(await classifyPage(page,cfg),'unknown');
+ labels['Vendor profile']={count:1,visible:true};
+ url='https://procontract.due-north.com/SupplierPostLoginHomeOther';
+ assert.equal(await classifyPage(page,cfg),'unknown');
+ url='https://procontract.due-north.com.evil.test/SupplierPostLoginHome';
+ assert.equal(await classifyPage(page,cfg),'unknown');
+ url='https://procontract.due-north.com/Login';
+ assert.equal(await classifyPage(page,cfg),'login');
 });
