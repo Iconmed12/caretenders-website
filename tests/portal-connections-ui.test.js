@@ -18,17 +18,17 @@ function fixture(eligible){
   const init=()=>context.window.canaPortalConnections({auth:{getSession:async()=>({data:{session:{access_token:'test-token'}}})}});
   return {nodes,requests,init};
 }
-test('pilot account sees status, setup and cancellation; no credentials collected',async()=>{
+test('active member sees status, setup and cancellation; no credentials collected',async()=>{
   const {nodes,requests,init}=fixture(true);await init();
   assert.equal(nodes['portal-connections'].hidden,false);
   const button=nodes['portal-connection-action'];
-  assert.equal(button.textContent,'Set up connection');
+  assert.equal(button.textContent,'Request connection');
   await button.click();assert.equal(nodes['portal-connection-status'].textContent,'Setup requested');assert.equal(button.textContent,'Cancel request');
   await button.click();assert.equal(nodes['portal-connection-status'].textContent,'Not connected');
   assert.equal(requests.length,3);
   assert.deepEqual(JSON.parse(requests[1].o.body),{action:'request',portal:'procontract'});
 });
-test('non-pilot member does not see controls',async()=>{
+test('disabled feature does not show controls',async()=>{
   const {nodes,init}=fixture(false);await init();
   assert.equal(nodes['portal-connections'].hidden,true);
   assert.equal(nodes['portal-connection-action'].click,undefined);

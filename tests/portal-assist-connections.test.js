@@ -12,7 +12,7 @@ function setup(opts={}){
   const handler=createHandler({requireMember:async()=>({user:{id:actor},denied:null}),checkRate:async()=>true,env,
     fetchImpl:async(url,o)=>{
       calls.push({url,body:JSON.parse(o.body)});
-      assert.ok(url.endsWith('/rpc/portal_assist_connection_state'));
+      assert.ok(url.endsWith('/rpc/portal_assist_member_connection_state'));
       assert.equal(o.headers.Authorization,'Bearer test-key');
       assert.equal(JSON.parse(o.body).p_user_id,actor);
       if(JSON.parse(o.body).p_action==='request')status='setup_requested';
@@ -42,7 +42,7 @@ test('reject supplied user, org or credentials and unsupported portal',async()=>
   for(const b of [post('request',{userId:'other'}),post('request',{password:'test'}),post('request',{portal:'intend'}),post('connect'),post('request',{orgId:'test'})])assert.equal((await handler(b)).statusCode,400);
   assert.equal(calls.length,0);
 });
-test('not entitled and unavailable database fail closed',async()=>{
+test('unavailable or rejected database fails closed',async()=>{
   const {handler}=setup({fetchImpl:async()=>({ok:true,json:async()=>({eligible:false})})});
   assert.deepEqual(data(await handler(get)),{eligible:false});assert.equal((await handler(post('request'))).statusCode,403);
   const broken=setup({fetchImpl:async()=>({ok:false})});assert.equal((await broken.handler(get)).statusCode,503);

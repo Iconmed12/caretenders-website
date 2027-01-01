@@ -21,10 +21,10 @@ function createHandler({requireMember,checkRate,fetchImpl=fetch,env=process.env}
         action=data.action;
         if(!await checkRate(event,'portal-assist-connections',12,60,true))return response(429,{error:'Please try again in a moment.'});
       }
-      // User and organisation authority come from the membership gate and RPC,
+      // Member identity comes from the verified membership gate,
       // not a supplied email, user ID or organisation ID.
       const key=env.SUPABASE_SERVICE_KEY;
-      const res=await fetchImpl(SB_URL+'/rest/v1/rpc/portal_assist_connection_state',{
+      const res=await fetchImpl(SB_URL+'/rest/v1/rpc/portal_assist_member_connection_state',{
         method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'Content-Type':'application/json'},
         body:JSON.stringify({p_user_id:gate.user.id,p_action:action}),signal:AbortSignal.timeout(8000)
       });

@@ -17,8 +17,8 @@
       var pending=current==='setup_requested';
       status.textContent=pending?'Setup requested':'Not connected';
       status.classList.toggle('portal-pending',pending);
-      detail.textContent=pending?'Connection setup is awaiting completion. No portal access has been granted.':'Connect your supplier account to prepare tenders through Cana.';
-      button.textContent=pending?'Cancel request':'Set up connection';
+      detail.textContent=pending?'Connection setup is awaiting completion. No portal access has been granted.':'Request secure connection setup. Direct portal access is not yet available.';
+      button.textContent=pending?'Cancel request':'Request connection';
       button.classList.toggle('portal-secondary',pending);
       wrap.hidden=false;
     }
@@ -41,7 +41,7 @@
       try{
         var action=current==='setup_requested'?'cancel':'request';
         var data=await request(action);render(data);
-        if(data?.eligible)message.textContent=action==='request'?'Setup request received. Do not share your portal password with Cana.':'Setup request cancelled.';
+        if(data?.eligible)message.textContent=action==='request'?'Connection setup requested. Direct portal access is not yet available.':'Setup request cancelled.';
       }catch(e){message.textContent=e.message;}
       finally{running=false;button.disabled=false;}
     });
