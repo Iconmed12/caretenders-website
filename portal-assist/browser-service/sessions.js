@@ -9,8 +9,8 @@ class Sessions{
  constructor({launch,clock=Date.now,loginMs=10*60_000,idleMs=15*60_000,lifeMs=60*60_000,capacity=4}){
   Object.assign(this,{launch,clock,loginMs,idleMs,lifeMs,capacity});this.sessions=new Map();this.closed=false;
  }
- expired(s){const now=this.clock();return now>=s.started+this.lifeMs||now>=s.last+this.idleMs||(s.status==='awaiting_login'&&now>=s.started+this.loginMs);}
- public(s){return {sessionId:s.id,status:s.status,width:W,height:H,expiresAt:new Date(Math.min(s.started+this.lifeMs,s.last+this.idleMs,s.status==='awaiting_login'?s.started+this.loginMs:Infinity)).toISOString()};}
+ expired(s){const now=this.clock();return now>=s.started+this.lifeMs||now>=s.last+this.idleMs||(s.status!=='connected'&&now>=s.started+this.loginMs);}
+ public(s){return {sessionId:s.id,status:s.status,width:W,height:H,expiresAt:new Date(Math.min(s.started+this.lifeMs,s.last+this.idleMs,s.status!=='connected'?s.started+this.loginMs:Infinity)).toISOString()};}
  async existing(actor){
   const who=owner(actor);await this.sweep();
   const s=[...this.sessions.values()].find(x=>!x.closing&&!this.expired(x)&&x.userId===who.userId&&x.orgId===who.orgId);
@@ -59,8 +59,13 @@ class Sessions{
  async refresh(s){
   const current=await s.browser.state();
   if(current==='authenticated'){s.status='connected';s.frame=null;}
-  else if(current==='login'&&s.status==='connected'){s.status='awaiting_login';s.frame=null;}
-  else if(!['login','authenticated'].includes(current))throw Error('Unexpected browser state');
+  else if(current==='verification_pending'){s.status='verification_pending';s.frame=null;}
+  else if(current==='login'){if(s.status!=='awaiting_login')s.frame=null;s.status='awaiting_login';}
+  else {
+   // Never expose a page outside the inspected sign-in and supplier-home routes.
+   await this.dispose(s);
+   throw new SessionError(503,'ProContract returned an unrecognised page. Sign-in was not verified.');
+  }
  }
  status(actor,id){return this.use(actor,id,async s=>{await this.refresh(s);return this.public(s);},{touch:false});}
  frame(actor,id){return this.use(actor,id,async s=>{
