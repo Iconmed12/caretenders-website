@@ -5,8 +5,22 @@ const form=$('booking-form'), submit=$('submit'), error=$('form-error');
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/London',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 $('date').min=today;
 $('date').max=new Date(Date.now()+180*86400000).toISOString().slice(0,10);
-function option(label,value){const o=document.createElement('option');o.textContent=label;o.value=value;return o;}
-function slots(){const select=$('time');select.replaceChildren(option('Select a time',''));const day=$('date').value;if(!day)return;const d=new Date(day+'T12:00:00Z');if([0,6].includes(d.getUTCDay())){ $('date').setCustomValidity('Choose a weekday.');return;} $('date').setCustomValidity('');for(let m=540;m+(kind==='onboarding'?45:30)<=1020;m+=30){const t=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');const utc=Date.parse(day+'T'+t+':00Z');const uk=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(utc));if(utc-(uk===t?0:3600000)>=Date.now()+86400000)select.add(option(t,t));}}
+let requestSeq=0;
+async function slots(){
+ const seq=++requestSeq,day=$('date').value,grid=$('slots'),status=$('slot-status');
+ $('time').value='';grid.replaceChildren();
+ if(!day){status.textContent='Choose a date to see available times.';return;}
+ $('date').setCustomValidity('');
+ if([0,6].includes(new Date(day+'T12:00:00Z').getUTCDay())){status.textContent='Bookings are available Monday to Friday.';return;}
+ status.textContent='Checking availability...';
+ try{
+  const r=await fetch('/.netlify/functions/sales-request?'+new URLSearchParams({date:day,kind}),{cache:'no-store'}),d=await r.json();
+  if(seq!==requestSeq)return;
+  if(!r.ok)throw Error(d.error||'Could not load available times.');
+  status.textContent=d.slots.length?'Choose a time. Slots are in UK time.':'No available times on this date. Please choose another day.';
+  for(const t of d.slots){const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-pressed','false');b.onclick=()=>{$('time').value=t;for(const x of grid.children)x.setAttribute('aria-pressed',String(x===b));error.hidden=true;};grid.append(b);}
+ }catch(e){if(seq===requestSeq)status.textContent=e.message;}
+}
 $('date').addEventListener('change',slots);slots();
 let token='';
 function fail(msg){error.hidden=false;error.textContent=msg;}
@@ -15,7 +29,7 @@ async function init(){
  document.title='Book onboarding | Cana Bids';
  $('eyebrow').textContent='Member onboarding';$('headline').textContent='Get started with Cana Bids.';
  $('intro').textContent='Meet with our team to set up your company profile, evidence and tendering workflow.';
- $('duration').textContent='45 minutes';$('form-title').textContent='Request onboarding';submit.textContent='Request onboarding';
+ $('duration').textContent='45 minutes';$('form-title').textContent='Book onboarding';submit.textContent='Book onboarding';
  $('back-link').href='/dashboard.html';$('back-link').textContent='Back to dashboard';$('success-link').href='/dashboard.html';$('success-link').textContent='Back to dashboard';
  $('topics').replaceChildren(...['Set up your organisation profile','Organise documents in your Evidence Vault','Generate and review a tender','Ask questions and invite your team'].map(t=>{const d=document.createElement('div');d.className='topic';const i=document.createElement('span');i.textContent='✓';d.append(i,document.createTextNode(t));return d;}));
  submit.disabled=true;
@@ -35,12 +49,12 @@ async function init(){
  }catch{fail('We could not verify your membership. Please refresh and try again.');}
 }
 form.addEventListener('submit',async e=>{
- e.preventDefault();error.hidden=true;submit.disabled=true;const old=submit.textContent;submit.textContent='Sending request...';
+ e.preventDefault();error.hidden=true;if(!$('time').value){fail('Choose an available meeting time.');return;}submit.disabled=true;const old=submit.textContent;submit.textContent='Booking...';
  const data={kind};['name','company','email','phone','date','time','note','website'].forEach(k=>data[k]=$(k).value);
  try{
   const r=await fetch('/.netlify/functions/sales-request',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(data)});
-  const d=await r.json();if(!r.ok)throw Error(d.error||'Could not send request.');
-  $('form-wrap').hidden=true;$('success').hidden=false;
+  const d=await r.json();if(!r.ok){if(r.status===409)await slots();throw Error(d.error||'Could not book your meeting.');}
+  $('booked-time').textContent=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(data.date+'T12:00:00Z'))+' at '+data.time+' (UK time)';$('form-wrap').hidden=true;$('success').hidden=false;
  }catch(e){fail(e.message);submit.disabled=false;submit.textContent=old;}
 });
 init();

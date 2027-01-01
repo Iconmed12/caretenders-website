@@ -23,3 +23,15 @@ test('anonymous staff access and anonymous onboarding denied without creating re
  r=await require('../netlify/functions/sales-request').handler({httpMethod:'POST',headers:{},body:JSON.stringify({kind:'onboarding'})});assert.equal(r.statusCode,401);
  }finally{global.fetch=original;if(key===undefined)delete process.env.SUPABASE_SERVICE_KEY;else process.env.SUPABASE_SERVICE_KEY=key;}
 });
+
+test('booking email without a link confirms reservation, no empty hyperlink',()=>{
+ const m=message({kind:'confirmation',recipient:'test@example.invalid',payload:{name:'Test',kind:'demo',starts_at:'2027-07-01T09:00:00Z',duration:30,url:''}});
+ assert.match(m.html,/time slot is reserved/);assert.doesNotMatch(m.html,/href=""/);assert.match(m.html,/10:00/);
+});
+test('availability returns only slots and no prospect details',async()=>{
+ const old=global.fetch,key=process.env.SUPABASE_SERVICE_KEY;process.env.SUPABASE_SERVICE_KEY='test';
+ try{global.fetch=async(url)=>{if(url.includes('/rpc/rl_hit'))return new Response('true');if(url.includes('/rpc/cana_sales_available_slots'))return new Response(JSON.stringify([{slot:'10:00',private:'hidden'}]));throw Error('Unexpected network call');};
+ const r=await require('../netlify/functions/sales-request').handler({httpMethod:'GET',headers:{},queryStringParameters:{date:nextWeekday(),kind:'demo'}});
+ assert.equal(r.statusCode,200);assert.deepEqual(JSON.parse(r.body),{slots:['10:00']});
+ }finally{global.fetch=old;if(key===undefined)delete process.env.SUPABASE_SERVICE_KEY;else process.env.SUPABASE_SERVICE_KEY=key;}
+});
