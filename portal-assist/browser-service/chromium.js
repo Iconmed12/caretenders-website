@@ -6,9 +6,9 @@ const ORIGIN='https://procontract.due-north.com';
 const HOME_PATH='/SupplierPostLoginHome';
 const HOME_LABELS=Object.freeze(['Vendor profile','Workgroups']);
 function providerConfig(env){
- // Live access is disabled by default. Set only when the actual supplier login
- // flow, allowed paths and provider permissions have been verified.
- if(env.PORTAL_ASSIST_PROVIDER_AUTHORISED!=='true')throw Error('ProContract browser access not enabled');
+ // This switch enables only the member-controlled login browser; it is not
+ // provider approval for automated tender access or credential sharing.
+ if(env.PORTAL_ASSIST_USER_LOGIN_ENABLED!=='true')throw Error('ProContract browser access not enabled');
  const loginPaths=(env.PROCONTRACT_LOGIN_PATHS||'/Login').split(',').map(s=>s.trim());
  const authPaths=[HOME_PATH];
  const safePath=p=>/^\/[A-Za-z0-9/_-]{1,150}$/.test(p)&&!p.includes('//');
@@ -41,7 +41,16 @@ async function launchBrowser(config,{chromium=require('playwright').chromium}={}
   context.on('page',p=>{if(p!==page)p.close().catch(()=>{});});
   page.on('download',d=>d.cancel().catch(()=>{}));
   await page.goto(config.start,{waitUntil:'domcontentloaded',timeout:15_000});
-  const state=()=>classifyPage(page,config);
+  const state=async()=>{
+   // Login may redirect before dashboard content is visible. Wait briefly on
+   // the observed home path; never expose an authenticated frame.
+   if(allowedURL(page.url(),config.origin)&&config.authPaths.some(x=>x.toLowerCase()===new URL(page.url()).pathname.toLowerCase())){
+    for(const label of config.authLabels){
+     await page.getByText(label,{exact:true}).waitFor({state:'visible',timeout:6000});
+    }
+   }
+   return classifyPage(page,config);
+  };
   const requireLogin=async()=>{if(await state()!=='login')throw Error('Not on verified login route');};
   return {
    state,
