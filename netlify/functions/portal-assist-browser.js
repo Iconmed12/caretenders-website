@@ -31,9 +31,10 @@ function createHandler({requireMember,checkRate,enterpriseSeatOwner,fetchImpl=fe
    if(!enabled&&data.action!=='ready')return response(503,{error:'Portal browser unavailable'});
    if(['ready','sessions'].includes(data.action)?(data.sessionId!=null||data.event!=null):!UUID.test(data.sessionId||''))return response(400,{error:'Invalid session'});
    if(data.action==='input'){
-    if(!data.event||typeof data.event!=='object'||Object.keys(data.event).some(k=>!['frameId','type','x','y','text','key','delta'].includes(k)))return response(400,{error:'Invalid input'});
+    if(!data.event||typeof data.event!=='object'||Object.keys(data.event).some(k=>!['frameId','type','x','y','text','key','delta','username','password'].includes(k)))return response(400,{error:'Invalid input'});
+    if(data.event.type==='login'&&(Object.keys(data.event).some(k=>!['type','frameId','username','password'].includes(k))||typeof data.event.username!=='string'||!data.event.username.trim()||data.event.username.length>320||typeof data.event.password!=='string'||!data.event.password||data.event.password.length>1024))return response(400,{error:'Invalid login fields'});
    }else if(data.event!=null)return response(400,{error:'Invalid request'});
-   if(!await checkRate(event,'portal-browser-'+data.action,['ready','sessions'].includes(data.action)?4:120,60,true))return response(429,{error:'Please wait and try again'});
+   if(!await checkRate(event,'portal-browser-'+data.action,['ready','sessions'].includes(data.action)?4:data.event?.type==='login'?8:120,60,true))return response(429,{error:'Please wait and try again'});
    const orgId=await resolveOrg(gate,enterpriseSeatOwner);
    if(!orgId)return response(403,{error:'Membership scope unavailable'});
    const worker=makeClient({baseUrl:env.CANA_BROWSER_URL,key:env.CANA_BROWSER_SIGNING_KEY,fetchImpl});
