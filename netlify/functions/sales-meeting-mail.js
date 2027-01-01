@@ -6,11 +6,11 @@ function message(m){
  const p=m.payload, label=p.kind==='onboarding'?'onboarding session':'product demonstration';
  let subject, content;
  if(m.kind==='request'){
-  subject='New Cana Bids '+label+' request';
-  content='<p>'+esc(p.name)+' at '+esc(p.company)+' requested a '+esc(label)+'.</p><p>Email: '+esc(p.email)+'</p><p>Preferred date: '+esc(p.preferred_date||'Flexible')+' · '+esc(p.preferred_time||'Any time')+'</p><p><a href="https://getcana.co.uk/admin.html">Open the Sales &amp; meetings desk</a></p>';
+  subject='New Cana Bids '+label+(p.booked?' booking':' request');
+  content='<p>'+esc(p.name)+' at '+esc(p.company)+ (p.booked?' booked a ':' requested a ')+esc(label)+'.</p><p>Email: '+esc(p.email)+'</p><p>'+(p.booked?'Booked date: ':'Preferred date: ')+esc(p.preferred_date||'Flexible') +' · '+esc(p.preferred_time||'Any time')+'</p><p><a href="https://getcana.co.uk/admin.html">Open the Sales &amp; meetings desk</a></p>';
  }else if(m.kind==='confirmation'||m.kind==='reminder'){
   subject=m.kind==='confirmation'?'Your Cana Bids '+label+' is confirmed':'Reminder: your Cana Bids '+label;
-  content='<p>Hello '+esc(p.name)+',</p><p>'+ (m.kind==='confirmation'?'Your meeting is confirmed.':'A reminder of your upcoming meeting.')+'</p><p><strong>'+esc(fmt(p.starts_at))+'</strong><br>'+esc(p.duration)+' minutes</p><p><a href="'+esc(p.url)+'">Join your meeting</a></p><p>If you need to rearrange, reply to this email.</p>';
+  content='<p>Hello '+esc(p.name)+',</p><p>'+ (m.kind==='confirmation'?'Your meeting is confirmed.':'A reminder of your upcoming meeting.')+'</p><p><strong>'+esc(fmt(p.starts_at))+'</strong><br>'+esc(p.duration)+' minutes</p>'+(p.url?'<p><a href="'+esc(p.url)+'">Join your meeting</a></p>':'<p>Your time slot is reserved. We will email your joining link separately.</p>')+'<p>If you need to rearrange, reply to this email.</p>';
  }else if(m.kind==='cancelled'){
   subject='Your Cana Bids '+label+' has been cancelled';content='<p>Hello '+esc(p.name)+',</p><p>Your meeting on '+esc(fmt(p.starts_at))+' has been cancelled. Reply to arrange a new time.</p>';
  }else{
