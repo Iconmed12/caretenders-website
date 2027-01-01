@@ -1,18 +1,7 @@
+const { requireMember } = require('./_require-member');
 const { checkRate, tooMany } = require('./_rate-limit');
 
-async function verifyUser(event) {
-  try {
-    var hdrs = (event && event.headers) || {};
-    var auth = hdrs.authorization || hdrs.Authorization || '';
-    var token = auth.indexOf('Bearer ') === 0 ? auth.slice(7).trim() : '';
-    if (!token) return null;
-    var anon = process.env.SUPABASE_ANON_KEY;
-    var res = await fetch('https://igpjfpncfuawikoyzfcd.supabase.co/auth/v1/user', { headers: { apikey: anon, Authorization: 'Bearer ' + token } });
-    if (!res.ok) return null;
-    var u = await res.json();
-    return (u && u.id) ? { id: u.id } : null;
-  } catch (e) { return null; }
-}
+
 
 exports.handler = async (event) => {
   const cors = {
@@ -23,12 +12,14 @@ exports.handler = async (event) => {
   };
 
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
+  if (event.httpMethod !== 'POST') return { statusCode: 405, headers: cors, body: '' };
 
   // Must be a signed-in user, and rate-limited: this endpoint calls the AI, so
   // leaving it open would let anyone run up AI costs by spamming uploads.
-  var user = await verifyUser(event);
-  if (!user) return { statusCode: 401, headers: cors, body: JSON.stringify({ error: 'Please sign in.' }) };
-  if (!(await checkRate(event, 'vault-extract', 15, 60))) return tooMany(cors);
+  const gate = await requireMember(event, cors);
+    if (gate.denied) return gate.denied;
+    const user = gate.user;
+  if (!(await checkRate(event, 'vault-extract', 15, 60, true))) return tooMany(cors);
 
   try {
     const { base64, fileType, docType, isReviewType } = JSON.parse(event.body);

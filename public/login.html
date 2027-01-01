@@ -200,7 +200,7 @@
 
       // Redirect to dashboard
       var redirect = new URLSearchParams(window.location.search).get('redirect') || '/dashboard.html';
-      window.location.href = redirect;
+      window.location.href = redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.includes('\\') ? redirect : '/dashboard.html';
 
     } catch(err) {
       var msg = err.message || 'Sign in failed. Please try again.';
@@ -265,7 +265,7 @@
 
   // If already logged in, redirect to dashboard
   sb.auth.getSession().then(function(r){
-    if (r.data.session) window.location.href = '/dashboard.html';
+    if (r.data.session) { var d = new URLSearchParams(location.search).get('redirect') || '/dashboard.html'; location.href = d.startsWith('/') && !d.startsWith('//') && !d.includes('\\') ? d : '/dashboard.html'; }
   });
 </script>
 <script src="/mobile-nav.js" defer></script>

@@ -107,14 +107,16 @@ exports.handler = async (event) => {
     // legitimate work.
     try {
       var cfgRes = await fetch(sbUrl + "/rest/v1/app_config?key=eq.generation&select=value&limit=1", { headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey } });
-      var cfgRow = cfgRes.ok ? (await cfgRes.json())[0] : null;
+      if (!cfgRes.ok) throw Error('Budget settings unavailable');
+      var cfgRow = (await cfgRes.json())[0] || null;
       var gcfg = (cfgRow && cfgRow.value) || {};
       var paused = gcfg.paused === true;
       var dailyBudget = typeof gcfg.daily_budget_pennies === 'number' ? gcfg.daily_budget_pennies : 5000; // £50/day default
       var todayStart = new Date().toISOString().split('T')[0] + 'T00:00:00Z';
       var spentToday = 0;
       var useRes = await fetch(sbUrl + '/rest/v1/ai_usage?created_at=gte.' + todayStart + '&select=cost_pennies', { headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey } });
-      if (useRes.ok) { (await useRes.json()).forEach(function (r) { spentToday += Number(r.cost_pennies) || 0; }); }
+      if (!useRes.ok) throw Error('AI usage unavailable');
+      { (await useRes.json()).forEach(function (r) { spentToday += Number(r.cost_pennies) || 0; }); }
       if (paused || spentToday >= dailyBudget) {
         var reason = paused ? 'generation is paused (kill switch)' : 'daily AI budget reached (' + spentToday + '/' + dailyBudget + ' pence)';
         console.log('COST GUARD: refusing job ' + jobId + ' - ' + reason);
@@ -124,7 +126,7 @@ exports.handler = async (event) => {
         } catch (e) {}
         return;
       }
-    } catch (e) { console.log('Cost guard check failed (continuing):', e.message); }
+    } catch (e) { console.log('Cost guard unavailable:', e.message); await setStatus(jobId, 'paused'); return; }
 
     // ── 1. Load tender + knowledge base ──
     var tRes = await fetch(sbUrl + '/rest/v1/tenders?id=eq.' + encodeURIComponent(tenderId) + '&select=*&limit=1', {
@@ -363,7 +365,7 @@ exports.handler = async (event) => {
         ? 'The following local partners have been researched from current web sources for THIS area. These are REAL, verified organisation names, so you may name them directly and confidently (no [CONFIRM] flag needed for names that appear here). Weave them in naturally where the question invites partnership working, discharge, community health, safeguarding or social value, always tied to a concrete example:\n' + localResearch + '\n\n'
         : 'Where you can confidently name the real local organisation for this locality, name it; where you are not sure of the exact current name, describe the partner by type and add a [CONFIRM: local <type> for this area] flag rather than inventing a specific name.\n\n') +
       '═══ EXISTING vs FUTURE LOCAL PARTNERSHIPS (do not over-claim) ═══\n' +
-      'The company already operates in these areas: "' + (co.regions || 'see the company evidence below') + '". Only describe a local partnership, a local workforce, or a local presence as something that ALREADY EXISTS where this tender\'s area clearly falls within those existing operating regions. If this tender\'s area is NOT within the company\'s existing regions (the company would be expanding into it), you MUST still name the real local organisations above, but frame them as relationships you WILL establish on award, using intent language ("on award we will build relationships with", "we will establish referral pathways with", "our partnership approach will connect us with"). In that case do NOT claim existing local partnerships, do NOT use a heading or phrasing such as "existing partnerships in the area", and do NOT claim the workforce already reflects or is recruited from that specific area (recruiting there is a plan, write it as one). Never state the company already operates or is established in an area it does not currently serve: that is a verifiable claim a commissioner can disprove and it is disqualifying.\n\n' +
+      'Use the supplied operating regions only as evidence of operating regions. Do not assume existing relationships or workforce in those regions. Frame specific partnerships as future plans unless the company evidence confirms them.\n' +
       '═══ THE SCORING RUBRIC (the evaluator will score 0-10 with this) ═══\n' + scoringFull + '\n\n' +
       '═══ HOW TO SCORE 10/10 ═══\n' +
       '1. Address EVERY bullet and sub-requirement in the question criteria below, evaluators tick them off; one missed bullet caps the score at 6.\n' +
@@ -371,10 +373,10 @@ exports.handler = async (event) => {
       '3. End with a short "added value" element: 2-4 concrete commitments that go beyond the stated requirements (this is the explicit difference between 8 and 10 in the rubric).\n' +
       '4. Reference the specification sections the question points to, showing the requirements are understood and will be met in full.\n\n' +
       '═══ RULE No. 1: THIS IS A STRONG DRAFT THE CLIENT WILL REVIEW AND EDIT ═══\n' +
-      'Write it fully, confidently and persuasively. Prefer the COMPANY EVIDENCE below, but where it is thin you MAY write realistic, believable illustrative detail so the answer is complete and compelling: example scenarios, worked examples of how the service is delivered, operational processes, methods, timelines and typical situations. Write these as concrete and specific so they read like genuine practice; the client will review and adjust every section to their reality before submitting.\n' +
-      'HOWEVER, do NOT state as established fact the few things a commissioner verifies against a register or reference, because a false one is disqualifying: do not invent real individuals\' names, CQC registration status or ratings, specific third-party accreditations/certifications (ISO 9001/14001/45001, CHAS, Constructionline, SafeContractor, Cyber Essentials, SSIP), or specific headline track-record statistics presented as the organisation\'s actual record (retention %, exact years trading, client/hours counts, audit results). For those: use them only if they appear in the COMPANY EVIDENCE, otherwise write a clearly-marked [CONFIRM: ...] flag or phrase them illustratively (e.g. "typically" / "for example") rather than as a specific verified fact. Everything else: write it in full.\n\n' +
+      'Write a persuasive draft. State existing company facts only when supported by the supplied COMPANY EVIDENCE. Where evidence is missing, propose future commitments or an explicitly labelled illustrative scenario and mark facts needing confirmation [CONFIRM: specific detail]. Never present hypothetical practice as actual practice.\n' +
+      'Do not invent qualifications, people, policies, insurance, accreditation, registrations, ratings, delivery history, staffing levels, partners, capacity, metrics or compliance. A tender requirement or knowledge-base example is not proof of the bidder satisfying it.\n' +
       '═══ NAMED ROLES ═══\n' +
-      'Evaluators award marks for clear accountability, so describe roles, responsibilities and qualifications concretely (e.g. "our registered manager, qualified to Level 5 Diploma in Leadership for Health and Social Care, is accountable for..."). Do NOT invent a specific real person\'s name: use the role, or add a [CONFIRM: name of your <role>] flag where naming a real individual would strengthen it. Qualifications and role structures may be written illustratively for the client to confirm.\n\n' +
+      'Describe roles and proposed responsibilities clearly. Only assert an existing role or qualification if company evidence supports it. Otherwise use proposed roles and a [CONFIRM: role or qualification] flag.\n' +
       complianceRule +
       '═══ COMPANY EVIDENCE (the ONLY permitted source of specific facts) ═══\n' + coCtx + '\n\n' +
       (kbContext ? '═══ KNOWLEDGE BASE ═══\n' + kbContext : '') +
@@ -422,9 +424,9 @@ exports.handler = async (event) => {
         '═══ DRAFT RESPONSE ═══\n' + draft + '\n\n' +
         '═══ YOUR TASK ═══\n' +
         'Step 1 (do this silently): score the draft 0-10 against the rubric. Identify every criteria bullet that is missing, thin, unevidenced, or generic. Check the added-value element exists and is concrete.\n' +
-        'Step 2 (VERIFIABLE-FACT CHECK, do this silently): illustrative scenarios, example approaches and described processes are allowed (the client edits them) and must be KEPT. Only police the few externally-verifiable facts: real individuals\' names, CQC registration status/ratings, third-party accreditations/certifications (ISO, CHAS, Cyber Essentials, SSIP, etc.), and specific headline track-record statistics stated as the organisation\'s actual record. If one of THOSE appears but is not in the COMPANY EVIDENCE, replace it with a [CONFIRM: ...] flag or make it illustrative ("typically", "for example"), never a specific verified claim. Do not strip out realistic examples or worked scenarios.\n' +
-        'Step 2b (ROLES CHECK, do this silently): staffing/safeguarding/management content should describe roles, responsibilities and qualifications concretely; it does not need real names. Replace any invented specific personal name with the role or a [CONFIRM: name of your <role>] flag. Generic descriptions of roles and qualifications are fine and should be kept.\n' +
-        'Step 3: rewrite the response fixing the gaps from Step 1 and any verifiable-fact issues from Step 2, AND expand it to use the full allowed length. Target approximately ' + Math.round(target*0.95) + ' to ' + target + ' words (never exceed ' + target + '); a response well under the limit scores poorly, so add depth, realistic worked examples and specific-sounding detail to fill the space substantively (illustrative detail is fine; do not fabricate verifiable facts). Plain prose, no markdown symbols, first person plural, professional human voice.\n' +
+        'Step 2: Check every factual assertion against the company evidence. Replace unsupported existing practice or achievements with future commitments or [CONFIRM: specific fact]. Explicitly label hypothetical examples. Knowledge-base examples and tender requirements are not company evidence.\n' +
+        'Step 2b: Check all roles, qualifications, staffing and partners against company evidence, never imply they exist unless evidenced.\n' +
+        'Step 3: rewrite the response fixing the gaps from Step 1 and any verifiable-fact issues from Step 2, AND expand it to use the full allowed length. Target approximately ' + Math.round(target*0.95) + ' to ' + target + ' words (never exceed ' + target + '); a response well under the limit scores poorly, so add depth, realistic worked examples and clearly labelled hypothetical scenarios or proposed commitments to fill the space substantively, never as existing practice. Plain prose, no markdown symbols, first person plural, professional human voice.\n' +
         'Output ONLY the final rewritten response: no scores, no commentary.';
 
       var final;
@@ -457,7 +459,7 @@ exports.handler = async (event) => {
             '═══ THE QUESTION AND ITS CRITERIA ═══\n' + qText + '\n\n' +
             '═══ COMPANY EVIDENCE (the ONLY permitted source of specific facts) ═══\n' + coCtx + '\n\n' +
             '═══ CURRENT ANSWER ═══\n' + final + '\n\n' +
-            'Add NEW substantive content (not rephrasing what is already there): go deeper on each criteria bullet with realistic worked examples, step-by-step processes, described roles and responsibilities, and how monitoring, QA and outcomes are measured, and cover any sub-requirement not yet fully addressed. You MAY write believable illustrative detail and example scenarios (the client reviews and edits these). Do NOT assert externally-verifiable facts that are not in the company evidence, real individuals\' names, CQC status/ratings, third-party accreditations, or headline track-record statistics, for those use [CONFIRM: ...] or illustrative phrasing ("typically", "for example") and keep all existing flags. No filler or repetition, every added sentence must be something an evaluator would score. Plain prose, no markdown symbols, first person plural. Output ONLY the full expanded response.',
+            'Add substantive detail as proposed future commitments, explicit hypothetical examples and evidence-supported facts only. Never invent existing company processes, results, qualifications, staffing, partners or accreditations. Preserve all [CONFIRM] and [INSERT] flags. Output only the expanded response.\n',
             8000, sharedSystem);
           if (expanded) expanded = expanded.replace(/\s*—\s*/g, ', ').replace(/–/g, '-');
           if (expanded && countWords(expanded) > cur + 15) final = expanded; else break;
@@ -866,20 +868,23 @@ exports.handler = async (event) => {
       packChecklistHtml +
       '<div style="background:#fefce8;border:1px solid #fde047;border-radius:8px;padding:14px;margin-bottom:20px;">' +
       '<strong style="color:#854d0e;">Before you submit:</strong>' +
-      '<div style="font-size:13px;color:#92400e;margin-top:6px;line-height:1.8;">• Review all sections carefully<br>• Sign all declaration sections<br>• Attach required certificates</div>' +
+      '<div style="font-size:13px;color:#92400e;margin-top:6px;line-height:1.8;">• Confirm all factual claims against your records, including any [CONFIRM] or [INSERT] flags<br>• Sign all declaration sections<br>• Attach required certificates</div>' +
       '</div>' +
       '<p style="color:#9ca3af;font-size:11px;text-align:center;">Cana | hello@getcana.co.uk</p>' +
       '</div></div>';
 
     // Send to client
-    if (clientEmail) {
+    var clientDelivered = false;
+    var opsDelivered = false;
+    if (clientEmail && RESEND) {
       try {
         var r1 = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + RESEND, 'Content-Type': 'application/json' },
           body: JSON.stringify({ from: 'Cana <' + FROM + '>', to: clientEmail, subject: '📄 Your Cana documents: ' + (tender.title||'').substring(0,50) + (lotName ? ' - ' + lotName : ''), html: emailHtml, attachments })
         });
-        console.log('Client email:', r1.status, clientEmail);
+        clientDelivered = r1.ok;
+        console.log('Client email:', r1.status);
       } catch(e) { console.log('Client email failed:', e.message); }
     }
 
@@ -910,11 +915,12 @@ exports.handler = async (event) => {
         subjectPrefix = 'New: ';
         banner = '';
       }
-      await fetch('https://api.resend.com/emails', {
+      var opsResponse = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + RESEND, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: 'Cana <' + FROM + '>', to: 'hello@getcana.co.uk', subject: subjectPrefix + orderRef + ' | ' + clientName + ' | ' + (tender.title||'').substring(0,40) + (lotName ? ' - ' + lotName : ''), html: banner + '<p><strong>Reference:</strong> ' + orderRef + ' | <strong>Generated:</strong> ' + generatedAt + '</p><p><strong>Client:</strong> ' + clientName + (lotName ? ' | <strong>Lot:</strong> ' + lotName : '') + ' | <strong>Email:</strong> ' + clientEmail + '</p>' + emailHtml, attachments })
       });
+    opsDelivered = opsResponse.ok;
     } catch(e) { console.log('Ops email failed:', e.message); }
 
     // Included reviews have no card charge. Paid reviews already have a
@@ -943,8 +949,8 @@ exports.handler = async (event) => {
       console.log('AI usage logged for ' + jobId + ': in=' + jobUsage.input + ' out=' + jobUsage.output + ' ~' + costPennies + 'p');
     } catch (e) { console.log('AI usage log failed (non-fatal):', e.message); }
 
-    await setStatus(jobId, 'complete');
-    console.log('Job complete:', jobId);
+    await setStatus(jobId, clientDelivered && opsDelivered ? 'complete' : 'error');
+    console.log('Job delivery:', jobId, clientDelivered, opsDelivered);
 
   } catch(err) {
     console.error('Background error:', err.message, err.stack);

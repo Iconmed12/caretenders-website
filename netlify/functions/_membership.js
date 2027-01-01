@@ -47,9 +47,9 @@ async function activeSubFor(email) {
 }
 
 // Returns the enterprise owner's email for an ACTIVE seat with this email, or null.
-async function enterpriseOwnerEmailFor(email) {
+async function enterpriseOwnerEmailFor(email, userId) {
   var mem = await sbGet(
-    '/rest/v1/enterprise_members?email=eq.' + encodeURIComponent(email) +
+    '/rest/v1/enterprise_members?email=eq.' + encodeURIComponent(email) + (userId ? '&user_id=eq.' + encodeURIComponent(userId) : '') +
     '&status=eq.active&select=enterprise_id&limit=1'
   );
   var m = Array.isArray(mem) && mem[0];
@@ -63,14 +63,14 @@ async function enterpriseOwnerEmailFor(email) {
 //   -> { member: bool, via: 'direct' | 'enterprise' | null, sub: <row|null> }
 // `sub` is the subscription the membership is based on (their own, or the
 // owner's when via === 'enterprise'), so callers can surface term/period.
-async function memberInfo(email) {
+async function memberInfo(email, userId) {
   email = (email || '').trim().toLowerCase();
   if (!email) return { member: false, via: null, sub: null };
 
   var direct = await activeSubFor(email);
   if (direct) return { member: true, via: 'direct', sub: direct };
 
-  var ownerEmail = await enterpriseOwnerEmailFor(email);
+  var ownerEmail = await enterpriseOwnerEmailFor(email, userId);
   if (ownerEmail && ownerEmail !== email) {
     var ownerSub = await activeSubFor(ownerEmail);
     if (ownerSub) return { member: true, via: 'enterprise', sub: ownerSub };
@@ -83,10 +83,10 @@ async function memberInfo(email) {
 // company profile is shared with them. Returns null for owners, solo users, or
 // anyone not on an active member seat, so callers only override for real members.
 //   -> { owner_user_id, department, enterprise_id, enterprise_name } | null
-async function enterpriseSeatOwner(email) {
+async function enterpriseSeatOwner(email, userId) {
   email = (email || '').trim().toLowerCase();
   if (!email) return null;
-  var mem = await sbGet('/rest/v1/enterprise_members?email=eq.' + encodeURIComponent(email) + '&status=eq.active&select=enterprise_id,department,role&limit=1');
+  var mem = await sbGet('/rest/v1/enterprise_members?email=eq.' + encodeURIComponent(email) + (userId ? '&user_id=eq.' + encodeURIComponent(userId) : '') + '&status=eq.active&select=enterprise_id,department,role&limit=1');
   var m = Array.isArray(mem) && mem[0];
   if (!m || m.role === 'owner') return null;
   var ent = await sbGet('/rest/v1/enterprises?id=eq.' + encodeURIComponent(m.enterprise_id) + '&select=owner_user_id,name&limit=1');
@@ -106,14 +106,14 @@ async function companyProfileByUser(userId) {
 // return the enterprise the email belongs to (as owner or active member) and the
 // set of emails that share the allowance. Returns null for solo users.
 //   -> { enterprise_id, owner_email, emails: [lowercased] } | null
-async function enterpriseScope(email) {
+async function enterpriseScope(email, userId) {
   email = (email || '').trim().toLowerCase();
   if (!email) return null;
   var entId = null, ownerEmail = null;
-  var o = await sbGet('/rest/v1/enterprises?owner_email=eq.' + encodeURIComponent(email) + '&select=id,owner_email&limit=1');
+  var o = await sbGet('/rest/v1/enterprises?owner_email=eq.' + encodeURIComponent(email) + (userId ? '&owner_user_id=eq.' + encodeURIComponent(userId) : '') + '&select=id,owner_email&limit=1');
   if (Array.isArray(o) && o[0]) { entId = o[0].id; ownerEmail = String(o[0].owner_email || '').toLowerCase(); }
   else {
-    var m = await sbGet('/rest/v1/enterprise_members?email=eq.' + encodeURIComponent(email) + '&status=eq.active&select=enterprise_id&limit=1');
+    var m = await sbGet('/rest/v1/enterprise_members?email=eq.' + encodeURIComponent(email) + (userId ? '&user_id=eq.' + encodeURIComponent(userId) : '') + '&status=eq.active&select=enterprise_id&limit=1');
     if (Array.isArray(m) && m[0]) {
       entId = m[0].enterprise_id;
       var e = await sbGet('/rest/v1/enterprises?id=eq.' + encodeURIComponent(entId) + '&select=owner_email&limit=1');

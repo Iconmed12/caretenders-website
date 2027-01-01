@@ -146,6 +146,8 @@ async function handleSignOut() {
 async function init() {
   var { data: { session } } = await sb.auth.getSession();
   if (!session) { window.location.href = '/login.html?redirect=/ch-onboarding.html'; return; }
+  var gate = await fetch('/.netlify/functions/check-membership', {headers:{Authorization:'Bearer '+session.access_token}});
+  if (!gate.ok || !(await gate.json()).member) { window.location.href = '/dashboard.html'; return; }
   currentUser = session.user;
 
   var meta = session.user.user_metadata || {};

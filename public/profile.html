@@ -458,6 +458,7 @@
 
 <!-- Login library loaded here so it does not block first paint -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/member-guard.js"></script>
 <script>
   const SUPABASE_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
   const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlncGpmcG5jZnVhd2lrb3l6ZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1OTE5NDEsImV4cCI6MjA5NjE2Nzk0MX0.7s3EEk5pJzwJm8jrY4c6XNN2hga2LB1AEWb_vsxNakA';
@@ -793,6 +794,7 @@
   async function init() {
     var { data: { session } } = await sb.auth.getSession();
     if (!session) { window.location.href = '/login.html?redirect=/profile.html'; return; }
+    if (!await window.canaMemberGuard(session)) return;
     currentUser = session.user;
 
     var meta = session.user.user_metadata || {};

@@ -189,6 +189,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/member-guard.js"></script>
 <script>
   var SUPABASE_URL='https://igpjfpncfuawikoyzfcd.supabase.co';
   var SUPABASE_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlncGpmcG5jZnVhd2lrb3l6ZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1OTE5NDEsImV4cCI6MjA5NjE2Nzk0MX0.7s3EEk5pJzwJm8jrY4c6XNN2hga2LB1AEWb_vsxNakA';
@@ -245,6 +246,7 @@
     var res=await sb.auth.getSession();
     var session=res.data.session;
     if(!session){ location.href='/login.html?redirect=/invoices.html'; return; }
+    if (!await window.canaMemberGuard(session)) return;
     var em=(session.user&&session.user.email)||'';
     var token=session.access_token;
     var nn=document.getElementById('nav-name'); if(nn) nn.textContent=em||'Member';

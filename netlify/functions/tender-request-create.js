@@ -1,3 +1,4 @@
+const { requireMember } = require('./_require-member');
 // A logged-in customer sends us the link to a tender they want but cannot find
 // on Cana. We save it as a "new" request for the team to source manually. The
 // customer's email is taken from their verified Supabase session, never from
@@ -14,22 +15,7 @@ function satLimitFor(plan) { return (plan && SAT_LIMITS[plan] != null) ? SAT_LIM
 function monthStartISO() { var d = new Date(); d.setUTCDate(1); d.setUTCHours(0, 0, 0, 0); return d.toISOString(); }
 
 // Verify the caller's Supabase access token and return their identity, or null.
-async function verifyUser(event) {
-  try {
-    var hdrs = (event && event.headers) || {};
-    var auth = hdrs.authorization || hdrs.Authorization || '';
-    var token = auth.indexOf('Bearer ') === 0 ? auth.slice(7).trim() : '';
-    if (!token) return null;
-    var anon = process.env.SUPABASE_ANON_KEY;
-    var res = await fetch(SB_URL + '/auth/v1/user', {
-      headers: { apikey: anon, Authorization: 'Bearer ' + token }
-    });
-    if (!res.ok) return null;
-    var user = await res.json();
-    if (!user || !user.id) return null;
-    return { id: user.id, email: (user.email || '').toLowerCase() };
-  } catch (e) { return null; }
-}
+
 
 exports.handler = async (event) => {
   const cors = {
@@ -43,8 +29,9 @@ exports.handler = async (event) => {
   if (!(await checkRate(event, 'tender-request', 6, 60))) return tooMany(cors);
 
   try {
-    var user = await verifyUser(event);
-    if (!user) return { statusCode: 401, headers: cors, body: JSON.stringify({ error: 'Please sign in to request a tender.' }) };
+    const gate = await requireMember(event, cors);
+    if (gate.denied) return gate.denied;
+    const user = gate.user;
 
     // Daily cap: at most 10 tender requests per account per day.
     var dayStr = new Date().toISOString().split('T')[0];
@@ -63,44 +50,17 @@ exports.handler = async (event) => {
     // markup/script when the link is later displayed (defence in depth).
     if (/[\s<>"'`\\]/.test(link)) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'That link contains invalid characters. Please paste the plain web address.' }) };
 
-    var SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY;
+    var SB_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-    // Per-plan monthly limit: Gold unlimited, Pro 1, Access none (team members use the
-    // owner's plan). The allowance is SHARED across a whole company circle, so the
-    // count spans every seat's requests. Solo users count only their own.
-    var mem = await memberInfo(user.email);
-    var plan = (mem && mem.sub && mem.sub.plan) || null;
-    var limit = satLimitFor(plan);
-    if (limit !== Infinity) {
-      var scope = await enterpriseScope(user.email);
-      var filter;
-      if (scope && scope.emails.length) {
-        filter = 'email=in.(' + scope.emails.map(function (e) { return encodeURIComponent(e); }).join(',') + ')';
-      } else {
-        filter = 'user_id=eq.' + encodeURIComponent(user.id);
-      }
-      var cntRes = await fetch(SB_URL + '/rest/v1/tender_requests?' + filter + '&created_at=gte.' + encodeURIComponent(monthStartISO()) + '&select=id', { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } });
-      var used = cntRes.ok ? (await cntRes.json()).length : 0;
-      if (used >= limit) {
-        var scopeMsg = (scope && scope.emails.length > 1) ? ' Your company has used its ' + limit + ' S.A.T. request' + (limit > 1 ? 's' : '') + ' for this month.' : ' You have used your ' + limit + ' S.A.T. request' + (limit > 1 ? 's' : '') + ' for this month.';
-        return { statusCode: 429, headers: cors, body: JSON.stringify({ error: scopeMsg.trim() + (plan === 'gold' ? '' : ' Upgrade your plan for more.'), limitReached: true, limit: limit, used: used, plan: plan }) };
-      }
-    }
-
-    var row = {
-      user_id: user.id,
-      email: user.email,
-      company_name: companyName,
-      link: link,
-      note: note,
-      status: 'new'
-    };
-    var ins = await fetch(SB_URL + '/rest/v1/tender_requests', {
-      method: 'POST',
-      headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify(row)
+    var rpc = await fetch(SB_URL + '/rest/v1/rpc/cana_sat_request', {
+      method: 'POST', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_user: user.id, p_link: link, p_company: companyName, p_note: note })
     });
-    if (!ins.ok) { var et = await ins.text(); return { statusCode: 500, headers: cors, body: JSON.stringify({ error: 'Could not save your request: ' + et.substring(0, 150) }) }; }
+    if (!rpc.ok) return { statusCode: 503, headers: cors, body: JSON.stringify({ error: 'Could not verify your allowance. Please try again.' }) };
+    var result = await rpc.json();
+    if (result.limitReached) return { statusCode: 429, headers: cors, body: JSON.stringify({ ...result, error: 'Your monthly S.A.T. allowance has been used.' }) };
+    if (result.duplicate) return { statusCode: 409, headers: cors, body: JSON.stringify({ ...result, error: 'This tender has already been requested this month.' }) };
+    if (!result.ok) return { statusCode: 503, headers: cors, body: JSON.stringify({ error: 'Could not save your request.' }) };
 
     // Let the team know a request came in (best effort, never blocks the save).
     // Every customer-supplied value is HTML-escaped before going into the email.
@@ -125,7 +85,7 @@ exports.handler = async (event) => {
       }
     } catch (e) { console.log('Request notify email failed:', e.message); }
 
-    return { statusCode: 200, headers: cors, body: JSON.stringify({ ok: true }) };
+    return { statusCode: 200, headers: cors, body: JSON.stringify(result) };
   } catch (err) {
     return { statusCode: 500, headers: cors, body: JSON.stringify({ error: err.message }) };
   }
