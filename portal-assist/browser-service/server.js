@@ -38,7 +38,7 @@ function createService({key,launch,enabled=true,clock=Date.now,...limits}){
  return {server,sessions,async close(){clearInterval(timer);await sessions.close();await new Promise(r=>server.close(r));}};
 }
 if(require.main===module){
- const key=secretKey(process.env.CANA_BROWSER_SIGNING_KEY),enabled=process.env.PORTAL_ASSIST_PROVIDER_AUTHORISED==='true';
+ const key=secretKey(process.env.CANA_BROWSER_SIGNING_KEY),enabled=process.env.PORTAL_ASSIST_USER_LOGIN_ENABLED==='true';
  const config=enabled?providerConfig(process.env):null;
  const service=createService({key,enabled,capacity:1,launch:()=>{if(!config)throw Error('Portal access disabled');return launchBrowser(config);}});
  // Run behind private networking or a TLS proxy. Never expose directly to browsers.
