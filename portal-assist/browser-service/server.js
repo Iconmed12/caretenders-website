@@ -11,7 +11,7 @@ async function body(req){
  for await(const chunk of req){size+=chunk.length;if(size>8192)throw new SessionError(413,'Request too large');chunks.push(chunk);}
  return Buffer.concat(chunks);
 }
-function createService({key,launch,clock=Date.now,...limits}){
+function createService({key,launch,enabled=true,clock=Date.now,...limits}){
  const verify=verifier(key,{clock}),sessions=new Sessions({launch,clock,...limits});
  const server=http.createServer(async(req,res)=>{
   try{
@@ -22,7 +22,8 @@ function createService({key,launch,clock=Date.now,...limits}){
    if(!verify(req.method,req.url,bytes,req.headers)){json(res,401,{error:'Unauthorised'});return;}
    let data;try{data=JSON.parse(bytes.toString('utf8'));owner(data);}catch{json(res,400,{error:'Invalid request'});return;}
    if(!data||Object.keys(data).some(k=>!['userId','orgId','sessionId','event'].includes(k))){json(res,400,{error:'Invalid request'});return;}
-   if(req.url==='/ready'){if(data.sessionId||data.event){json(res,400,{error:'Invalid request'});return;}json(res,200,{available:true,session:await sessions.existing(data)});return;}
+   if(req.url==='/ready'){if(data.sessionId||data.event){json(res,400,{error:'Invalid request'});return;}json(res,200,{available:enabled,session:enabled?await sessions.existing(data):null});return;}
+   if(!enabled){json(res,503,{error:'Portal access is not enabled'});return;}
    if(req.url==='/sessions'){if(data.sessionId||data.event){json(res,400,{error:'Invalid request'});return;}json(res,201,await sessions.create(data));return;}
    if(!ID.test(data.sessionId||'')){json(res,400,{error:'Invalid session'});return;}
    const action=req.url.slice(1);
@@ -37,8 +38,9 @@ function createService({key,launch,clock=Date.now,...limits}){
  return {server,sessions,async close(){clearInterval(timer);await sessions.close();await new Promise(r=>server.close(r));}};
 }
 if(require.main===module){
- const key=secretKey(process.env.CANA_BROWSER_SIGNING_KEY),config=providerConfig(process.env);
- const service=createService({key,launch:()=>launchBrowser(config)});
+ const key=secretKey(process.env.CANA_BROWSER_SIGNING_KEY),enabled=process.env.PORTAL_ASSIST_PROVIDER_AUTHORISED==='true';
+ const config=enabled?providerConfig(process.env):null;
+ const service=createService({key,enabled,capacity:1,launch:()=>{if(!config)throw Error('Portal access disabled');return launchBrowser(config);}});
  // Run behind private networking or a TLS proxy. Never expose directly to browsers.
  service.server.listen(Number(process.env.PORT||8080),process.env.BIND_HOST||'127.0.0.1');
  for(const signal of ['SIGTERM','SIGINT'])process.once(signal,()=>service.close().finally(()=>process.exit(0)));
