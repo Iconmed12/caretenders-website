@@ -33,7 +33,7 @@ function sha256(s) { return crypto.createHash('sha256').update(s).digest('hex');
 // map if the invoices table is not there yet (SQL not run), so the page still works.
 async function invoicesByApplication() {
   try {
-    var r = await fetch(SB_URL + '/rest/v1/membership_invoices?select=id,invoice_number,application_id,amount_total,inst1_amount,inst2_amount,inst2_due,split_months,status,kind,view_token,created_at&order=created_at.desc', { headers: svcHeaders() });
+    var r = await fetch(SB_URL + '/rest/v1/membership_invoices?select=id,invoice_number,application_id,amount_total,inst1_amount,inst2_amount,inst2_due,split_months,plan,status,kind,view_token,created_at&order=created_at.desc', { headers: svcHeaders() });
     if (!r.ok) return {};
     var rows = await r.json();
     if (!Array.isArray(rows)) return {};
@@ -299,3 +299,4 @@ exports.handler = async (event) => {
     return { statusCode: 500, headers: cors, body: JSON.stringify({ error: err.message }) };
   }
 };
+

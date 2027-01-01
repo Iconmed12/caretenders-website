@@ -19,7 +19,7 @@ function verifySignature(payload, sigHeader, secret) {
 
 exports.handler = async (event) => {
   // Service key so this keeps working once RLS is enabled on subscriptions.
-  const sbKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY;
+  const sbKey = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   const sbUrl = 'https://igpjfpncfuawikoyzfcd.supabase.co';
   const stripeKey = process.env.STRIPE_SECRET_KEY || process.env.Stripe_Key;
   const whSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -60,26 +60,37 @@ exports.handler = async (event) => {
       (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.subscription))) || null;
   }
 
-  // ── Membership monthly (card) helpers: read/update a membership_invoices row
-  // and its payments. These are the OFFLINE membership invoices, not the access
-  // subscriptions table. Access is granted by activation, never here.
+  // Verified Stripe invoices and manual receipts share one atomic database writer.
   function sbHeaders(extra) { return Object.assign({ apikey: sbKey, Authorization: 'Bearer ' + sbKey, 'Content-Type': 'application/json' }, extra || {}); }
-  async function miGet(id) {
-    if (!id) return null;
-    const r = await fetch(sbUrl + '/rest/v1/membership_invoices?id=eq.' + encodeURIComponent(id) + '&select=*&limit=1', { headers: sbHeaders() });
-    const rows = await r.json().catch(() => []);
-    return Array.isArray(rows) ? rows[0] : null;
+  function londonDate(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('Stripe billing date is missing');
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(seconds * 1000));
   }
-  async function miPatch(id, patch) {
-    await fetch(sbUrl + '/rest/v1/membership_invoices?id=eq.' + encodeURIComponent(id), {
-      method: 'PATCH', headers: sbHeaders({ Prefer: 'return=minimal' }),
-      body: JSON.stringify(Object.assign({ updated_at: new Date().toISOString() }, patch))
+  async function recordMembershipInvoice(invoice, sub) {
+    if (!invoice || invoice.status !== 'paid' || invoice.currency !== 'gbp' ||
+        !Number.isInteger(invoice.amount_paid) || invoice.amount_paid <= 0) return null;
+    if (!invoice.id || !sub || !sub.metadata || !sub.metadata.invoice_id) throw new Error('Missing membership payment reference');
+    var anchor = londonDate(sub.start_date);
+    var lines = invoice.lines && invoice.lines.data || [];
+    var line = lines.find(function(l) {
+      return (l.type === 'subscription' || (l.parent && l.parent.type === 'subscription_item_details')) &&
+        !l.proration && !(l.parent && l.parent.subscription_item_details && l.parent.subscription_item_details.proration);
     });
-  }
-  async function miPayments(invoiceId) {
-    const r = await fetch(sbUrl + '/rest/v1/membership_payments?invoice_id=eq.' + encodeURIComponent(invoiceId) + '&select=reference', { headers: sbHeaders() });
-    const rows = await r.json().catch(() => []);
-    return Array.isArray(rows) ? rows : [];
+    if (!line || !line.period) throw new Error('Cannot identify subscription billing period');
+    var cycle = londonDate(line.period.start);
+    var x = anchor.split('-').map(Number), y = cycle.split('-').map(Number);
+    var slot = (y[0]-x[0])*12 + y[1]-x[1] + 1;
+    if (slot < 1 || slot > 12) throw new Error('Payment falls outside the membership term; reconcile before retrying');
+    var paidSeconds = invoice.status_transitions && invoice.status_transitions.paid_at;
+    if (!Number.isFinite(paidSeconds) || paidSeconds <= 0) throw new Error('Stripe receipt timestamp missing');
+    var res = await fetch(sbUrl + '/rest/v1/rpc/record_cana_membership_payment', {
+      method:'POST', headers:sbHeaders(),
+      body:JSON.stringify({ p_invoice_id:sub.metadata.invoice_id, p_instalment:slot,
+        p_reference:invoice.id, p_paid_at:new Date(paidSeconds*1000).toISOString(),
+        p_actor:'stripe', p_amount:invoice.amount_paid, p_anchor_on:anchor })
+    });
+    if (!res.ok) throw new Error('Membership receipt rejected: ' + res.status);
+    return res.json();
   }
 
   try {
@@ -174,37 +185,21 @@ exports.handler = async (event) => {
       } catch (e) { console.log('Review alert failed (non-fatal):', e.message); }
     }
 
-    // ── Membership monthly (card) set up: the member entered a card and Stripe
-    // created the subscription (the session only completes if the first charge
-    // went through). Unlock approval so the admin can activate; the first and
-    // every later charge is recorded by invoice.payment_succeeded below. This
-    // does NOT create an access record: activation does that, as always. ──
+    // Checkout and invoice events can arrive together. Use the same Stripe
+    // invoice reference and authoritative receipt amount in both event paths.
     if (type === 'checkout.session.completed' && obj && obj.mode === 'subscription' &&
         obj.metadata && obj.metadata.product === 'membership_monthly') {
-      try {
-        const inv = await miGet(obj.metadata.invoice_id);
-        if (inv) {
-          // Record the first payment now, from the event we know fires, so the
-          // first charge shows even if invoice.payment_succeeded is not subscribed.
-          // Deduped by the Stripe invoice id, so invoice.payment_succeeded (which
-          // fires for the same first invoice) will not record it twice.
-          const ref = obj.invoice || ('cs_' + obj.id);
-          const pays = await miPayments(inv.id);
-          if (!pays.some(p => p.reference === ref)) {
-            await fetch(sbUrl + '/rest/v1/membership_payments', {
-              method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }),
-              body: JSON.stringify({ invoice_id: inv.id, email: inv.email, instalment_no: pays.length + 1, amount: (obj.amount_total != null ? obj.amount_total : 20833), reference: ref, recorded_by: 'stripe', paid_at: new Date().toISOString() })
-            });
-          }
-          await miPatch(inv.id, { status: 'part_paid' });
-          if (inv.application_id) {
-            await fetch(sbUrl + '/rest/v1/membership_applications?id=eq.' + encodeURIComponent(inv.application_id), {
-              method: 'PATCH', headers: sbHeaders({ Prefer: 'return=minimal' }),
-              body: JSON.stringify({ payment_status: 'paid', paid_at: new Date().toISOString(), payment_ref: inv.invoice_number, updated_at: new Date().toISOString() })
-            });
-          }
-        }
-      } catch (e) { console.log('membership_monthly setup handling failed:', e.message); }
+      var stripeInvoiceId = typeof obj.invoice === 'string' ? obj.invoice : obj.invoice && obj.invoice.id;
+      if (stripeInvoiceId && obj.subscription) {
+        const invoiceRes = await fetch('https://api.stripe.com/v1/invoices/' + encodeURIComponent(stripeInvoiceId), {
+          headers: { Authorization: 'Bearer ' + stripeKey, 'Stripe-Version': '2024-06-20' }
+        });
+        if (!invoiceRes.ok) throw new Error('Could not verify checkout invoice');
+        const sub = await fetchSubscription(typeof obj.subscription === 'string' ? obj.subscription : obj.subscription.id);
+        if (!sub || !sub.metadata || sub.metadata.product !== 'membership_monthly' ||
+            sub.metadata.invoice_id !== obj.metadata.invoice_id) throw new Error('Membership checkout reference mismatch');
+        await recordMembershipInvoice(await invoiceRes.json(), sub);
+      }
     }
 
     // ── Membership monthly: a final failed charge (Stripe has given up retrying).
@@ -248,35 +243,22 @@ exports.handler = async (event) => {
     if ((type === 'invoice.paid' || type === 'invoice.payment_succeeded') && obj && invoiceSubId(obj)) {
       const subId = invoiceSubId(obj);
       const sub = await fetchSubscription(subId);
+      if (!sub) throw new Error('Could not verify invoice subscription');
       const isMonthly = sub && sub.metadata && sub.metadata.product === 'membership_monthly';
       if (isMonthly) {
-        // Record this monthly card charge against the membership invoice. Deduped
-        // by Stripe invoice id so a replayed event never double-counts. After the
-        // 12th payment the invoice is paid in full and the subscription is stopped.
-        try {
-          const invId = sub.metadata.invoice_id;
-          const inv = await miGet(invId);
-          if (inv) {
-            const pays = await miPayments(invId);
-            const already = pays.some(p => p.reference === obj.id);
-            if (!already) {
-              const amt = (obj.amount_paid != null ? obj.amount_paid : 20833);
-              await fetch(sbUrl + '/rest/v1/membership_payments', {
-                method: 'POST', headers: sbHeaders({ Prefer: 'return=minimal' }),
-                body: JSON.stringify({ invoice_id: invId, email: inv.email, instalment_no: pays.length + 1, amount: amt, reference: obj.id, recorded_by: 'stripe', paid_at: new Date().toISOString() })
-              });
-            }
-            const count = (await miPayments(invId)).length;
-            if (count >= 12) {
-              await miPatch(invId, { status: 'paid' });
-              await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(subId), {
-                method: 'DELETE', headers: { Authorization: 'Bearer ' + stripeKey }
-              });
-            } else {
-              await miPatch(invId, { status: 'part_paid' });
-            }
+        const receipt = await recordMembershipInvoice(obj, sub);
+        // Stop after the 12th Stripe billing period, not after 12 ledger rows.
+        // If Stripe collected less than the annual invoice, retain the outstanding
+        // balance rather than reporting the contract as paid in full.
+        if (receipt && receipt.stripe_months >= 12) {
+          const stop = await fetch('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(subId), {
+            method: 'DELETE', headers: { Authorization: 'Bearer ' + stripeKey }
+          });
+          if (!stop.ok) {
+            const current = await fetchSubscription(subId);
+            if (!current || current.status !== 'canceled') throw new Error('Could not stop completed monthly billing');
           }
-        } catch (e) { console.log('membership_monthly payment record failed:', e.message); }
+        }
       } else if (sub) {
         await upsertSub({
           id: sub.id,
@@ -292,3 +274,4 @@ exports.handler = async (event) => {
     return { statusCode: 500, body: 'Webhook error' };
   }
 };
+
