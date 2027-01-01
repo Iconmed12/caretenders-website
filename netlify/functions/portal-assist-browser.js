@@ -26,7 +26,8 @@ function createHandler({requireMember,checkRate,enterpriseSeatOwner,fetchImpl=fe
    if(!env.CANA_BROWSER_SIGNING_KEY||!env.CANA_BROWSER_URL)return response(503,{error:'Portal browser unavailable'});
    if(event.isBase64Encoded||typeof event.body!=='string'||event.body.length>4096)return response(400,{error:'Invalid request'});
    let data;try{data=JSON.parse(event.body);}catch{return response(400,{error:'Invalid request'});}
-   if(!data||Object.keys(data).some(k=>!['action','portal','sessionId','event'].includes(k))||data.portal!=='procontract'||!['ready','sessions','status','frame','input','disconnect'].includes(data.action))return response(400,{error:'Invalid request'});
+   if(!data||Object.keys(data).some(k=>!['action','portal','sessionId','event','confirmOwnAccount'].includes(k))||data.portal!=='procontract'||!['ready','sessions','status','frame','input','disconnect'].includes(data.action))return response(400,{error:'Invalid request'});
+   if(data.action==='sessions' ? data.confirmOwnAccount!==true : data.confirmOwnAccount!==undefined)return response(400,{error:'Account authorisation confirmation required'});
    if(!enabled&&data.action!=='ready')return response(503,{error:'Portal browser unavailable'});
    if(['ready','sessions'].includes(data.action)?(data.sessionId!=null||data.event!=null):!UUID.test(data.sessionId||''))return response(400,{error:'Invalid session'});
    if(data.action==='input'){
