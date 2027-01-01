@@ -533,6 +533,17 @@ exports.handler = async (event) => {
 
     // ── 4. Complete SQ ──
     await setStatus(jobId, 'completing_sq');
+    // Portal Assist is a separate opt-in premium workflow. Ordinary Gold jobs
+    // remain untouched. A grant-checked RPC stores unverified drafts only.
+    if (process.env.PORTAL_ASSIST_CAPTURE_ENABLED === 'true') {
+      try {
+        const { capturePortalAssist } = require('../../portal-assist/integration/_portal-assist-capture');
+        await capturePortalAssist({
+          jobId, responses: responses.slice(0, questions.length), dbUrl: sbUrl,
+          serviceKey: process.env.SUPABASE_SERVICE_KEY, enabled: true
+        });
+      } catch (e) { console.log('Portal Assist draft handoff unavailable'); }
+    }
     var sqDocBase64 = null;
     var sqFileName  = null;
 
