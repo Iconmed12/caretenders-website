@@ -8,7 +8,8 @@
     wrap.dataset.initialised='true';
     var button=el('portal-connection-action'),status=el('portal-connection-status'),detail=el('portal-connection-detail'),message=el('portal-connection-message');
     var login=el('portal-login'),image=el('portal-browser-frame'),input=el('portal-browser-text'),feedback=el('portal-browser-feedback');
-    var queue=[],drainTimer=null,composing=false;
+    var queue=[],drainTimer=null,composing=false,nativeMode=false;
+    var nativeForm=el('portal-native-form'),nativeUser=el('portal-native-user'),nativePass=el('portal-native-pass'),nativeSubmit=el('portal-native-submit'),surface=el('portal-browser-surface');
     var sentinel='\u200b';
     var ready=false,workerVerified=false,pending=false,busy=false,sessionId=null,frameId=null,connected=false,timer=null;
     function display(label,copy,action){
@@ -26,7 +27,11 @@
       button.disabled=busy||(!ready&&!pending&&!sessionId);
       login.hidden=!sessionId||connected;
       if(login.hidden){image.hidden=true;image.removeAttribute('src');input.blur();input.value='';frameId=null;queue=[];feedback.textContent='';}
-      input.disabled=login.hidden;
+      input.disabled=login.hidden||nativeMode;
+      nativeForm.hidden=login.hidden||!nativeMode;
+      nativeUser.disabled=nativePass.disabled=nativeSubmit.disabled=busy||login.hidden||!nativeMode||!frameId;
+      surface.classList.toggle('portal-native-mode',nativeMode&&!login.hidden);
+      if(login.hidden){nativeUser.value='';nativePass.value='';nativeMode=false;}
       image.setAttribute('aria-disabled',String(login.hidden||image.hidden));
     }
     async function api(endpoint,body){
@@ -44,10 +49,23 @@
     function accept(data){
       if(!data||data.sessionId!==sessionId||!['awaiting_login','connected'].includes(data.status))throw Error('Unexpected browser response.');
       connected=data.status==='connected';
-      if(connected){frameId=null;image.removeAttribute('src');input.value='';queue=[];}
+      if(connected){frameId=null;image.removeAttribute('src');input.value='';nativeUser.value='';nativePass.value='';queue=[];nativeMode=false;}
       if(data.status==='awaiting_login'&&UUID.test(data.frameId||'')&&typeof data.image==='string'&&data.image.length<=3400000&&/^[A-Za-z0-9+/]+={0,2}$/.test(data.image)){
         frameId=data.frameId;image.src='data:image/jpeg;base64,'+data.image;image.hidden=false;
+        configureNative(data.loginForm);
       }
+    }
+    function configureNative(geometry){
+      var entries=[['username',nativeUser],['password',nativePass],['submit',nativeSubmit]];
+      nativeMode=entries.every(([id])=>{
+        var b=geometry?.[id];
+        return b&&[b.x,b.y,b.width,b.height].every(Number.isFinite)&&b.x>=0&&b.y>=0&&b.width>=8&&b.height>=8&&b.x+b.width<=1024&&b.y+b.height<=768;
+      });
+      if(!nativeMode)return;
+      for(var [id,element] of entries){
+        var b=geometry[id];Object.assign(element.style,{left:b.x/1024*100+'%',top:b.y/768*100+'%',width:b.width/1024*100+'%',height:b.height/768*100+'%'});
+      }
+      input.blur();input.value='';
     }
     async function refresh(){
       if(!sessionId)return;
@@ -83,7 +101,7 @@
       }
       if(queue.length>=64){feedback.textContent='Please wait for your typing to catch up.';return;}
       queue.push(event);
-      feedback.textContent='Sending input…';
+      feedback.textContent=event.type==='login'?'Signing in…':'Sending input…';
       scheduleDrain(event.type==='text'?75:0);
     }
     async function drain(){
@@ -95,12 +113,12 @@
         try{
           accept(await browser('input',{sessionId,event:{...event,frameId:id}}));
           if(!connected)await refresh();
-          if(!queue.length&&!connected)feedback.textContent='Input sent.';
+          if(!queue.length&&!connected)feedback.textContent=event.type==='login'?'ProContract has not confirmed sign-in. Check the message on the page.':'Input sent.';
         }catch(e){
           queue=[];feedback.textContent='Input was not confirmed. Click the field and try again.';
           try{if(sessionId&&!connected)await refresh();}catch{}
           throw e;
-        }finally{if(event.type==='text')event.text='';}
+        }finally{if(event.type==='text')event.text='';if(event.type==='login'){event.username='';event.password='';}}
       });
     }
     function resetCapture(){
@@ -152,7 +170,7 @@
       sessionId=data.sessionId;await refresh();
     }));
     image.addEventListener('click',e=>{
-      if(!sessionId||connected||image.hidden)return;
+      if(!sessionId||connected||image.hidden||nativeMode)return;
       var r=image.getBoundingClientRect();
       if(r.width<=0||r.height<=0)return;
       var x=Math.max(0,Math.min(1023,Math.floor((e.clientX-r.left)*1024/r.width)));
@@ -162,7 +180,14 @@
       // paste input go directly to the clicked remote field, including mobile.
       captureAt(Math.max(0,e.clientX-r.left),Math.max(0,e.clientY-r.top));
     });
+    nativeForm.addEventListener('submit',e=>{
+      e.preventDefault();if(!nativeMode||!sessionId||!frameId||busy)return;
+      var username=nativeUser.value,password=nativePass.value;
+      if(!username.trim()||!password)return;
+      nativePass.value='';enqueue({type:'login',username,password});
+    });
     image.addEventListener('keydown',e=>{
+      if(nativeMode)return;
       if(e.key==='Escape')return;
       if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
         e.preventDefault();captureAt(8,8);enqueue({type:'text',text:e.key});return;
