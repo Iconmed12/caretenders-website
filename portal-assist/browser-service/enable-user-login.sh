@@ -52,7 +52,22 @@ USER node
 CMD ["node","server.js"]
 DOCKERFILE
 docker build --network none -t cana-browser:login "$build"
-opts=(--security-opt seccomp=/opt/cana-browser/seccomp.json --security-opt no-new-privileges --cap-drop ALL --memory 1g --pids-limit 256 --read-only --tmpfs /tmp:rw,nosuid,nodev,size=512m --shm-size=128m -e HOME=/tmp -e XDG_CACHE_HOME=/tmp -e XDG_CONFIG_HOME=/tmp)
+# Playwright's stock profile allows chroot only when the container keeps
+# CAP_SYS_CHROOT. Chromium needs this syscall inside its own user namespace
+# even with all container capabilities dropped. Preserve the original profile
+# and grant only the syscall (not the container capability).
+python3 - <<'PYTHON'
+import json,pathlib,os
+p=pathlib.Path('/opt/cana-browser/seccomp.json')
+profile=json.loads(p.read_text())
+assert profile.get('defaultAction')=='SCMP_ACT_ERRNO', 'Unexpected source seccomp policy'
+assert any('chroot' in r.get('names',[]) and r.get('action')=='SCMP_ACT_ALLOW' and 'CAP_SYS_CHROOT' in r.get('includes',{}).get('caps',[]) for r in profile['syscalls']), 'Expected stock chroot rule not present'
+profile['syscalls'].append({'names':['chroot'],'action':'SCMP_ACT_ALLOW','args':[],'includes':{},'excludes':{}})
+target=pathlib.Path('/opt/cana-browser/seccomp-login.json')
+target.write_text(json.dumps(profile))
+os.chmod(target,0o600)
+PYTHON
+opts=(--security-opt seccomp=/opt/cana-browser/seccomp-login.json --security-opt no-new-privileges --cap-drop ALL --memory 1g --pids-limit 256 --read-only --tmpfs /tmp:rw,nosuid,nodev,size=512m --shm-size=128m -e HOME=/tmp -e XDG_CACHE_HOME=/tmp -e XDG_CONFIG_HOME=/tmp)
 docker run --rm --network none "${opts[@]}" cana-browser:login node --test service.test.js
 docker run --rm --network none "${opts[@]}" cana-browser:login node -e 'const {chromium}=require("playwright");(async()=>{const b=await chromium.launch({chromiumSandbox:true});try{const p=await b.newPage();await p.setContent("<input id=q>");await p.fill("#q","Cana Bids");if(await p.inputValue("#q")!=="Cana Bids")throw Error("Input test failed");console.log("SANDBOXED BROWSER READY");}finally{await b.close();}})().catch(e=>{console.error(e.message);process.exitCode=1;})'
 # Dedicated IPv4 network: only public HTTPS and DNS may originate from the
