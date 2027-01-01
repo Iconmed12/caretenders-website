@@ -21,9 +21,17 @@ function field(label,type,value,options){
  else if(type!=='textarea')input.type=type;
  input.value=value||'';input.id='sales-field-'+(++fieldId);l.htmlFor=input.id;w.append(l,input);return {w,input};
 }
+function deleteButton(action){const b=btn('Delete',action);b.classList.add('sales-danger');return b;}
+let deleting=false;
+async function deleteProspect(l){
+ if(deleting||!confirm('Delete '+l.company_name+' from Sales & Meetings? Any upcoming bookings will be cancelled and the customer notified. Membership and invoices are unaffected. Audit history is retained.'))return;
+ deleting=true;const status=$('sales-dialog').open?$('sales-dialog-status'):$('sales-status');status.textContent='Deleting prospect...';
+ try{await api({action:'delete',leadId:l.id,confirm:true});openId=null;if($('sales-dialog').open)$('sales-dialog').close();await window.loadSales();$('sales-status').textContent='Prospect deleted.';}
+ catch(e){status.textContent=e.message;}finally{deleting=false;}
+}
 function empty(parent,text){parent.append(el('div','sales-empty',text));}
 function tag(text,warn=false){return el('span','sales-tag'+(warn?' warn':''),text);}
-function row(parent,title,sub,label,action,badge){const d=el('div','sales-row'),v=el('div');v.style.minWidth='0';v.append(el('strong','',title),el('small','',sub));d.append(v);if(badge)d.append(tag(badge));if(action)d.append(btn(label,action));parent.append(d);}
+function row(parent,title,sub,label,action,badge,remove){const d=el('div','sales-row'),v=el('div');v.style.minWidth='0';v.append(el('strong','',title),el('small','',sub));d.append(v);if(badge)d.append(tag(badge));if(action){const actions=el('div','sales-row-actions');actions.append(btn(label,action));if(remove)actions.append(deleteButton(remove));d.append(actions);}parent.append(d);}
 function effectiveStage(l){return l.stage;}
 function meetingState(m){return m.status==='confirmed'&&!m.meeting_url?'Booked · link needed':states[m.status];}
 function due(l){return l.follow_up_at&&l.follow_up_at<=today()&&!['activated','closed'].includes(effectiveStage(l));}
@@ -37,7 +45,7 @@ function render(){
  const f=$('sales-filter').value,q=$('sales-search').value.trim().toLowerCase();
  const list=model.leads.filter(l=>(!q||[l.company_name,l.contact_name,l.email].join(' ').toLowerCase().includes(q))&&(f==='all'||effectiveStage(l)===f)&&(filterMode==='all'||filterMode==='due'&&due(l)||filterMode==='active'&&!['closed','activated'].includes(effectiveStage(l))||filterMode==='requests'&&model.meetings.some(m=>m.lead_id===l.id&&(m.status==='requested'||m.status==='confirmed'&&!m.meeting_url))||filterMode==='upcoming'&&model.meetings.some(m=>m.lead_id===l.id&&m.status==='confirmed'&&Date.parse(m.starts_at)>Date.now())));
  if(!list.length)empty(leads,'No prospects in this view.');
- for(const l of list){row(leads,l.company_name,l.contact_name+' · '+l.email+(due(l)?' · Follow-up due':''),'Open',()=>detail(l.id),stages[effectiveStage(l)]);}
+ for(const l of list){row(leads,l.company_name,l.contact_name+' · '+l.email+(due(l)?' · Follow-up due':''),'Open',()=>detail(l.id),stages[effectiveStage(l)],()=>deleteProspect(l));}
  const cal=$('sales-calendar');cal.replaceChildren();
  const meetings=[...model.meetings].sort((a,b)=>(a.status==='requested'?0:1)-(b.status==='requested'?0:1)||String(a.starts_at||a.created_at).localeCompare(String(b.starts_at||b.created_at)));
  if(!meetings.length)empty(cal,'No meetings booked yet.');
@@ -113,6 +121,7 @@ async function detail(id){
   b.append(el('h3','','Activity'));
   if(!d.activity.length)empty(b,'No activity yet.');
   for(const a of d.activity){const n=el('div','sales-activity');n.append(el('strong','',a.action.replaceAll('_',' ')),el('small','', ' · '+fmt(a.created_at)+' · '+a.actor));if(a.note)n.append(el('p','',a.note));b.append(n);}
+  const removal=el('div','sales-delete-footer');removal.append(deleteButton(()=>deleteProspect(l)));b.append(removal);
  }catch(e){$('sales-dialog-status').textContent=e.message;}
 }
 $('sales-new').onclick=()=>newRequest();$('sales-close').onclick=()=>{openId=null;$('sales-dialog').close();};

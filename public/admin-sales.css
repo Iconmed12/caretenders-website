@@ -19,3 +19,5 @@
 .sales-slots button[aria-pressed=true]{background:#e7f6f4;border-color:#087d80;color:#076e72}
 #sales-dialog .sales-hint{line-height:1.5}
 @media(max-width:600px){#sales-dialog .sales-form{grid-template-columns:1fr}#sales-dialog .sales-slots{grid-template-columns:repeat(3,minmax(0,1fr))}#sales-dialog .sales-meeting{padding:12px}}
+
+.sales-row-actions{display:flex;gap:6px;align-items:center;flex-shrink:0}.sales-danger{color:#a32d2d!important;border-color:#e8c9c9!important;background:#fff!important}.sales-danger:hover{background:#fff3f3!important}.sales-delete-footer{display:flex;justify-content:flex-end;border-top:1px solid #e5ebef;padding-top:14px;margin-top:16px}

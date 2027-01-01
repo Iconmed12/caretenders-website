@@ -35,3 +35,7 @@ test('availability returns only slots and no prospect details',async()=>{
  assert.equal(r.statusCode,200);assert.deepEqual(JSON.parse(r.body),{slots:['10:00']});
  }finally{global.fetch=old;if(key===undefined)delete process.env.SUPABASE_SERVICE_KEY;else process.env.SUPABASE_SERVICE_KEY=key;}
 });
+test('anonymous prospect deletion is rejected',async()=>{
+ const r=await require('../netlify/functions/admin-sales').handler({httpMethod:'POST',headers:{},body:JSON.stringify({action:'delete',leadId:'11111111-1111-1111-1111-111111111111',confirm:true})});
+ assert.equal(r.statusCode,401);
+});
