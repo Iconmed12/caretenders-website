@@ -20,3 +20,16 @@
 #portal-connections .portal-message{font-size:.78rem;line-height:1.5;color:#465c6d;margin:0;padding:0 1.4rem 1rem}
 #portal-connections .portal-message:empty{display:none}
 @media(max-width:650px){#portal-connections .portal-row{flex-wrap:wrap;padding:1rem}#portal-connections .portal-actions{width:100%;padding-left:55px;justify-content:space-between}#portal-connections .portal-heading{padding:1rem}#portal-connections .portal-message{padding:0 1rem 1rem}}
+
+#portal-connections .portal-login[hidden],#portal-connections #portal-browser-frame[hidden]{display:none!important}
+#portal-connections .portal-login{padding:1.2rem 1.4rem;border-top:1px solid var(--border);background:#f8fafb}
+#portal-connections .portal-login h3{font-size:1rem;margin:0 0 .5rem;color:#0b1929}
+#portal-connections .portal-login p{font-size:.8rem;line-height:1.5;color:#617285;margin:.4rem 0 .8rem}
+#portal-connections #portal-browser-frame{display:block;max-width:100%;width:100%;height:auto;border:1px solid #dce6eb;border-radius:8px;cursor:pointer;background:white}
+#portal-connections #portal-browser-frame:focus-visible{outline:2px solid #0891a3;outline-offset:2px}
+#portal-connections #portal-browser-entry{margin-top:1rem}
+#portal-connections #portal-browser-entry label{display:block;font-size:.8rem;font-weight:600;margin-bottom:6px}
+#portal-connections .portal-entry-controls{display:flex;gap:8px;align-items:center}
+#portal-connections #portal-browser-text{flex:1;min-width:0;padding:10px 12px;border:1px solid #dce6eb;border-radius:7px;font:inherit;background:#fff}
+#portal-connections .portal-browser-controls{display:flex;flex-wrap:wrap;gap:8px}
+#portal-connections .portal-connected{color:#0b6964;background:#e3f4f1}
