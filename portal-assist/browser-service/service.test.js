@@ -104,3 +104,15 @@ test('observed supplier home requires the exact portal origin, path and both uni
  url='https://procontract.due-north.com/Login';
  assert.equal(await classifyPage(page,cfg),'login');
 });
+
+test('signed readiness returns only the calling member and organisation session',async()=>{
+ const t=await setup();try{
+  assert.equal((await t.raw('/ready',{body:JSON.stringify(A),headers:{'content-type':'application/json'}})).status,401);
+  assert.deepEqual((await t.post('/ready',A)).value,{available:true,session:null});
+  const {sessionId}=(await t.post('/sessions',A)).value;
+  assert.equal((await t.post('/ready',A)).value.session.sessionId,sessionId);
+  assert.equal((await t.post('/ready',B)).value.session,null);
+  assert.equal((await t.post('/ready',C)).value.session,null);
+  assert.equal((await t.post('/ready',{...A,sessionId})).status,400);
+ }finally{await t.close();}
+});
