@@ -78,6 +78,24 @@
     font-size:0.85rem; font-family:'Inter',sans-serif; color:var(--navy);
     outline:none; transition:border-color 0.2s, box-shadow 0.2s; background:var(--white); width:100%;
   }
+  .form-input::placeholder, .form-textarea::placeholder, input::placeholder, textarea::placeholder { font-size:0.75rem; color:#687889; opacity:1; }
+  .form-select:has(option[value=""]:checked) { font-size:0.75rem; color:#687889; }
+  .form-select option { font-size:0.85rem; color:var(--navy); }
+  .profile-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .profile-choice { display:flex; gap:9px; align-items:flex-start; border:1px solid var(--border); border-radius:7px; padding:10px 12px; font-size:0.81rem; line-height:1.45; cursor:pointer; min-width:0; }
+  .profile-choice:has(input:checked) { background:#f1fbfb; border-color:#98d9dc; }
+  .profile-choice input { accent-color:#008e9c; margin:2px 0 0; width:15px; height:15px; flex-shrink:0; }
+  .profile-choice small { font-size:0.72rem; color:#687889; }
+  .custom-row { display:flex; gap:8px; align-items:center; margin-top:5px; }
+  .custom-row input { min-width:0; }
+  .custom-row button { background:white; border:1px solid var(--border); border-radius:7px; color:var(--navy); padding:10px 15px; font:600 0.8rem Inter,sans-serif; cursor:pointer; }
+  .custom-row button:hover { background:#f1f6f8; }
+  .region-chips { display:flex; flex-wrap:wrap; gap:7px; }
+  .region-chips:empty { display:none; }
+  .region-chip { display:inline-flex; align-items:center; gap:8px; background:#eff7f8; border:1px solid #d7e9eb; border-radius:6px; padding:5px 7px 5px 10px; font-size:0.78rem; max-width:100%; overflow-wrap:anywhere; }
+  .region-chip button { color:#305b66; background:none; border:0; font-size:1.1rem; line-height:1; padding:3px; cursor:pointer; }
+  .address-fields { margin-top:3px; }
+  @media(max-width:640px){ .profile-choices{grid-template-columns:1fr} }
   .form-input:focus, .form-textarea:focus, .form-select:focus { border-color:var(--teal); box-shadow:0 0 0 3px rgba(0,201,224,0.07); }
   .form-textarea { resize:vertical; min-height:90px; line-height:1.6; }
   .form-hint { font-size:0.76rem; color:var(--muted); line-height:1.5; }
@@ -260,7 +278,16 @@
         </div>
         <div class="form-group form-full">
           <label class="form-label">Registered address</label>
-          <input class="form-input" type="text" id="f-address" placeholder="123 High Street, Birmingham, B1 1AA">
+          <input type="hidden" id="f-address">
+          <div class="form-grid address-fields">
+            <div class="form-group form-full"><label class="form-label" for="f-address-line1">Address line 1</label><input class="form-input" id="f-address-line1" autocomplete="address-line1" placeholder="Building number and street"></div>
+            <div class="form-group form-full"><label class="form-label" for="f-address-line2">Address line 2 <span>(optional)</span></label><input class="form-input" id="f-address-line2" autocomplete="address-line2" placeholder="Building, locality or estate"></div>
+            <div class="form-group"><label class="form-label" for="f-address-country">UK country</label><select class="form-select" id="f-address-country"><option value="">Select country</option><option>England</option><option>Scotland</option><option>Wales</option><option>Northern Ireland</option><option>United Kingdom</option></select></div>
+            <div class="form-group"><label class="form-label" for="f-address-town">Town / city</label><input class="form-input" id="f-address-town" list="uk-towns" autocomplete="address-level2" placeholder="Select or type town / city"><datalist id="uk-towns"></datalist></div>
+            <div class="form-group"><label class="form-label" for="f-address-county">County / region</label><input class="form-input" id="f-address-county" list="uk-counties" autocomplete="address-level1" placeholder="Select or type county / region"><datalist id="uk-counties"></datalist></div>
+            <div class="form-group"><label class="form-label" for="f-address-postcode">Postcode</label><input class="form-input" id="f-address-postcode" autocomplete="postal-code" maxlength="10" placeholder="e.g. MK9 1AA"></div>
+          </div>
+          <span id="address-legacy" class="form-hint" hidden>Existing address is preserved until you edit these fields. Please check the individual details.</span>
         </div>
       </div>
     </div>
@@ -302,8 +329,10 @@
           <input class="form-input" type="text" id="f-ico" placeholder="ZA123456">
         </div>
         <div class="form-group form-full">
-          <label class="form-label">Regulated activities <span>(optional)</span></label>
-          <input class="form-input" type="text" id="f-regulated" placeholder="e.g. Personal care, treatment of disease, disorder or injury">
+          <label class="form-label" id="regulated-label">Regulated activities <span>(optional)</span></label>
+          <span class="form-hint">Select only activities your organisation is registered to provide.</span>
+          <input type="hidden" id="f-regulated">
+          <div class="profile-choices" id="regulated-options" role="group" aria-labelledby="regulated-label"></div>
         </div>
       </div>
     </div>
@@ -320,8 +349,9 @@
     <div class="section-body">
       <div class="form-grid">
         <div class="form-group">
-          <label class="form-label">Total number of staff</label>
-          <input class="form-input" type="text" id="f-staff" placeholder="87">
+          <label class="form-label" for="f-staff-band">Number of staff</label>
+          <input type="hidden" id="f-staff">
+          <select class="form-select" id="f-staff-band"><option value="">Select staff range</option></select>
         </div>
         <div class="form-group">
           <label class="form-label">Annual turnover range <span>(optional)</span></label>
@@ -336,12 +366,18 @@
           </select>
         </div>
         <div class="form-group form-full">
-          <label class="form-label">Services you deliver</label>
-          <textarea class="form-textarea" id="f-services" placeholder="e.g. Domiciliary care, supported living, dementia care"></textarea>
+          <label class="form-label" id="services-label">Services you deliver</label>
+          <input type="hidden" id="f-services">
+          <div class="profile-choices" id="services-options" role="group" aria-labelledby="services-label"></div>
+          <div class="custom-row"><input class="form-input" id="service-custom" aria-label="Other service" placeholder="Add another service" maxlength="120"><button id="service-add" type="button">Add</button></div>
         </div>
         <div class="form-group form-full">
-          <label class="form-label">Regions you operate in</label>
-          <input class="form-input" type="text" id="f-regions" placeholder="e.g. West Midlands, Worcestershire, Warwickshire">
+          <label class="form-label" for="region-select">Regions you operate in</label>
+          <input type="hidden" id="f-regions">
+          <select class="form-select" id="region-select"><option value="">Select a region, county or city</option></select>
+          <div id="region-chips" class="region-chips" aria-live="polite"></div>
+          <div class="custom-row"><input class="form-input" id="region-custom" aria-label="Other operating area" placeholder="Add another area" maxlength="120"><button id="region-add" type="button">Add</button></div>
+          <span class="form-hint">Select as many areas as apply. Remove an area using ×.</span>
         </div>
       </div>
     </div>
@@ -459,12 +495,14 @@
 <!-- Login library loaded here so it does not block first paint -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/member-guard.js"></script>
+<script src="/profile-options.js?v=20270101"></script>
 <script>
   const SUPABASE_URL = 'https://igpjfpncfuawikoyzfcd.supabase.co';
   const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlncGpmcG5jZnVhd2lrb3l6ZmNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA1OTE5NDEsImV4cCI6MjA5NjE2Nzk0MX0.7s3EEk5pJzwJm8jrY4c6XNN2hga2LB1AEWb_vsxNakA';
   const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
   var currentUser = null;
+  var profileOptions = window.CanaProfileOptions.init(document);
 
   // Field list for completion scoring
   var SCORED_FIELDS = [
@@ -477,7 +515,7 @@
   function updateCompletion() {
     var filled = SCORED_FIELDS.filter(function(id){
       var el = document.getElementById(id);
-      return el && el.value.trim().length > 0;
+      return id==='f-address' ? profileOptions.completeAddress() : el && el.value.trim().length > 0;
     }).length;
     var pct = Math.round((filled / SCORED_FIELDS.length) * 100);
     document.getElementById('comp-fill').style.width = pct + '%';
@@ -512,6 +550,7 @@
     var sel = document.getElementById('f-sector');
     var sector = sel ? sel.value : '';
     var care = isCareSector(sector);
+    profileOptions.sectorChanged();
     var cqc = document.getElementById('section-cqc');
     if (cqc) cqc.style.display = care ? '' : 'none';
     // Rebuild Key People role options and caption to match the sector.
@@ -537,6 +576,7 @@
       el.value = (v == null ? '' : v);
       el.disabled = true; el.classList.add('locked-field');
     });
+    profileOptions.lockAddress(shared.registered_address);
     updateCompletion();
   }
 
@@ -573,6 +613,7 @@
       var el = document.getElementById(id);
       if (el && map[id]) el.value = map[id];
     });
+    profileOptions.load(p);
     loadKeyPeople(p.key_people);
     loadContractExamples(p.contract_examples);
     updateCompletion();
@@ -762,6 +803,8 @@
     btn.disabled = true;
     btn.textContent = 'Saving...';
     try {
+      var addressError = profileOptions.validateAddress();
+      if(addressError) throw Error(addressError);
       var data = readForm();
       data.user_id = currentUser.id;
       if (window._isMemberProfile) {
@@ -770,7 +813,7 @@
         LEGAL_COLS.forEach(function(k){ delete data[k]; });
       } else {
         data.profile_complete = SCORED_FIELDS.filter(function(id){
-          var el = document.getElementById(id); return el && el.value.trim().length > 0;
+          var el = document.getElementById(id); return id==='f-address' ? profileOptions.completeAddress() : el && el.value.trim().length > 0;
         }).length === SCORED_FIELDS.length;
       }
 
@@ -887,6 +930,7 @@
   } catch(e) {}
 })();
 </script>
-<script src="/dash-nav.js" defer></script>
+<script src="/dash-nav.js?v=20270101" defer></script>
 </body>
 </html>
+
