@@ -7,7 +7,7 @@ const kinds=['test','trial','complimentary'];
 const durations=[7,14,30,90,365];
 function validate(b){
  const em=email(b.email),name=str(b.name,150),company=str(b.company,200),password=b.password;
- if(!validEmail(em)||!/^[a-z0-9.!#$%&*+/=?^_`{|}~-]+@[a-z0-9.-]+$/i.test(em)||!name||!company||typeof password!=='string'||password.length<12||Buffer.byteLength(password)>72||!kinds.includes(b.kind)||!durations.includes(b.days))return null;
+ if(!validEmail(em)||!/^[a-z0-9.!#$%&*+/=?^_`{|}~-]+@[a-z0-9.-]+$/i.test(em)||!name||!company||typeof password!=='string'||password.length<8||Buffer.byteLength(password)>72||!kinds.includes(b.kind)||!durations.includes(b.days))return null;
  return {em,name,company,password,kind:b.kind,days:b.days};
 }
 async function createAuth(v){
@@ -16,7 +16,7 @@ async function createAuth(v){
  const name=v.name.split(/\s+/);
  const r=await fetch(SB+'/auth/v1/admin/users',{method:'POST',headers:{apikey:k,Authorization:'Bearer '+k,'Content-Type':'application/json'},body:JSON.stringify({email:v.em,password:v.password,email_confirm:true,user_metadata:{full_name:v.name,first_name:name[0],last_name:name.slice(1).join(' '),company_name:v.company}})});
  if(!r.ok){const detail=await r.json().catch(()=>({}));const code=detail.code||detail.error_code;
-  if(code==='weak_password'||r.status===422&&/password.*(?:weak|easy to guess|at least|characters)/i.test(String(detail.msg||detail.message||'')))return {error:'Password rejected: choose a stronger, unique password of at least 12 characters.',status:422};
+  if(code==='weak_password'||r.status===422&&/password.*(?:weak|easy to guess|at least|characters)/i.test(String(detail.msg||detail.message||'')))return {error:'Password rejected: choose a stronger, unique password of at least 8 characters.',status:422};
   if(['email_exists','user_already_exists'].includes(code)||/already (registered|exists|been registered)/i.test(String(detail.msg||detail.message||'')))return {error:'An account with this email already exists.',status:409};
   return {error:'The authentication service could not create this login. Please try again.',status:503};
  }
@@ -30,7 +30,7 @@ exports.handler=async event=>{
   if(event.httpMethod!=='POST')return res(405,{error:'Method not allowed'});
   const b=body(event);
   if(b.action==='create'){
-   const v=validate(b);if(!v)return res(400,{error:'Enter a valid email, name, company, access type, duration and password of at least 12 characters.'});
+   const v=validate(b);if(!v)return res(400,{error:'Enter a valid email, name, company, access type, duration and password of at least 8 characters.'});
    const owners=String(process.env.ADMIN_EMAILS||'').split(',').map(x=>x.trim().toLowerCase());
    if(owners.includes(v.em)||v.em.endsWith('@staff.getcana.co.uk'))return res(409,{error:'Staff and owner accounts cannot be created here.'});
    if(!(await rpc('cana_direct_account_available',{p_email:v.em})))return res(409,{error:'This email already has a login, membership, application or team record. Use a new email.'});

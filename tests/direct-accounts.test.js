@@ -4,7 +4,7 @@ const {subIsActive}=require('../netlify/functions/_membership');
 const {validSlot}=require('../netlify/functions/_sales');
 test('validation and exact complimentary expiry',()=>{
  const b={email:'trial@example.invalid',name:'Test User',company:'Test',password:'a-long-test-password',kind:'test',days:30};
- assert.ok(validate(b));assert.equal(validate({...b,days:0}),null);assert.equal(validate({...b,kind:'owner'}),null);assert.equal(validate({...b,password:'short'}),null);assert.equal(validate({...b,email:'invalid'}),null);
+ assert.ok(validate(b));assert.ok(validate({...b,password:'Q7z!2kMv'}));assert.equal(validate({...b,password:'Q7z!2kM'}),null);assert.equal(validate({...b,days:0}),null);assert.equal(validate({...b,kind:'owner'}),null);assert.equal(validate({...b,password:'short'}),null);assert.equal(validate({...b,email:'invalid'}),null);
  assert.equal(subIsActive({product:'complimentary',status:'active',current_period_end:new Date(Date.now()-1000).toISOString()}),false);
  assert.equal(subIsActive({product:'complimentary',status:'suspended',current_period_end:new Date(Date.now()+100000).toISOString()}),false);
  assert.equal(subIsActive({product:'complimentary',status:'active',current_period_end:new Date(Date.now()+100000).toISOString()}),true);
