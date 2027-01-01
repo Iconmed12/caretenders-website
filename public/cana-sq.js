@@ -18,7 +18,7 @@ async function populateSqStep() {
       el.innerHTML =
         '<div style="text-align:center;padding:1.5rem 1rem;">' +
           '<div style="font-size:0.95rem;color:#0B1929;font-weight:700;margin-bottom:0.5rem;">Your responses are ready to generate</div>' +
-          '<div style="font-size:0.85rem;color:#6b7280;line-height:1.6;max-width:440px;margin:0 auto;">Cana will write full, tailored answers to every question in this tender using your company details. You will receive them as a Word document to review and submit.</div>' +
+          '<div style="font-size:0.85rem;color:#6b7280;line-height:1.6;max-width:440px;margin:0 auto;">Cana will prepare draft responses and, where structured PSQ questions are available, a separate draft answer sheet. Official buyer documents stay on the procurement portal.</div>' +
         '</div>';
       return;
     }
@@ -230,27 +230,11 @@ async function populateSqStep() {
 
 
   async function sqContinue() {
-    // Check declarations
-    var all = ['decl1','decl2','decl3','decl4'].every(function(id){
-      return document.getElementById(id) && document.getElementById(id).checked;
-    });
-    if (!all) {
-      document.getElementById('sq-decl-error').style.display = 'block';
-      return;
-    }
-    document.getElementById('sq-decl-error').style.display = 'none';
-    // Members skip the paywall entirely: declarations confirmed, generate now
     if (window._isMember && window._companyDetails && typeof window.memberStartGeneration === 'function') {
       window.memberStartGeneration();
       return;
     }
-    // Skip preview, go straight to paywall
-    setStep(4);
-    showState('results');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    // Update paywall to show SQ is included
-    var pNote = document.querySelector('.paywall-note');
-    if (pNote) pNote.textContent = 'Secure payment via Stripe · Responses delivered to your email as Word documents';
+    window.location.assign('/become-member.html');
   }
 
 async function confirmSqAndGenerate() {
@@ -470,75 +454,24 @@ async function confirmSqAndGenerate() {
     }).join('');
   }
 
-  // ── Client delivery checklist (after payment) ──
+  // Customer receives Cana drafts only, never buyer source files.
   async function renderClientChecklist() {
     var existing = document.getElementById('delivery-checklist');
     if (existing) existing.remove();
     if (!window._isPaid) return;
     var container = document.getElementById('responses-list');
     if (!container || !tenderId) return;
-
-    var pack = null;
     try {
       var res = await fetch('/.netlify/functions/get-delivery-pack?id=' + encodeURIComponent(tenderId),{headers:{Authorization:'Bearer '+(window._authToken||'')}});
-      if (res.ok) pack = await res.json();
-    } catch (e) { return; }
-    if (!pack) return;
-
-    var docs = pack.completion_docs || [];
-    var portal = pack.submission_portal || null;
-    window._deliveryDocs = docs;
-
-    var html = '<div id="delivery-checklist" style="border:2px solid var(--navy,#0B1929);border-radius:14px;overflow:hidden;margin-top:1.5rem;">' +
-      '<div style="background:var(--navy,#0B1929);padding:14px 20px;"><span style="color:#00C9E0;font-weight:800;font-size:0.95rem;letter-spacing:0.04em;">YOUR SUBMISSION CHECKLIST</span></div>' +
-      '<div style="padding:1.25rem;background:#fff;">';
-
-    html += '<div style="font-size:0.85rem;font-weight:800;color:var(--navy,#0B1929);margin-bottom:6px;">1. Completed by Cana</div>';
-    html += '<div style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:8px;padding:10px 14px;margin-bottom:14px;">' +
-      '<div style="font-size:0.82rem;color:var(--navy,#0B1929);padding:2px 0;">All responses above, sent to your email as Word documents.</div>' +
-      '<div style="font-size:0.82rem;font-weight:800;color:#c53030;margin-top:4px;">READ THROUGH EVERY ANSWER BEFORE SUBMITTING. Check each one reflects your business accurately.</div></div>';
-
-    if (docs.length) {
-      html += '<div style="font-size:0.85rem;font-weight:800;color:var(--navy,#0B1929);margin-bottom:6px;">2. For your completion</div>';
-      html += '<div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:8px;padding:10px 14px;margin-bottom:14px;">';
-      docs.forEach(function(d, i) {
-        html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;">' +
-          '<span style="font-size:0.82rem;color:#78350f;">☐ ' + (d.label || d.fileName || 'Document') + '</span>' +
-          '<button onclick="downloadDeliveryDoc(' + i + ')" style="border:1px solid #d6a516;background:#fff;color:#92400e;font-size:0.72rem;font-weight:700;padding:4px 12px;border-radius:6px;cursor:pointer;white-space:nowrap;">Download</button></div>';
-      });
-      html += '</div>';
-    }
-
-    html += '<div style="font-size:0.85rem;font-weight:800;color:var(--navy,#0B1929);margin-bottom:6px;">' + (docs.length ? '3' : '2') + '. Where to submit</div>';
-    html += '<div style="background:#f0fdf4;border:1.5px solid #bbf7d0;border-radius:8px;padding:10px 14px;">';
-    if (portal && portal.name) {
-      html += '<div style="font-size:0.82rem;color:#166534;">Portal: <strong>' + portal.name + '</strong></div>';
-      if (portal.url) html += '<div style="padding-top:8px;"><a href="' + portal.url + '" target="_blank" rel="noopener" style="display:inline-block;background:#166534;color:#fff;font-size:0.8rem;font-weight:700;padding:8px 16px;border-radius:7px;text-decoration:none;">Go to submission portal</a></div>';
-    } else {
-      html += '<div style="font-size:0.82rem;color:#166534;">Submit via the buyer portal stated in the tender documents.</div>';
-    }
-    if (pack.deadline) html += '<div style="font-size:0.82rem;font-weight:700;color:#c53030;padding-top:6px;">⏰ Deadline: ' + pack.deadline + '</div>';
-    html += '</div></div></div>';
-
-    container.insertAdjacentHTML('afterend', html);
+      if (!res.ok) return;
+      var pack = await res.json(), portal = pack.submission_portal || {};
+      var el = document.createElement('div'); el.id = 'delivery-checklist'; el.style.cssText='border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:1rem;line-height:1.6;';
+      var heading = document.createElement('strong'); heading.textContent='Before submitting'; el.appendChild(heading);
+      var notes = document.createElement('p'); notes.textContent='Register and express interest on your own portal before any applicable deadline. Download official documents yourself. Review all draft answers, complete pricing and declarations, check buyer clarifications and submit on the official portal.'; el.appendChild(notes);
+      if (portal.url) { var a=document.createElement('a'); a.href=portal.url; a.rel='noopener'; a.target='_blank'; a.textContent='Open procurement portal or notice'; el.appendChild(a); }
+      container.insertAdjacentElement('afterend',el);
+    } catch(e) {}
   }
-
-  window.downloadDeliveryDoc = function(i) {
-    var d = (window._deliveryDocs || [])[i];
-    if (!d || !d.data) { alert('Document unavailable'); return; }
-    try {
-      var bin = atob(d.data);
-      var bytes = new Uint8Array(bin.length);
-      for (var j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
-      var blob = new Blob([bytes], { type: d.type || 'application/octet-stream' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = d.fileName || ((d.label || 'document') + '.pdf');
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 800);
-    } catch (e) { alert('Download failed: ' + e.message); }
-  };
 
   // ── Profile pre-fill ──
   async function prefillFromProfile() {
@@ -580,3 +513,4 @@ async function confirmSqAndGenerate() {
       console.log('Profile pre-filled from company_profiles');
     } catch(e) { console.log('Profile pre-fill skipped:', e.message); }
   }
+

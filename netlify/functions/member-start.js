@@ -1,5 +1,6 @@
 // Reserve a member generation job and, when necessary, a one-off review checkout.
 const crypto = require('crypto');
+const { TERMS_VERSION } = require('./_draft-delivery');
 const { checkRate, tooMany } = require('./_rate-limit');
 const { requireMember } = require('./_require-member');
 const { enterpriseSeatOwner, companyProfileByUser, enterpriseScope } = require('./_membership');
@@ -55,7 +56,7 @@ exports.handler=async function(event){
     const quote=await pay.db('/rest/v1/rpc/reserve_cana_job',{method:'POST',body:JSON.stringify({
       p_id:requestId,p_user:user.id,p_email:user.email,p_account:account,p_scope:emails,p_review:review,p_limit:review?(limitsFor(gate.mem.sub?.plan)[review]||0):0,
       p_confirm:b.confirmPaid===true&&amount!==null,p_amount:amount,
-      p_payload:{tenderId,tenderTitle:tender.title,companyDetails:co,includeSq:false,lotName:lot?.name||null,lotRef:lot?.ref||null}
+      p_payload:{tenderId,tenderTitle:tender.title,companyDetails:co,includeSq:false,engagementVersion:b.engagementVersion===TERMS_VERSION?TERMS_VERSION:null,engagementConfirmedAt:b.engagementVersion===TERMS_VERSION?new Date().toISOString():null,lotName:lot?.name||null,lotRef:lot?.ref||null}
     })});
     if(quote.payment_required)return response(402,{paymentRequired:true,paymentAvailable:amount!==null,amount:priceFor(review),checkoutAmount:amount,error:amount===null?'Additional review checkout is not enabled yet. Contact Cana for payment arrangements.':'Your included reviews are used. Pay for this additional review before it is ordered.'});
     const job=await pay.loadJob(quote.job_id);
@@ -68,3 +69,4 @@ exports.handler=async function(event){
     return response(200,result(job));
   }catch(e){console.error('Member generation:',e.message);return response(500,{error:'Could not start your request. Please try again or contact Cana.'});}
 };
+

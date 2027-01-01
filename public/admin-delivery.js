@@ -1,6 +1,6 @@
 // Client completion pack: documents the CLIENT must complete themselves
 // (Form of Tender, appendices, pricing schedules) plus the submission portal.
-// Sent with the Cana delivery email as a checklist. Split per tender.
+// Internal reference only. Customers receive the portal details, not buyer documents.
 
 var deliveryState = { docs: [], portal: { name: '', url: '' } };
 var DELIVERY_FILE_CAP = 10 * 1024 * 1024;   // 10MB per file
@@ -13,6 +13,10 @@ function loadDeliveryPack(t) {
   var urlInp = document.getElementById('deliveryPortalUrl');
   if (nameSel) nameSel.value = deliveryState.portal.name || '';
   if (urlInp) urlInp.value = deliveryState.portal.url || '';
+  var interest = document.getElementById('deliveryInterestDeadline');
+  var submission = document.getElementById('deliverySubmissionDeadline');
+  if (interest) interest.value = deliveryState.portal.interest_deadline || '';
+  if (submission) submission.value = deliveryState.portal.submission_deadline || '';
   renderDeliveryFiles();
 }
 
@@ -43,7 +47,7 @@ function renderDeliveryFiles() {
     var mb = (total / (1024 * 1024)).toFixed(1);
     totalEl.textContent = deliveryState.docs.length + ' file' + (deliveryState.docs.length === 1 ? '' : 's') + ' · ' + mb + 'MB total';
     totalEl.style.color = total > DELIVERY_TOTAL_WARN ? '#dc2626' : 'var(--text-light)';
-    if (total > DELIVERY_TOTAL_WARN) totalEl.textContent += ', over 25MB, email may reject attachments';
+    if (total > DELIVERY_TOTAL_WARN) totalEl.textContent += ', large internal reference pack';
   }
 }
 
@@ -99,6 +103,8 @@ async function saveDeliveryPack() {
   var urlInp = document.getElementById('deliveryPortalUrl');
   deliveryState.portal.name = nameSel ? nameSel.value : '';
   deliveryState.portal.url = urlInp ? (urlInp.value || '').trim() : '';
+  deliveryState.portal.interest_deadline = document.getElementById('deliveryInterestDeadline').value || '';
+  deliveryState.portal.submission_deadline = document.getElementById('deliverySubmissionDeadline').value || '';
 
   if (deliveryState.portal.url && !/^https?:\/\//i.test(deliveryState.portal.url)) {
     deliveryState.portal.url = 'https://' + deliveryState.portal.url;
@@ -129,3 +135,4 @@ async function saveDeliveryPack() {
     showToast('Save failed: ' + e.message, 'error');
   }
 }
+

@@ -1,5 +1,6 @@
 const { Document, Packer, Paragraph, TextRun, BorderStyle, AlignmentType, HeadingLevel } = require('docx');
-const JSZip = require('jszip');
+const { authoredAttachments, submissionHtml, draftPsqRows, escapeHtml } = require('./_draft-delivery');
+const { companyProfileByUser, enterpriseSeatOwner } = require('./_membership');
 
 exports.handler = async (event) => {
   const sbKey  = (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY);
@@ -531,204 +532,43 @@ exports.handler = async (event) => {
       });
     }
 
-    // ── 4. Complete SQ ──
+    // Draft a new Cana-authored answer sheet, not a copy of the buyer's form.
     await setStatus(jobId, 'completing_sq');
     var sqDocBase64 = null;
-    var sqFileName  = null;
-
-    // Resolve storagePath, might be missing if uploaded before storagePath was saved
-    var sqStoragePath = (tender.sq_data && tender.sq_data.storagePath) ||
-      (tender.sq_data && tender.sq_data.fileName ? tenderId + '/' + tender.sq_data.fileName : null);
-
-    console.log('SQ debug, includeSq:', includeSq,
-      '| sq_data exists:', !!(tender.sq_data),
-      '| storagePath:', tender.sq_data && tender.sq_data.storagePath,
-      '| fileName:', tender.sq_data && tender.sq_data.fileName,
-      '| resolved path:', sqStoragePath);
-
-    // SQ_FEATURE_PAUSED: the automated SQ (PSQ) fill is intentionally disabled.
-    // PSQ documents are completed manually by the Cana team, not by the engine.
-    // The old inline fill logic below is left in place but never runs (guarded by
-    // false); it also referenced helpers that were never defined, so it could
-    // only ever fail silently. Keeping it off avoids that and matches the manual
-    // process. Do not re-enable without rebuilding the fill helpers.
-    if (false && includeSq && tender.sq_data && sqStoragePath) {
+    try {
+      var seat = await enterpriseSeatOwner(claimed.client_email, claimed.request_user_id);
+      var profile = await companyProfileByUser(seat?.owner_user_id || claimed.request_user_id) || {};
+      // Scope vault lookup to the verified member or their current shared company owner.
+      // The Vault currently stores metadata, not extracted policy text; names and dates
+      // are pointers for human verification, never proof of an insurance or legal claim.
+      var vaultContext = '';
       try {
-        // URL-encode path segments (handles spaces, parentheses in filenames)
-        var encodedSqPath = sqStoragePath.split('/').map(function(seg){ return encodeURIComponent(seg); }).join('/');
-        console.log('Fetching SQ from storage:', encodedSqPath);
-        var docRes = await fetch(sbUrl + '/storage/v1/object/sq-docs/' + encodedSqPath, {
-          headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey }
-        });
-        console.log('SQ storage fetch status:', docRes.status);
-        if (docRes.ok) {
-          var docBuf = Buffer.from(await docRes.arrayBuffer());
-          var zip = await JSZip.loadAsync(docBuf);
-          var xml = await zip.file('word/document.xml').async('string');
-          var chData = co.chData || {};
-
-          // ── Simple placeholder replacement ──
-          // Replaces [Insert X] style placeholders AND empty table cells
-          var fillData = {
-            name:           clientName,
-            company_name:   clientName,
-            company_number: chData.company_number || co.company_number || '',
-            address:        chData.registered_address || '',
-            cqc:            co.cqc || '',
-            email:          clientEmail,
-            staff:          co.staff || ''
-          };
-
-          // 1. Replace [Insert name] / [Insert company name] style placeholders
-          xml = xml.replace(/\[Insert(?:\s+(?:your\s+)?(?:company\s+)?name)?\]/gi, function() {
-            return clientName || '[Company Name]';
-          });
-          xml = xml.replace(/\[Insert(?:\s+company)?\s+number\]/gi, fillData.company_number || '');
-          xml = xml.replace(/\[Insert(?:\s+registered)?\s+address\]/gi, fillData.address || '');
-          xml = xml.replace(/\[Insert\s+date\]/gi, new Date().toLocaleDateString('en-GB'));
-          xml = xml.replace(/\[Insert\s+CQC[^\]]*\]/gi, fillData.cqc || '');
-
-          // ── SQ FILL ENGINE v2: handles right-cell, below-cell, and contract grids ──
-          function rowTextLocal(row) {
-            var t=''; var m; var tp=/<w:t[^>]*>([^<]*)<\/w:t>/g;
-            while((m=tp.exec(row))!==null) t+=m[1]+' ';
-            return t.replace(/\s+/g,' ').trim();
-          }
-          function getCells(row){ return row.match(/<w:tc[ >][\s\S]*?<\/w:tc>/g) || []; }
-          function cellTxt(cell){
-            var t=''; var m; var tp=/<w:t[^>]*>([^<]*)<\/w:t>/g;
-            while((m=tp.exec(cell))!==null) t+=m[1]+' ';
-            return t.replace(/\s+/g,' ').trim();
-          }
-          function fillable(txt){
-            var t=(txt||'').trim();
-            if(t==='') return true;
-            if(/\[insert/i.test(t)) return true;
-            if(/yes\s*\/?\s*no/i.test(t)&&t.length<40) return true;
-            if(/click here|enter text|\.{4,}|_{4,}/i.test(t)) return true;
-            return false;
-          }
-          function writeCell(row, cellIdx, answer){
-            var cells=getCells(row);
-            if(!cells||cellIdx>=cells.length) return row;
-            var target=cells[cellIdx];
-            var tcPrM=target.match(/<w:tcPr[\s\S]*?<\/w:tcPr>/);
-            var tcPr=tcPrM?tcPrM[0]:'';
-            var esc=String(answer).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-            var isFlag=/^\[INSERT:/.test(String(answer).trim());
-            var rPr=isFlag?'<w:rPr><w:b/><w:color w:val="C00000"/></w:rPr>':'<w:rPr><w:b/></w:rPr>';
-            var newCell='<w:tc>'+tcPr+'<w:p><w:r>'+rPr+'<w:t xml:space="preserve">'+esc+'</w:t></w:r></w:p></w:tc>';
-            var pos=row.lastIndexOf(target);
-            return row.substring(0,pos)+newCell+row.substring(pos+target.length);
-          }
-
-          // Contract grid field-label -> which saved field to use
-          function contractFieldFor(label){
-            var l=label.toLowerCase();
-            if(/name of customer|customer organisation who signed/.test(l)) return 'customer';
-            if(/name of supplier who signed/.test(l)) return '__supplier__';
-            if(/point of contact/.test(l)) return 'contact_name';
-            if(/position in the customer/.test(l)) return 'contact_position';
-            if(/e-?mail address/.test(l)) return 'contact_email';
-            if(/description of (the )?(contract|agreement)/.test(l)) return 'description';
-            if(/(contract|agreement) start date/.test(l)) return 'start';
-            if(/(contract|agreement) (completion|end) date/.test(l)) return 'end';
-            if(/(estimated )?(contract|agreement) value/.test(l)) return 'value';
-            return null;
-          }
-
-          var ceArr = co.contract_examples;
-          if(typeof ceArr==='string'){ try{ ceArr=JSON.parse(ceArr); }catch(e){ ceArr=null; } }
-          if(!Array.isArray(ceArr)) ceArr=[];
-
-          // Split into rows and process
-          var rows = xml.split(/(<w:tr[ >][\s\S]*?<\/w:tr>)/);
-          var contractIdx = -1; // which contract block we're in (0,1,2)
-
-          for(var ri=0; ri<rows.length; ri++){
-            if(!/^<w:tr[ >]/.test(rows[ri])) continue;
-            var qText = rowTextLocal(rows[ri]);
-            if(!qText) continue;
-
-            // Detect contract block headers: "Contract 1/2/3" or "Agreement 1/2/3"
-            var cMatch = qText.match(/^(contract|agreement)\s*([123])\b/i);
-            if(cMatch){ contractIdx = parseInt(cMatch[2]) - 1; continue; }
-
-            var cells = getCells(rows[ri]);
-
-            // CASE A: contract grid field row (label cell + empty answer cell, inside a contract block)
-            if(contractIdx >= 0){
-              var cf = contractFieldFor(qText);
-              if(cf && cells.length >= 2){
-                var ex = ceArr[contractIdx];
-                var val;
-                if(cf === '__supplier__'){ val = clientName; }
-                else if(ex && ex[cf]){ val = ex[cf]; }
-                else { val = ex ? '[INSERT: ' + qText.replace(/:$/,'') + ']' : '[INSERT: ' + qText.replace(/:$/,'') + ']'; }
-                rows[ri] = writeCell(rows[ri], cells.length-1, val);
-                continue;
-              }
-            }
-
-            // CASE B: label + answer in the SAME row (answer cell to the right is fillable)
-            if(cells.length >= 2){
-              var lastTxt = cellTxt(cells[cells.length-1]);
-              var labelTxt = cellTxt(cells[0]);
-              // only if last cell is fillable and the label cell carries the question text
-              if(fillable(lastTxt) && labelTxt && labelTxt.length > 3){
-                for(var qi=0; qi<QA_MAP.length; qi++){
-                  if(QA_MAP[qi].pat.test(qText)){
-                    rows[ri] = writeCell(rows[ri], cells.length-1, QA_MAP[qi].ans);
-                    break;
-                  }
-                }
-                continue;
-              }
-            }
-
-            // CASE C: question row, answer in the NEXT row (classic PSQ below-layout)
-            for(var qj=0; qj<QA_MAP.length; qj++){
-              if(QA_MAP[qj].pat.test(qText)){
-                var nj=ri+1;
-                while(nj<rows.length && !/^<w:tr[ >]/.test(rows[nj])) nj++;
-                if(nj<rows.length){
-                  var aTxt=rowTextLocal(rows[nj]);
-                  if(fillable(aTxt)){
-                    var ncells=getCells(rows[nj]);
-                    rows[nj]=writeCell(rows[nj], ncells.length-1, QA_MAP[qj].ans);
-                    ri=nj;
-                  }
-                }
-                break;
-              }
-            }
-          }
-          xml = rows.join('');
-
-          // 3. Signature block: fill simple labelled single-cell rows on the same row
-          var sigRows = /(<w:tr[ >][\s\S]*?<\/w:tr>)/g;
-          xml = xml.replace(sigRows, function(row) {
-            var t = rowText(row).trim().toLowerCase();
-            if (/^email\s*$/.test(t.replace(/\s+/g,' ').split(' ').slice(0,1).join(' ')) && t.length < 30 && t.indexOf('email') === 0) return setRowAnswer(row, clientEmail);
-            if (t === 'date' || t.indexOf('date ') === 0 && t.length < 20) return setRowAnswer(row, new Date().toLocaleDateString('en-GB'));
-            if (t === 'name' || (t.indexOf('name') === 0 && t.length < 20)) return setRowAnswer(row, '[INSERT: full name of signatory]');
-            if (t === 'role' || (t.indexOf('role') === 0 && t.length < 20)) return setRowAnswer(row, '[INSERT: role of signatory]');
-            return row;
-          });
-
-          console.log('SQ fill complete');
-
-          zip.file('word/document.xml', xml);
-          sqDocBase64 = (await zip.generateAsync({ type:'nodebuffer', compression:'DEFLATE' })).toString('base64');
-          sqFileName = (tender.sq_data.fileName||'SQ').replace('.docx','') + '_Completed.docx';
+        var ownerId = seat?.owner_user_id || claimed.request_user_id;
+        var vr = await fetch(sbUrl + '/rest/v1/vault_documents?user_id=eq.' + encodeURIComponent(ownerId) + '&select=doc_label,doc_type,expiry_date,review_date&limit=100', {headers:{apikey:sbKey,Authorization:'Bearer '+sbKey}});
+        if (vr.ok) vaultContext = '\nVault document metadata only (verify contents and validity; do not infer facts from a file label): ' + JSON.stringify(await vr.json()).slice(0,6000);
+      } catch(e) {}
+      var psqEvidence = Object.fromEntries(Object.entries(profile).filter(([k]) => ['company_name','company_number','registered_address','services','regions','total_staff','founded_year','experience','achievements','policies','accreditations','key_people','contract_examples','kpis','social_value','cqc_status'].includes(k)));
+      var psqRows = await draftPsqRows(tender.sq_data, profile, JSON.stringify(psqEvidence) + vaultContext, callAI);
+      if (psqRows.length) {
+        var psqChildren = [
+          new Paragraph({text:'Cana | PSQ / SQ draft answers', heading:HeadingLevel.TITLE}),
+          new Paragraph({text:(tender.title || 'Tender') + (lotName ? ' - ' + lotName : '')}),
+          new Paragraph({text:'Organisation: ' + clientName}),
+          new Paragraph({children:[new TextRun({text:'DRAFT ONLY. Compare question references with the current official questionnaire. Check every answer, fill missing information, and personally complete declarations, signatures, pricing and any online or Central Digital Platform requirements. Cana has not submitted anything.',bold:true,color:'C00000'})]})
+        ];
+        for (const r of psqRows) {
+          psqChildren.push(new Paragraph({text:[r.section,r.ref,r.question].filter(Boolean).join(' | '),heading:HeadingLevel.HEADING_2}));
+          psqChildren.push(new Paragraph({text:r.answer}));
         }
-      } catch(e) { console.log('SQ fill failed:', e.message); }
-    }
+        sqDocBase64 = (await Packer.toBuffer(new Document({sections:[{children:psqChildren}]}))).toString('base64');
+      }
+    } catch (e) { console.log('PSQ draft unavailable:', e.message); }
 
     // ── 5. Build responses Word document ──
     await setStatus(jobId, 'building_documents');
     var docBase64 = null;
     try {
+      if (!responses.length) throw new Error('No quality questions available');
       var children = [];
       children.push(new Paragraph({
         children: [new TextRun({ text: 'CANA', bold: true, size: 20, color: '00C9E0', font: 'Arial' })],
@@ -799,54 +639,10 @@ exports.handler = async (event) => {
     // ── 6. Send emails ──
     await setStatus(jobId, 'sending_email');
 
-    var attachments = [];
-    if (docBase64)   attachments.push({ filename: 'Cana_Tender_Responses.docx', content: docBase64 });
-    if (sqDocBase64) attachments.push({ filename: sqFileName || 'SQ_Completed.docx', content: sqDocBase64 });
-
-    // ── Completion pack (additive, fully guarded, never blocks the send) ──
-    // tender was loaded with select=*, so completion_docs/submission_portal are present.
-    var packChecklistHtml = '';
-    try {
-      var completionDocs = (tender && Array.isArray(tender.completion_docs)) ? tender.completion_docs : [];
-      var portal = (tender && tender.submission_portal) || null;
-      var packBytes = attachments.reduce(function(sum, a){ return sum + Math.ceil((a.content||'').length * 0.75); }, 0);
-      var skippedPack = [];
-      completionDocs.forEach(function(d) {
-        if (!d || !d.data) return;
-        var bytes = Math.ceil((d.data||'').length * 0.75);
-        if (packBytes + bytes > 35 * 1024 * 1024) { skippedPack.push(d.fileName || d.label); return; }
-        attachments.push({ filename: d.fileName || ((d.label || 'document') + '.pdf'), content: d.data });
-        packBytes += bytes;
-      });
-      if (skippedPack.length) console.log('Pack docs skipped (size):', skippedPack.join(', '));
-
-      if (completionDocs.length || (portal && portal.name)) {
-        packChecklistHtml += '<div style="border:2px solid #0B1929;border-radius:10px;overflow:hidden;margin-bottom:20px;">' +
-          '<div style="background:#0B1929;padding:12px 16px;"><span style="color:#00C9E0;font-weight:800;font-size:14px;letter-spacing:0.04em;">YOUR SUBMISSION CHECKLIST</span></div>' +
-          '<div style="padding:16px;">';
-        if (completionDocs.length) {
-          packChecklistHtml += '<div style="font-size:13px;font-weight:800;color:#0B1929;margin-bottom:6px;">Attached for your completion</div>' +
-            '<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;margin-bottom:14px;">';
-          completionDocs.forEach(function(d) {
-            packChecklistHtml += '<div style="font-size:13px;color:#78350f;padding:3px 0;">&#9744; ' + (d.label || d.fileName || 'Document') + ': complete, sign and include with your submission</div>';
-          });
-          packChecklistHtml += '</div>';
-        }
-        packChecklistHtml += '<div style="font-size:13px;font-weight:800;color:#0B1929;margin-bottom:6px;">Where to submit</div>' +
-          '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px 14px;">';
-        if (portal && portal.name) {
-          packChecklistHtml += '<div style="font-size:13px;color:#166534;padding:2px 0;">Portal: <strong>' + portal.name + '</strong></div>';
-          if (portal.url) packChecklistHtml += '<div style="padding:8px 0 2px;"><a href="' + portal.url + '" style="display:inline-block;background:#166534;color:#fff;font-size:13px;font-weight:700;padding:8px 16px;border-radius:7px;text-decoration:none;">Go to submission portal &rarr;</a></div>';
-        } else {
-          packChecklistHtml += '<div style="font-size:13px;color:#166534;">Submit via the buyer portal stated in the tender documents.</div>';
-        }
-        if (tender && tender.deadline) packChecklistHtml += '<div style="font-size:13px;font-weight:700;color:#c53030;padding-top:6px;">&#9200; Deadline: ' + tender.deadline + '</div>';
-        packChecklistHtml += '</div></div></div>';
-      }
-    } catch (packErr) {
-      console.log('Completion pack step failed (non-fatal, email still sends):', packErr.message);
-      packChecklistHtml = '';
-    }
+    // Fail visibly rather than email an empty response document as completed work.
+    if (!docBase64 && !sqDocBase64) { await setStatus(jobId, 'error'); return; }
+    var attachments = authoredAttachments(docBase64, sqDocBase64);
+    var packChecklistHtml = submissionHtml(tender, !!sqDocBase64);
 
     // Order reference (derived from the job id, so it matches the customer's Bid
     // History and the admin Orders screen) and a London-time generation stamp.
@@ -856,19 +652,19 @@ exports.handler = async (event) => {
     var emailHtml = '<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;">' +
       '<div style="background:#0B1929;padding:24px;border-radius:8px 8px 0 0;"><h1 style="color:#00C9E0;margin:0;">Cana</h1></div>' +
       '<div style="background:#fff;padding:28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 8px 8px;">' +
-      '<h2 style="color:#0B1929;margin:0 0 12px;">Your documents are attached</h2>' +
-      '<p style="color:#374151;margin:0 0 8px;"><strong>Tender:</strong> ' + (tender.title||'') + '</p>' +
-      '<p style="color:#374151;margin:0 0 8px;"><strong>Organisation:</strong> ' + clientName + '</p>' +
+      '<h2 style="color:#0B1929;margin:0 0 12px;">Your Cana draft answers are attached</h2>' +
+      '<p style="color:#374151;margin:0 0 8px;"><strong>Tender:</strong> ' + escapeHtml(tender.title||'') + '</p>' +
+      '<p style="color:#374151;margin:0 0 8px;"><strong>Organisation:</strong> ' + escapeHtml(clientName) + '</p>' +
       '<p style="color:#374151;margin:0 0 20px;"><strong>Reference:</strong> ' + orderRef + ' &nbsp;|&nbsp; <strong>Generated:</strong> ' + generatedAt + '</p>' +
       '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:14px;margin-bottom:20px;">' +
       '<div style="font-weight:700;color:#166534;margin-bottom:8px;">📎 ' + attachments.length + ' Word document' + (attachments.length>1?'s':'') + ' attached</div>' +
-      (docBase64 ? '<div style="font-size:13px;color:#166534;padding:2px 0;">✓ Cana_Tender_Responses.docx</div>' : '') +
-      (sqDocBase64 ? '<div style="font-size:13px;color:#166534;padding:2px 0;">✓ ' + (sqFileName||'SQ_Completed.docx') + '</div>' : '') +
+      (docBase64 ? '<div style="font-size:13px;color:#166534;padding:2px 0;">✓ Cana_Tender_Responses_Draft.docx</div>' : '') +
+      (sqDocBase64 ? '<div style="font-size:13px;color:#166534;padding:2px 0;">✓ ' + 'Cana_PSQ_Draft_Answers.docx' + '</div>' : '') +
       '</div>' +
       packChecklistHtml +
       '<div style="background:#fefce8;border:1px solid #fde047;border-radius:8px;padding:14px;margin-bottom:20px;">' +
       '<strong style="color:#854d0e;">Before you submit:</strong>' +
-      '<div style="font-size:13px;color:#92400e;margin-top:6px;line-height:1.8;">• Confirm all factual claims against your records, including any [CONFIRM] or [INSERT] flags<br>• Sign all declaration sections<br>• Attach required certificates</div>' +
+      '<div style="font-size:13px;color:#92400e;margin-top:6px;line-height:1.8;">• Confirm all factual claims against your records, including any [CONFIRM] or [INSERT] flags<br>• Complete and sign official declarations yourself<br>• Complete pricing and attach your required certificates from your own records</div>' +
       '</div>' +
       '<p style="color:#9ca3af;font-size:11px;text-align:center;">Cana | hello@getcana.co.uk</p>' +
       '</div></div>';
@@ -881,7 +677,7 @@ exports.handler = async (event) => {
         var r1 = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { Authorization: 'Bearer ' + RESEND, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: 'Cana <' + FROM + '>', to: clientEmail, subject: '📄 Your Cana documents: ' + (tender.title||'').substring(0,50) + (lotName ? ' - ' + lotName : ''), html: emailHtml, attachments })
+          body: JSON.stringify({ from: 'Cana <' + FROM + '>', to: clientEmail, subject: '📄 Your Cana bid drafts: ' + (tender.title||'').substring(0,50) + (lotName ? ' - ' + lotName : ''), html: emailHtml, attachments })
         });
         clientDelivered = r1.ok;
         console.log('Client email:', r1.status);
@@ -894,7 +690,7 @@ exports.handler = async (event) => {
       var subjectPrefix, banner;
       if (orderTier === 'review_docs') {
         subjectPrefix = 'REVIEW + DOC COMPLETION: ';
-        banner = '<div style="background:#fee2e2;border:2px solid #dc2626;border-radius:8px;padding:14px 16px;margin-bottom:16px;color:#991b1b;font-weight:700;">FULL TENDER REVIEW PURCHASED (£750 add-on). The client has paid for us to: (1) review and sharpen their responses, AND (2) complete their SQ and all other required tender documents, EXCLUDING pricing. Documents are attached. Please action within agreed turnaround.</div>';
+        banner = '<div style="background:#fee2e2;border:2px solid #dc2626;border-radius:8px;padding:14px 16px;margin-bottom:16px;color:#991b1b;font-weight:700;">FULL TENDER REVIEW PURCHASED (£750 add-on). The client has paid for us to: (1) review and sharpen their responses, AND (2) review their SQ draft and supporting documents, EXCLUDING pricing, declarations and signatures. Cana drafts are attached; official documents remain on the buyer portal. Please action within agreed turnaround.</div>';
       } else if (orderTier === 'review') {
         if (reviewSource === 'included') {
           // Free with the member's plan (no payment). Scope tells the team how
@@ -957,3 +753,4 @@ exports.handler = async (event) => {
     if (jobId) await setStatus(jobId, 'error');
   }
 };
+

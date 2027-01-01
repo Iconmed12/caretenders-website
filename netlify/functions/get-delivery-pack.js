@@ -1,4 +1,5 @@
 const {requireMember}=require('./_require-member');
+const {portalInfo}=require('./_draft-delivery');
 // Returns the completion pack (documents + portal + deadline) for ONE tender.
 // Kept separate from get-tenders so the public feed never carries base64 payloads.
 
@@ -20,7 +21,7 @@ exports.handler = async (event) => {
     const supabase = createClient('https://igpjfpncfuawikoyzfcd.supabase.co', (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY));
     const { data, error } = await supabase
       .from('tenders')
-      .select('id,title,deadline,completion_docs,submission_portal')
+      .select('id,title,deadline,submission_portal,link,source_url')
       .eq('id', id).in('status',['live','open','closing','urgent'])
       .single();
 
@@ -33,11 +34,12 @@ exports.handler = async (event) => {
         id: data.id,
         title: data.title,
         deadline: data.deadline,
-        completion_docs: data.completion_docs || [],
-        submission_portal: data.submission_portal || null
+        completion_docs: [],
+        submission_portal: portalInfo(data)
       })
     };
   } catch (err) {
     return { statusCode: 500, headers: cors, body: JSON.stringify({ error: err.message }) };
   }
 };
+

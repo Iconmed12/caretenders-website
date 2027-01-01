@@ -54,7 +54,7 @@
     { key: 'pending',              label: 'Payment confirmed',           icon: '💳' },
     { key: 'processing',           label: 'Reading tender specification', icon: '📄' },
     { key: 'generating_responses', label: 'Writing bid responses',        icon: '✍️' },
-    { key: 'completing_sq',        label: 'Completing your SQ',           icon: '📋' },
+    { key: 'completing_sq',        label: 'Preparing draft PSQ answers',           icon: '📋' },
     { key: 'building_documents',   label: 'Building Word documents',      icon: '📝' },
     { key: 'sending_email',        label: 'Sending to your email',        icon: '📧' },
     { key: 'complete',             label: 'Done!',                        icon: '✅' }
@@ -393,6 +393,14 @@
       if (src && dst) dst.innerHTML = src.innerHTML;
     });
 
+    var deadlineBox = document.getElementById('member-portal-deadlines');
+    if (deadlineBox && tenderData) {
+      var p = tenderData.submission_portal || {};
+      var local = function(v){ return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v||'') ? v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)+' at '+v.slice(11)+' UK time' : ''; };
+      deadlineBox.textContent = 'Register and express interest using your own portal account before any applicable deadline. ' +
+        'Expression of interest: ' + (local(p.interest_deadline)||'check buyer portal') + '. Submission: ' + (local(p.submission_deadline)||tenderData.deadline||'check buyer portal') + '. Check the latest clarifications before submission.';
+      if (p.url) { var a = document.createElement('a'); a.href=p.url; a.target='_blank'; a.rel='noopener'; a.textContent=' Open procurement portal or notice'; deadlineBox.appendChild(a); }
+    }
     // Membership status card. Shows the plan: Access / Pro / Gold.
     var planLabel = document.getElementById('member-plan-label');
     var renewsLabel = document.getElementById('member-renews-label');
@@ -488,7 +496,7 @@
       // PSQ and documents stays the paid £750 service.
       if (fullDesc) fullDesc.textContent = f > 0
         ? 'A bid specialist comprehensively reviews your PSQ and tender responses against the scoring criteria.'
-        : 'Comprehensive review of your tender responses, alongside completion of your PSQ and supporting tender documentation. Pricing remains your responsibility.';
+        : 'Comprehensive review of your tender responses, PSQ drafts and supporting documentation. Pricing, declarations and submission remain your responsibility.';
       if (fullNote) fullNote.textContent = f > 0
         ? (f + ' of ' + fLimit + ' included this year' + sharedTag)
         : 'Your included full tender review is used for this year · £750';
@@ -582,7 +590,7 @@
       try {
         var res = await fetch('/.netlify/functions/member-start', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tenderId: tenderId, includeSq: false, companyDetails: companyDetails, accessToken: window._authToken || '', wantsReview: false, lotName:lot.name, lotRef:lot.ref, requestId:crypto.randomUUID() })
+          body: JSON.stringify({ tenderId: tenderId, includeSq: false, companyDetails: companyDetails, accessToken: window._authToken || '', wantsReview: false, lotName:lot.name, lotRef:lot.ref, requestId:crypto.randomUUID(), engagementVersion:"draft-engagement-2027-01-01" })
         });
         var data = await res.json();
         if (!res.ok || !data.member) throw new Error(data.error || 'Membership could not be verified');
@@ -634,7 +642,7 @@
       var storageKey='cana-review-request:'+tenderId+':'+(type||'none');
       var requestRef=sessionStorage.getItem(storageKey)||crypto.randomUUID();
       sessionStorage.setItem(storageKey,requestRef);
-      var request = {tenderId,companyDetails,includedReview:type,requestId:requestRef};
+      var request = {tenderId,companyDetails,includedReview:type,requestId:requestRef,engagementVersion:"draft-engagement-2027-01-01"};
       async function submit() {
         var r=await fetch('/.netlify/functions/member-start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(window._authToken||'')},body:JSON.stringify(request)});
         return {status:r.status,ok:r.ok,data:await r.json()};

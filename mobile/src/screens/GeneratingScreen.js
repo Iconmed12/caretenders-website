@@ -13,7 +13,7 @@ const STEPS = [
   { title: 'Document analysis', body: 'Tender documents and requirements analysed.' },
   { title: 'Question extraction', body: 'Identifying questions and evaluation criteria.' },
   { title: 'Organisation profile', body: "Applying your organisation's information." },
-  { title: 'Response generation', body: 'Preparing your draft responses and tender pack.' },
+  { title: 'Response generation', body: 'Preparing your Cana draft responses.' },
 ];
 
 function initialsOf(user) {
@@ -261,3 +261,4 @@ const s = StyleSheet.create({
   retry: { backgroundColor: c.brand, borderRadius: 10, paddingVertical: 14, paddingHorizontal: 26, marginTop: 20 },
   retryText: { fontSize: 15, fontWeight: '700', color: '#ffffff' },
 });
+

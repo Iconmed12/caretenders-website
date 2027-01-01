@@ -4,6 +4,8 @@
 const { createClient } = require('@supabase/supabase-js');
 const { requireAdmin, logAudit } = require('./_admin-auth');
 
+const { validLocal, safeUrl } = require('./_draft-delivery');
+
 const ALLOWED_FIELDS = [
   'cana_docs', 'cana_questions', 'sq_data',
   'completion_docs', 'submission_portal', 'status', 'rejected_at'
@@ -30,6 +32,13 @@ exports.handler = async (event) => {
     for (const k of Object.keys(fields)) {
       if (ALLOWED_FIELDS.includes(k)) update[k] = fields[k];
     }
+    if (Object.prototype.hasOwnProperty.call(update, 'submission_portal') && update.submission_portal !== null) {
+      const p = update.submission_portal;
+      if (!p || typeof p !== 'object' || Array.isArray(p) || (p.url && !safeUrl(p.url)) || ['interest_deadline','submission_deadline'].some(k => p[k] && !validLocal(p[k]))) {
+        return { statusCode: 400, headers: cors, body: JSON.stringify({error:'Use a valid HTTPS portal link and valid UK date/time values'}) };
+      }
+      update.submission_portal = {name:String(p.name||'').slice(0,160),url:safeUrl(p.url),interest_deadline:validLocal(p.interest_deadline),submission_deadline:validLocal(p.submission_deadline)};
+    }
     if (!Object.keys(update).length) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'No allowed fields supplied' }) };
 
     const supabase = createClient('https://igpjfpncfuawikoyzfcd.supabase.co', (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY));
@@ -41,3 +50,4 @@ exports.handler = async (event) => {
     return { statusCode: 500, headers: cors, body: JSON.stringify({ error: err.message }) };
   }
 };
+

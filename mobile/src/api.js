@@ -286,6 +286,7 @@ export async function startGeneration(tender, user, token, includedReview) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       tenderId: tender.id, includeSq: false, companyDetails, accessToken: token,
+      engagementVersion: 'draft-engagement-2027-01-01',
       wantsReview: false, includedReview: includedReview || null,
     }),
   });
@@ -644,3 +645,4 @@ export function agoLabel(dateStr) {
   if (days < 7) return days + ' days ago';
   return new Date(then).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
+

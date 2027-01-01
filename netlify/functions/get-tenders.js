@@ -1,4 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
+const { portalInfo } = require('./_draft-delivery');
 const { requireAdmin } = require('./_admin-auth');
 
 exports.handler = async (event) => {
@@ -52,6 +53,7 @@ exports.handler = async (event) => {
     }
 
     let rows = data || [];
+    if (scope !== 'all') rows = rows.map(t => ({...t, submission_portal: portalInfo(t)}));
 
     // Admin view (scope=all): the Cana rail needs to know which documents each
     // tender has, so the "Missing" chips are accurate. The list stays light; we
@@ -98,3 +100,4 @@ exports.handler = async (event) => {
     };
   }
 };
+

@@ -87,7 +87,9 @@ export default function TenderDetailScreen({ route, navigation }) {
   const open = days != null && days >= 0;
   const urgent = open && days <= 7;
   const value = valueCompact(tender) || 'Not available';
-  const deadline = fmtDeadline(tender.deadline);
+  const portal = tender.submission_portal || {};
+  const fmtLocal = (v) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v || '') ? v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)+' at '+v.slice(11)+' UK time' : '';
+  const deadline = fmtLocal(portal.submission_deadline) || fmtDeadline(tender.deadline);
   const authority = tender.org || tender.organisation || '';
   const region = tender.region || tender.location || '';
   const sector = sectorMeta(sectorKeyOf(tender));
@@ -98,11 +100,12 @@ export default function TenderDetailScreen({ route, navigation }) {
   const procedure = tender.procedure || tender.procurement_procedure || '';
   const duration = tender.duration || tender.contract_duration || '';
   const clarify = fmtDeadline(tender.clarification_deadline || tender.clarification) || '';
-  const noticeUrl = tender.url || tender.notice_url || tender.source_url || tender.link || '';
+  const noticeUrl = portal.url || tender.url || tender.notice_url || tender.source_url || tender.link || '';
   const keyInfo = [
     { label: 'Contract duration', value: duration },
     { label: 'Procurement procedure', value: procedure },
     { label: 'Tender reference', value: ref },
+    { label: 'Closure of expressions of interest', value: fmtLocal(portal.interest_deadline) || 'Check buyer portal' },
     { label: 'Clarification deadline', value: clarify },
   ];
 
@@ -212,7 +215,7 @@ export default function TenderDetailScreen({ route, navigation }) {
               </TouchableOpacity>
             ) : null}
             <Text style={[s.muted, { marginTop: noticeUrl ? 12 : 0 }]}>
-              The full tender documents are provided by the contracting authority. Cana prepares your draft responses and tender pack once you generate a bid.
+              Register and express interest through your own procurement portal account before any applicable deadline. Download the buyer’s official documents there. Cana emails draft responses only. Check clarifications before submitting.
             </Text>
           </View>
         )}
@@ -300,8 +303,9 @@ export default function TenderDetailScreen({ route, navigation }) {
               })}
             </ScrollView>
 
+            <Text style={[s.revBody, {marginTop: 12}]}>By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. Your information is handled in accordance with our <Text style={{textDecorationLine:'underline'}} onPress={() => Linking.openURL('https://getcana.co.uk/privacy.html')}>Privacy Policy</Text>. You remain responsible for review, declarations, pricing and submission.</Text>
             <TouchableOpacity style={[s.cta, { marginTop: 14 }]} activeOpacity={0.85} onPress={confirmGenerate}>
-              <Text style={s.ctaText}>Generate now</Text>
+              <Text style={s.ctaText}>Generate my draft</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.sheetCancel} activeOpacity={0.7} onPress={() => setShowGen(false)}>
               <Text style={s.sheetCancelText}>Cancel</Text>
@@ -392,3 +396,4 @@ const s = StyleSheet.create({
   sheetCancel: { paddingVertical: 12, alignItems: 'center', marginTop: 4 },
   sheetCancelText: { fontSize: 14, fontWeight: '600', color: c.muted },
 });
+

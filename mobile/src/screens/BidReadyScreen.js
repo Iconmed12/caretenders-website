@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Linking } from 'react-native';
 import { c } from '../theme';
 import { IconChevron, IconMail } from '../icons';
 
@@ -8,10 +8,7 @@ import { IconChevron, IconMail } from '../icons';
 // not fill in. "Where applicable" reflects that not every tender needs each one.
 const PACK = [
   'Draft tender responses',
-  'ITT and service specification',
-  'PSQ / SQ documentation, where applicable',
-  'Pricing documentation, where applicable',
-  'Supporting documents and appendices',
+  'PSQ / SQ draft answers, when available',
 ];
 
 /**
@@ -35,7 +32,7 @@ export default function BidReadyScreen({ route }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         <View style={s.okCircle}><Text style={s.okTick}>✓</Text></View>
         <Text style={s.h1}>Your bid draft is ready.</Text>
-        <Text style={s.sub}>Your tender pack has been prepared and is available for review.</Text>
+        <Text style={s.sub}>Your Cana draft answers have been prepared for review.</Text>
 
         {/* Bid details */}
         <View style={s.details}>
@@ -48,7 +45,7 @@ export default function BidReadyScreen({ route }) {
         <View style={s.sent}>
           <IconMail size={18} color={c.good} />
           <Text style={s.sentText}>
-            The full bid and your Word documents have been emailed to you, ready to review and submit.
+            Your Cana draft Word documents have been emailed to you. Review them before submission.
           </Text>
         </View>
 
@@ -71,8 +68,9 @@ export default function BidReadyScreen({ route }) {
         )}
 
         <Text style={s.approve}>
-          All generated documents must be reviewed and approved by your organisation before submission.
+          Register and express interest on your own procurement portal account before any applicable deadline. Obtain official forms there, review the draft PSQ, complete pricing and declarations yourself, and check the latest buyer clarifications before submitting.
         </Text>
+        {!!tender.submission_portal?.url && <TouchableOpacity style={s.packHead} onPress={() => Linking.openURL(tender.submission_portal.url).catch(() => {})}><Text style={s.packTitle}>Open procurement portal or notice</Text></TouchableOpacity>}
       </ScrollView>
     </View>
   );
@@ -102,3 +100,4 @@ const s = StyleSheet.create({
 
   approve: { fontSize: 12.5, color: c.muted, lineHeight: 18, marginTop: 14, textAlign: 'center' },
 });
+

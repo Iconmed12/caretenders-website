@@ -204,7 +204,13 @@
     }
 
     // Facts: submission deadline (UK format), region, contract duration
-    setFact('modal-fact-deadline', 'modal-deadline-v', ukDate(t.deadline));
+    var p = t.submission_portal || {};
+    var local = function(v){ return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v||'') ? v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)+' at '+v.slice(11)+' UK time' : ''; };
+    setFact('modal-fact-deadline', 'modal-deadline-v', local(p.submission_deadline) || ukDate(t.deadline));
+    setFact('modal-fact-interest', 'modal-interest-v', local(p.interest_deadline) || 'Check buyer portal');
+    var portalLink = document.getElementById('modal-portal-link');
+    if (portalLink) { portalLink.hidden = !p.url; if (p.url) portalLink.href=p.url; else portalLink.removeAttribute('href'); }
+
     setFact('modal-fact-region',   'modal-region-v',   t.region);
     setFact('modal-fact-duration', 'modal-duration-v', t.duration);
 
@@ -666,3 +672,4 @@ function initBentoFeed(tenders) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup);
   else setup();
 })();
+
