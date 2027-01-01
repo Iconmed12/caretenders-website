@@ -8,7 +8,7 @@ function workerClient({baseUrl,key,fetchImpl=fetch}){
  if(base.protocol!=='https:'||base.username||base.password||base.pathname!=='/'||base.search||base.hash)throw Error('HTTPS worker origin required');
  const signingKey=secretKey(key);
  return async(action,actor,sessionId,event)=>{
-  if(!['sessions','status','frame','input','disconnect'].includes(action))throw Error('Invalid worker action');
+  if(!['ready','sessions','status','frame','input','disconnect'].includes(action))throw Error('Invalid worker action');
   const path='/'+action;
   const data=Buffer.from(JSON.stringify({...owner(actor),...(sessionId?{sessionId}:{}),...(event?{event}:{})}));
   const res=await fetchImpl(new URL(path,base),{method:'POST',redirect:'error',headers:{'content-type':'application/json',...sign(signingKey,'POST',path,data)},body:data,signal:AbortSignal.timeout(30_000)});
