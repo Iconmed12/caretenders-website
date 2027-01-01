@@ -31,6 +31,24 @@ async function classifyPage(page,config){
  }
  return 'authenticated';
 }
+// Locate the actual visible fields of the provider's login form; no client
+// coordinates or selectors can choose what receives credentials.
+async function loginForm(page){
+ const form=page.locator('form').filter({has:page.locator('input[type=password]:visible')});
+ if(await form.count()!==1)return null;
+ const username=form.locator('input[type=text]:visible,input[type=email]:visible,input:not([type]):visible');
+ const password=form.locator('input[type=password]:visible');
+ const submit=form.getByRole('button',{name:/^continue$/i});
+ if(await username.count()!==1||await password.count()!==1||await submit.count()!==1)return null;
+ if(!await username.isEditable()||!await password.isEditable()||!await submit.isEnabled())return null;
+ const fields={};
+ for(const [key,el] of Object.entries({username,password,submit})){
+  const box=await el.boundingBox();
+  if(!box||box.x<0||box.y<0||box.width<8||box.height<8||box.x+box.width>W||box.y+box.height>H)return null;
+  fields[key]={x:box.x,y:box.y,width:box.width,height:box.height};
+ }
+ return {username,password,submit,fields};
+}
 async function launchBrowser(config,{chromium=require('playwright').chromium}={}){
  const browser=await chromium.launch({headless:true,chromiumSandbox:true});
  try{
@@ -54,10 +72,24 @@ async function launchBrowser(config,{chromium=require('playwright').chromium}={}
   const requireLogin=async()=>{if(await state()!=='login')throw Error('Not on verified login route');};
   return {
    state,
-   async screenshot(){await requireLogin();return page.screenshot({type:'jpeg',quality:80,timeout:8000,mask:[page.locator('input[type=password]')]});},
+   async screenshot(){
+    await requireLogin();
+    const form=await loginForm(page);
+    const image=await page.screenshot({type:'jpeg',quality:80,timeout:8000,mask:form?[form.username,form.password]:[page.locator('input[type=password]')],maskColor:'#ffffff'});
+    return {image,loginForm:form?.fields||null};
+   },
    async input(e){
     await requireLogin();
-    if(e.type==='click')await page.mouse.click(e.x,e.y);
+    if(e.type==='login'){
+     const form=await loginForm(page);
+     if(!form)throw Error('Login form not recognised');
+     await form.username.fill(e.username);
+     await form.password.fill(e.password);
+     await form.submit.click();
+     await page.waitForURL(url=>config.authPaths.some(x=>x.toLowerCase()===url.pathname.toLowerCase()),{timeout:5000}).catch(()=>{});
+     // A submitted form may return a login error or navigate to the dashboard.
+     // Do not retry or handle MFA automatically.
+    }else if(e.type==='click')await page.mouse.click(e.x,e.y);
     else if(e.type==='text')await page.keyboard.insertText(e.text);
     else if(e.type==='key')await page.keyboard.press(e.key);
     else if(e.type==='scroll')await page.mouse.wheel(0,e.delta);
@@ -71,4 +103,4 @@ async function launchBrowser(config,{chromium=require('playwright').chromium}={}
   };
  }catch(e){await browser.close().catch(()=>{});throw e;}
 }
-module.exports={providerConfig,allowedURL,classifyPage,launchBrowser};
+module.exports={providerConfig,allowedURL,classifyPage,loginForm,launchBrowser};
