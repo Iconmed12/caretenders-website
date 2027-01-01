@@ -11,6 +11,12 @@ class Sessions{
  }
  expired(s){const now=this.clock();return now>=s.started+this.lifeMs||now>=s.last+this.idleMs||(s.status==='awaiting_login'&&now>=s.started+this.loginMs);}
  public(s){return {sessionId:s.id,status:s.status,width:W,height:H,expiresAt:new Date(Math.min(s.started+this.lifeMs,s.last+this.idleMs,s.status==='awaiting_login'?s.started+this.loginMs:Infinity)).toISOString()};}
+ async existing(actor){
+  const who=owner(actor);await this.sweep();
+  const s=[...this.sessions.values()].find(x=>!x.closing&&!this.expired(x)&&x.userId===who.userId&&x.orgId===who.orgId);
+  if(!s||s.busy)return null;
+  return this.status(actor,s.id);
+ }
  async create(actor){
   const who=owner(actor);await this.sweep();
   if(this.closed)throw new SessionError(503,'Service unavailable');
