@@ -17,7 +17,7 @@
       button.classList.toggle('portal-secondary',!!sessionId||pending);
     }
     function render(){
-      if(connected)display('Signed in','Temporary browser session active. Supplier identity and tender automation are not yet verified.','Disconnect');
+      if(connected)display('Signed in','Signed in to the temporary browser session. Tender automation is not enabled yet.','Disconnect');
       else if(sessionId)display('Signing in','Complete sign-in in the secure browser below.','Cancel sign-in');
       else if(ready)display('Not connected','Sign in to your ProContract supplier account.','Connect ProContract');
       else if(pending)display(workerVerified?'Worker ready':'Setup pending',workerVerified?'Secure worker verified. External portal access is not enabled.':'Direct portal access is not available yet.','Cancel request');
@@ -96,7 +96,8 @@
       if(sessionId){await browser('disconnect',{sessionId});clear();return;}
       if(!ready&&pending){await api('portal-assist-connections',{action:'cancel',portal:'procontract'});pending=false;return;}
       if(!ready)return;
-      var data=await browser('sessions');
+      if(!window.confirm('Only sign in to a ProContract account you own or are specifically authorised to operate. Use this only if permitted by your portal agreement. Cana will relay your login input to the remote browser; no automated tender actions will be taken. Continue?'))return;
+      var data=await browser('sessions',{confirmOwnAccount:true});
       if(!UUID.test(data?.sessionId||'')||data.status!=='awaiting_login')throw Error('Invalid browser session.');
       sessionId=data.sessionId;await refresh();
     }));
