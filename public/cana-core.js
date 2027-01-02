@@ -10,24 +10,42 @@
   const params = new URLSearchParams(window.location.search);
   tenderId = params.get('tender');
 
+  // The writer is membership-only, including during slow startup.
+  function entryMessage(title, message, label, href) {
+    showState('entry');
+    document.getElementById('entry-title').textContent = title;
+    document.getElementById('entry-message').textContent = message;
+    document.getElementById('entry-spinner').style.display = 'none';
+    var a = document.getElementById('entry-action');
+    a.textContent = label;
+    a.href = href;
+    a.hidden = false;
+    a.style.display = 'inline-block';
+  }
+
+  function loginUrl() {
+    return '/login.html?redirect=' + encodeURIComponent(location.pathname + location.search);
+  }
+
+  function retryEntry(message) {
+    entryMessage('Could not load your tender', message, 'Try again', location.pathname + location.search);
+  }
+
   if (!tenderId) {
-    document.getElementById('tender-title').textContent = 'No tender selected';
+    entryMessage('No tender selected', 'Choose an opportunity to start your bid.', 'View opportunities', '/tenders.html');
   } else {
-    // Membership-only: the bid page is for signed-in members. A visitor with no
-    // session is sent to join, there is no one-off purchase to fall back to.
     var _hasToken = false;
     try { _hasToken = !!localStorage.getItem('sb-igpjfpncfuawikoyzfcd-auth-token'); } catch (e) {}
     if (!_hasToken) {
-      window.location.replace(params.get('review_job') ? '/login.html?redirect=' + encodeURIComponent(location.pathname+location.search) : '/become-member.html');
+      window.location.replace(loginUrl());
     } else {
       window._sessionHint = true;
-      showState('loading');
-      var _lh = document.querySelector('.loading-state h3'); if (_lh) _lh.textContent = 'Loading your details...';
-      var _lp = document.querySelector('.loading-state p');  if (_lp) _lp.textContent  = 'One moment while we load your saved profile.';
-      var _ls = document.querySelector('.loading-state .loading-spinner'); if (_ls) _ls.style.display = '';
-      // Safety net: never leave someone stuck on the loading state.
-      setTimeout(function () { var s = document.getElementById('state-loading'); if (s && s.classList.contains('active')) showState('form'); }, 8000);
-      loadTender();
+      var _entryTimer = setTimeout(function () {
+        retryEntry('This is taking longer than expected. You can wait here or try again.');
+      }, 12000);
+      initMemberExperience().catch(function () {
+        retryEntry('Your details could not be loaded. Please try again.');
+      }).finally(function () { clearTimeout(_entryTimer); });
     }
   }
 
@@ -35,9 +53,9 @@
     showState('loading');
     // Move the step tracker to the final step instead of leaving it stranded.
     setStep(5);
-    var h3 = document.querySelector('.loading-state h3');
-    var p  = document.querySelector('.loading-state p');
-    var spinner = document.querySelector('.loading-state .loading-spinner');
+    var h3 = document.querySelector('#state-loading .loading-state h3');
+    var p  = document.querySelector('#state-loading .loading-state p');
+    var spinner = document.querySelector('#state-loading .loading-state .loading-spinner');
     if (spinner) spinner.style.display = 'none';
     // Members pay nothing (it is included), so do not tell them "Payment received".
     var isMember = !!window._isMember;
@@ -94,7 +112,7 @@
   }
 
   function showProcessingTracker(status) {
-    var loadingState = document.querySelector('.loading-state');
+    var loadingState = document.querySelector('#state-loading .loading-state');
     if (!loadingState) return;
     var spinner = loadingState.querySelector('.loading-spinner');
     if (spinner) spinner.style.display = 'none';
@@ -134,9 +152,9 @@
   function showJobComplete(job, timedOut, errorMsg) {
     var email = (window._companyDetails && window._companyDetails.email) || 'your email';
     showState('loading');
-    var h3 = document.querySelector('.loading-state h3');
-    var p  = document.querySelector('.loading-state p');
-    var spinner = document.querySelector('.loading-state .loading-spinner');
+    var h3 = document.querySelector('#state-loading .loading-state h3');
+    var p  = document.querySelector('#state-loading .loading-state p');
+    var spinner = document.querySelector('#state-loading .loading-state .loading-spinner');
     if (spinner) spinner.style.display = 'none';
 
     if (errorMsg) {
@@ -171,41 +189,21 @@
 
 
 
-  async function loadTender() {
-    try {
-      var auth=await getAuthSession();
-      const res = await fetch('/.netlify/functions/get-tender-full?id=' + encodeURIComponent(tenderId),{headers:{Authorization:'Bearer '+(auth?.token||'')}});
-      tenderData = res.ok ? await res.json() : null;
-      if (tenderData && tenderData.error) tenderData = null;
-      window._tenderData = tenderData;
-
-      if (!tenderData) {
-        document.getElementById('tender-title').textContent = 'Tender not found';
-        return;
-      }
-
-      // Populate tender header
-      document.getElementById('tender-title').textContent = tenderData.title || '';
-      document.getElementById('tender-org').textContent = tenderData.org || tenderData.organisation || '';
-      document.getElementById('tender-value').textContent = tenderData.value || '';
-      document.getElementById('tender-deadline').textContent = tenderData.deadline ? 'Closes ' + tenderData.deadline : '';
-
-      // Remove empty pills
-      ['tender-org','tender-value','tender-deadline'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el.textContent.trim()) el.style.display = 'none';
-      });
-
-
-
-      // Set paywall stripe link
-      // Always use the fixed Cana payment link
-      document.getElementById('paywall-btn').href = '/become-member.html';
-
-    initMemberExperience();
-    } catch(e) {
-      document.getElementById('tender-title').textContent = 'Could not load tender';
-    }
+  async function loadTender(sess) {
+    const res = await fetch('/.netlify/functions/get-tender-full?id=' + encodeURIComponent(tenderId), {headers:{Authorization:'Bearer '+sess.token}});
+    if (!res.ok) throw new Error('Tender could not be loaded');
+    tenderData = await res.json();
+    if (!tenderData || tenderData.error) throw new Error('Tender could not be loaded');
+    window._tenderData = tenderData;
+    document.getElementById('tender-title').textContent = tenderData.title || '';
+    document.getElementById('tender-org').textContent = tenderData.org || tenderData.organisation || '';
+    document.getElementById('tender-value').textContent = tenderData.value || '';
+    document.getElementById('tender-deadline').textContent = tenderData.deadline ? 'Closes ' + tenderData.deadline : '';
+    ['tender-org','tender-value','tender-deadline'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el.textContent.trim()) el.style.display = 'none';
+    });
+    document.getElementById('paywall-btn').href = '/become-member.html';
   }
 
   function setStep(n) {
@@ -219,8 +217,11 @@
   }
 
   function showState(name) {
+    if (window._memberProfile && (name === 'form' || name === 'ch')) name = 'member';
     document.querySelectorAll('.state').forEach(s => s.classList.remove('active'));
     document.getElementById('state-' + name).classList.add('active');
+    var steps = document.querySelector('.steps-bar');
+    if (steps) steps.style.display = name === 'entry' || name === 'member' || window._isMember ? 'none' : '';
   }
 
   async function generateResponses() {
@@ -264,11 +265,14 @@
 
   // ── On page load: detect member and route to the right experience ──
   async function initMemberExperience() {
-    // Single auth call, then parallel membership + profile fetches
     var sess = await getAuthSession();
-    if (!sess || !sess.email) { showState('form'); return; }
+    if (!sess || !sess.email) {
+      entryMessage('Sign-in could not be confirmed', 'Refresh the page or sign in again to continue.', 'Member login', loginUrl());
+      return;
+    }
     window._authToken = sess.token;
     if (params.get('review_job')) {
+      await loadTender(sess);
       window._isMember = true;
       try {
         var resumed = await fetch('/.netlify/functions/member-start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sess.token},body:JSON.stringify({resumeJob:params.get('review_job')})});
@@ -278,41 +282,28 @@
         showProcessingScreen(rd.jobId,rd.email);
         pollJobStatus(rd.jobId);
       } catch(e) {
-        showState('form');
-        alert(e.message+' If you have paid, please contact hello@getcana.co.uk before purchasing again.');
+        entryMessage('Could not confirm your review', 'If you have paid, please contact hello@getcana.co.uk before purchasing again.', 'My dashboard', '/dashboard.html');
       }
       return;
     }
- // no real session: show the form
 
-    // Signed in: pre-fill the email field so they don't retype it, and greet them
-    var emailField = document.getElementById('f-email');
-    if (emailField && !emailField.value) {
-      emailField.value = sess.email;
-      window.canaEmailCheck(sess.email);
-    }
-
-    // Parallel: check membership AND load profile at the same time
+    // Fetch all three resources together, with no duplicate email or profile lookup.
     var [memRes, profile] = await Promise.all([
       checkMembership(sess.email),
-      loadSavedProfile(sess.token)
+      loadSavedProfile(sess),
+      loadTender(sess)
     ]);
-
-    // Verified paid member with a profile -> member dashboard (free generate)
-    if (memRes && memRes.member && memRes.verified && profile) {
+    if (memRes.unauthorised) {
+      entryMessage('Please sign in again', 'Your session could not be verified.', 'Member login', loginUrl());
+    } else if (memRes.unavailable) {
+      retryEntry('We could not verify your membership at the moment. Please try again.');
+    } else if (!memRes.member || !memRes.verified) {
+      entryMessage('Membership required', 'An active Cana membership is needed to generate responses.', 'My dashboard', '/dashboard.html');
+    } else if (!profile) {
+      entryMessage('Complete your company profile', 'Save your company details once in your profile before generating.', 'My profile', '/profile.html');
+    } else {
       showMemberDashboard(sess.email, memRes, profile);
-      return;
     }
-
-    // Signed-in account holder (not a paid member) with a saved profile ->
-    // pre-fill the form so they don't retype onboarding details. They still
-    // pay the 480 because they are not members.
-    if (profile) {
-      prefillFormFromProfile(profile, sess.email);
-    }
-    // Not a member dashboard, so land on the form (revealing it if we had shown
-    // the loading state for a signed-in visitor).
-    showState('form');
   }
 
   // Fill the Cana company form from a saved company_profiles row
@@ -371,15 +362,12 @@
     }
   }
 
-  async function loadSavedProfile(token) {
-    try {
-      var sb = sharedSb();
-      if (!sb) return null;
-      var sess = await getAuthSession();
-      if (!sess || !sess.userId) return null;
-      var r = await sb.from('company_profiles').select('*').eq('user_id', sess.userId).single();
-      return (r && r.data) ? r.data : null;
-    } catch (e) { return null; }
+  async function loadSavedProfile(sess) {
+    var sb = sharedSb();
+    if (!sb || !sess || !sess.userId) throw new Error('Profile unavailable');
+    var r = await sb.from('company_profiles').select('*').eq('user_id', sess.userId).maybeSingle();
+    if (r.error) throw new Error('Profile could not be loaded');
+    return r.data || null;
   }
 
   function showMemberDashboard(email, memRes, profile) {
@@ -427,7 +415,8 @@
     // Company profile summary
     var nameEl = document.getElementById('member-company-name');
     var linesEl = document.getElementById('member-profile-lines');
-    var cpData = profile.ch_data ? (typeof profile.ch_data === 'string' ? JSON.parse(profile.ch_data) : profile.ch_data) : {};
+    var cpData = {};
+    try { cpData = (typeof profile.ch_data === 'string' ? JSON.parse(profile.ch_data) : profile.ch_data) || {}; } catch(e) {}
     var companyName = profile.company_name || cpData.company_name || 'Your company';
     if (nameEl) nameEl.textContent = companyName;
     if (linesEl) {
@@ -582,9 +571,9 @@
     var companyDetails = memberCompanyDetails();
     window._companyDetails = companyDetails; window._isMember = true;
     setStep(5); showState('loading');
-    var h = document.querySelector('.loading-state h3'); if (h) h.textContent = 'Cana is writing your ' + selected.length + ' lot response' + (selected.length > 1 ? 's' : '');
-    var p = document.querySelector('.loading-state p');  if (p) p.textContent  = 'Each lot is written separately, they will email through as they finish.';
-    var sp = document.querySelector('.loading-state .loading-spinner'); if (sp) sp.style.display = '';
+    var h = document.querySelector('#state-loading .loading-state h3'); if (h) h.textContent = 'Cana is writing your ' + selected.length + ' lot response' + (selected.length > 1 ? 's' : '');
+    var p = document.querySelector('#state-loading .loading-state p');  if (p) p.textContent  = 'Each lot is written separately, they will email through as they finish.';
+    var sp = document.querySelector('#state-loading .loading-state .loading-spinner'); if (sp) sp.style.display = '';
     var ok = 0; var errors=[];
     for (var i = 0; i < selected.length; i++) {
       var lot = selected[i];
@@ -806,11 +795,11 @@
     if(!sess || !email || sess.email!==email.toLowerCase())return {member:false,verified:false};
     try {
       var res=await fetch('/.netlify/functions/check-membership',{headers:{Authorization:'Bearer '+sess.token}});
-      if(!res.ok)return {member:false,verified:false};
+      if(!res.ok)return {member:false,verified:false,unauthorised:res.status===401,unavailable:res.status!==401};
       var d=await res.json();window._memberMeta=d;window._authToken=sess.token;window._isMember=!!d.member;
       if(d.member&&typeof window.applyMemberPaywall==='function')window.applyMemberPaywall();
       return {...d,verified:!!d.member};
-    }catch(e){return {member:false,verified:false};}
+    }catch(e){return {member:false,verified:false,unavailable:true};}
   }
 
   window.applyMemberPaywall = function() {

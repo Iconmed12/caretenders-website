@@ -10,8 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/cana.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://js.stripe.com/v3/"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0B1929">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,7 +31,7 @@
 </nav>
 
 <!-- STEPS -->
-<div class="steps-bar">
+<div class="steps-bar" style="display:none">
   <div class="step active" id="step1"><div class="step-num">1</div><span class="step-label"> Your details</span></div>
   <div class="step-divider"></div>
   <div class="step" id="step2"><div class="step-num">2</div><span class="step-label"> Company lookup</span></div>
@@ -46,8 +45,19 @@
 
 <div class="container">
 
+  <div class="state active" id="state-entry">
+    <div class="section">
+      <div class="loading-state" aria-live="polite">
+        <div class="loading-spinner" id="entry-spinner"></div>
+        <h3 id="entry-title">Loading your tender...</h3>
+        <p id="entry-message">Getting your saved company profile and membership.</p>
+        <a id="entry-action" href="/dashboard.html" hidden style="font-weight:600;color:var(--teal-dk);display:none;margin-top:1rem;"></a>
+      </div>
+    </div>
+  </div>
+
   <!-- STEP 1: COMPANY FORM -->
-  <div class="state active" id="state-form">
+  <div class="state" id="state-form">
 
     <div class="tender-header" id="tender-header">
       <div class="tender-header-eyebrow">Cana - Tender Writer</div>
@@ -297,7 +307,7 @@
         Generate my draft responses
       </button>
       <div style="text-align:center;">
-        <button onclick="setStep(2);showState('ch');" style="background:none;border:none;color:var(--muted);font-size:0.83rem;cursor:pointer;font-family:'Inter',sans-serif;">← Back to company lookup</button>
+        <button onclick="showState('member');" style="background:none;border:none;color:var(--muted);font-size:0.83rem;cursor:pointer;font-family:'Inter',sans-serif;">← Back to tender</button>
       </div>
 
     </div>
@@ -379,15 +389,9 @@
   // the old redirect checkout, so nothing breaks if it is ever cleared.
   window.STRIPE_PK = 'pk_test_51UGikuCZh5lVD5d5wP5xnoGoFnX1lEtDqdjbKN2L32YCVSBnVFDv0O9AhusEmEZujxtfWtT7IoNlfFdTv0YZFRq200MpAS3Uc4';
 </script>
-<script src="/cana-core.js?v=20270102-dates"></script>
-<script src="/cana-sq.js"></script>
-<script>
-  // Pre-fill form from profile on load
-  (async function() {
-    await new Promise(function(r){ window.addEventListener ? window.addEventListener('load', r) : r(); });
-    if (typeof prefillFromProfile === 'function') prefillFromProfile();
-  })();
-</script>
+<script src="/cana-core.js?v=20270102-member-entry" defer></script>
+<script src="/cana-sq.js" defer></script>
+<script src="https://js.stripe.com/v3/" defer></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').then(function(r){ console.log('SW registered'); }).catch(function(){});
