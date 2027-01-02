@@ -87,14 +87,15 @@ test('single-stage material ignores stage tags and respects explicit lot selecti
 test('mocked standalone and staged delivery respect selected lot and stage, with actual Word files',async()=>{
   const vm=require('node:vm'), fs=require('node:fs'), JSZip=require('jszip');
   const source=fs.readFileSync(require.resolve('../netlify/functions/generate-cana-background'),'utf8');
-  for(const stageId of ['stage1','stage2',null]){
+  for(const stageId of ['stage1','stage2',null,'stage2-failed-review']){
+    const failedReview=stageId==='stage2-failed-review';
     const emails=[],statuses=[],prompts=[];
     const tender={...t,id:'T-demo',category:'Domiciliary care',title:'Staged example',deadline:'2027-02-25'};
     if(!stageId){
       tender.tender_stages=null;
       tender.cana_questions=[{question:'Lot A quality',lotRefs:['1']},{question:'Lot B quality',lotRefs:['2']},{question:'Common quality'}];
     }
-    const job={id:'job1',request_user_id:'user1',client_email:'example@example.com',request_payload:{tenderId:tender.id,stageId,lotName:'Lot A',lotRef:'1',companyDetails:{name:'Test company',email:'example@example.com'}}};
+    const job={id:'job1',request_user_id:'user1',client_email:'example@example.com',request_payload:{tenderId:tender.id,stageId:failedReview?'stage2':stageId,lotName:'Lot A',lotRef:'1',companyDetails:{name:'Test company',email:'example@example.com'}}};
     const response=data=>({ok:true,status:200,json:async()=>data,text:async()=>JSON.stringify(data)});
     const fetch=async(url,opts={})=>{
       if(url.includes('status=eq.pending'))return response([job]);
@@ -106,12 +107,16 @@ test('mocked standalone and staged delivery respect selected lot and stage, with
       if(url.includes('/vault_documents?'))return response([]);
       if(url.includes('anthropic.com')){
         const b=JSON.parse(opts.body);prompts.push(JSON.stringify(b));
-        if(b.messages[0].content.startsWith('FINAL BID QUALITY AUDIT')){
-          const answers=JSON.parse(b.messages[0].content.split('ANSWERS TO REVIEW:\n')[1]);
-          const reviews=answers.map(a=>({index:a.index,edits:a.index===1?[{find:'Draft service proposal. Draft service proposal. ',replace:'Updated service proposal. ',reason:'Refine wording'}]:[],checks:a.index===1?['Confirm mobilisation evidence']:[]}));
-          // A repeated string would be unsafe; select a unique full answer instead.
-          reviews[0].edits=[{find:answers[0].answer,replace:answers[0].answer.replace('Draft service proposal.','Updated service proposal [INSERT COUNCIL NAME].'),reason:'Refine wording'}];
-          return response({content:[{type:'text',text:JSON.stringify({reviews})}],usage:{}});
+        if(b.messages[0].content.startsWith('CANA V3 INDEPENDENT QUESTION REVIEW')){
+          if(failedReview)return response({content:[{type:'text',text:'invalid review'}],usage:{input_tokens:10,output_tokens:2}});
+          const row=JSON.parse(b.messages[0].content.split('QUESTION AND ANSWER:\n')[1]);
+          const revised=row.answer.includes('Updated service proposal');
+          const data={score:'Not assessable',coverage:[{criterion:'Service proposal',status:'covered'}],issues:revised?[]:['Refine wording'],replacement:revised?null:row.answer.replace('Draft service proposal.','Updated service proposal [INSERT COUNCIL NAME].'),checks:['Confirm mobilisation evidence']};
+          return response({content:[{type:'text',text:JSON.stringify(data)}],usage:{}});
+        }
+        if(b.messages[0].content.startsWith('CANA V3 CROSS-BID CONSISTENCY REVIEW')){
+          const rows=JSON.parse(b.messages[0].content.split('ALL FINAL ANSWERS:\n')[1]);
+          return response({content:[{type:'text',text:JSON.stringify({reviewed:rows.map(r=>r.index),issues:[],checks:[]})}],usage:{}});
         }
         const output=b.model.includes('haiku')?'[{"index":0,"answer":"We have verified experience."}]':'Draft service proposal. '.repeat(220);
         return response({content:[{type:'text',text:output}],usage:{}});
@@ -123,6 +128,7 @@ test('mocked standalone and staged delivery respect selected lot and stage, with
     const rq=name=>name==='./_membership'?{enterpriseSeatOwner:async()=>null,companyProfileByUser:async()=>({company_name:'Test company'})}:name==='./_draft-delivery'?d:name==='./_tender-stages'?s:name==='./_bid-quality'?require('../netlify/functions/_bid-quality'):name==='./_bid-document'?require('../netlify/functions/_bid-document'):require(name);
     vm.runInNewContext(source,{require:rq,exports:mod.exports,module:mod,fetch,process:{env:{SUPABASE_SERVICE_KEY:'test',RESEND_API_KEY:'test',ANTHROPIC_API_KEY:'test'}},console:{log(){},error(){}},Buffer,URL,Intl,Date,AbortSignal});
     await mod.exports.handler({body:JSON.stringify({jobId:'job1'})});
+    if(failedReview){assert.equal(statuses.at(-1),'error');assert.equal(emails.length,0);continue;}
     assert.equal(statuses.at(-1),'complete');assert.equal(emails.length,2);
     const a=emails[0].attachments;
     assert.deepEqual(a.map(x=>x.filename),[stageId==='stage1'?'Cana_PSQ_Draft_Answers.docx':'Cana_Tender_Responses_Draft.docx']);
