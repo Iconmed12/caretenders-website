@@ -23,6 +23,7 @@ function renderStageSettings(t){
   document.getElementById('stage-mode').onchange=()=>{
     dates.hidden=!stageMode();
     document.querySelectorAll('.stage-tag').forEach(el=>el.hidden=!stageMode());
+    if(typeof refreshQuestionStageView==='function')refreshQuestionStageView();
   };
 }
 function readStageSettings(){
@@ -40,10 +41,10 @@ function stageTag(item,isQuestion){
   stage.value=item.stage||'';
   var sl=document.createElement('label');sl.textContent='Stage ';sl.appendChild(stage);wrapper.appendChild(sl);
   var lots=stageTender()?.lots||[];
-  var lotBox=document.createElement('div');lotBox.className='stage-lots';lotBox.style.cssText='display:flex;flex-wrap:wrap;gap:10px;margin:6px 0';
+  var lotBox=document.createElement('div');lotBox.className='stage-lots';lotBox.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px 10px;margin:10px 0';
   if(lots.length){
-    var label=document.createElement('span');label.textContent='Applies to (none selected = all lots):';lotBox.appendChild(label);
-    lots.forEach(l=>{var lab=document.createElement('label');var cb=document.createElement('input');cb.type='checkbox';cb.value=String(l.ref||'');cb.checked=Array.isArray(item.lotRefs)&&item.lotRefs.includes(cb.value);lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+l.name));lotBox.appendChild(lab);});
+    var label=document.createElement('div');label.style.cssText='grid-column:1/-1;font-weight:600';label.textContent='Applicable lots (none selected = all lots)';lotBox.appendChild(label);
+    lots.forEach(l=>{var lab=document.createElement('label');lab.style.cssText='display:flex;align-items:flex-start;gap:6px;white-space:normal;overflow-wrap:anywhere';var cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='flex:none;margin-top:2px';cb.value=String(l.ref||'');cb.checked=Array.isArray(item.lotRefs)&&item.lotRefs.includes(cb.value);lab.appendChild(cb);lab.appendChild(document.createTextNode(' '+l.name));lotBox.appendChild(lab);});
   }
   wrapper.appendChild(lotBox);
   if(isQuestion){

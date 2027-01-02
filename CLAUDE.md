@@ -19,3 +19,5 @@ Generation engine
 Netlify functions generate the tender responses using the Anthropic API, reading a knowledge base split by sector (care vs commercial, chosen by the tender's category). Needs credit in the Anthropic account. If answers come back as "Response unavailable", the likely cause is empty Anthropic credit, not a code bug.
 Known open items (for closer to launch)
 Admin security build (founder login, staff logins, lock knowledge base to owner only, enable Supabase RLS properly). Stripe go-live flip (the three amounts above) on the founder's say-so. Keep Anthropic credit topped up before real generation testing.
+Manual question entry (mandatory, 2027-01-02)
+All tender questions must be entered individually from the official buyer source into the Questions tab. Never rely on AI question extraction; the endpoint is retired. Preserve exact question wording, references, word limits, scoring and lot allocation. For two-stage tenders use the Stage 1 and Stage 2 tabs, and assign answer types. The customer decides eligibility for Stage 2; no qualification tracking. Upload documents as reference material only, not as a substitute for manually entered questions.

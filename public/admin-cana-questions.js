@@ -1,17 +1,69 @@
 // Cana, question builder, status bar, toast util. Split from admin-cana.js.
 
+// Stage tabs filter the visible DOM only. All rows remain in the builder and
+// getCanaQuestions serializes both stages on every save.
+var activeQuestionStage='stage1', questionTenderId=null;
+function questionRowStage(row){return row.querySelector('.stage-value')?.value||'unassigned';}
+function selectQuestionStage(stage){
+  if(!['stage1','stage2','unassigned'].includes(stage))return;
+  activeQuestionStage=stage;refreshQuestionStageView();
+}
+function refreshQuestionStageView(){
+  var builder=document.getElementById('canaQuestionsBuilder');
+  var tabs=document.getElementById('question-stage-tabs');
+  var heading=document.getElementById('question-stage-heading');
+  var help=document.getElementById('question-stage-help');
+  var add=document.getElementById('add-cana-question-btn');
+  var empty=document.getElementById('canaQuestionsEmpty');
+  if(!builder||!tabs)return;
+  var multi=stageMode(),rows=Array.from(builder.children),counts={stage1:0,stage2:0,unassigned:0};
+  for(var row of rows){var key=questionRowStage(row);if(row.querySelector('textarea')?.value.trim())counts[key]=(counts[key]||0)+1;}
+  if(multi&&activeQuestionStage==='unassigned'&&!rows.some(row=>questionRowStage(row)==='unassigned'))activeQuestionStage='stage1';
+  tabs.hidden=!multi;tabs.style.display=multi?'flex':'none';tabs.replaceChildren();
+  if(multi){
+    var options=[['stage1','Stage 1 - PSQ / selection'],['stage2','Stage 2 - Quality responses']];
+    if(rows.some(row=>questionRowStage(row)==='unassigned'))options.push(['unassigned','Unassigned']);
+    for(var [id,name] of options){
+      var b=document.createElement('button');b.type='button';b.dataset.questionStage=id;
+      b.textContent=name+' ('+counts[id]+')';
+      b.setAttribute('aria-pressed',String(activeQuestionStage===id));
+      b.style.cssText='font:inherit;font-size:.82rem;font-weight:600;padding:9px 13px;border:1px solid '+(activeQuestionStage===id?'#0B1929':'#dbe2e8')+';background:'+(activeQuestionStage===id?'#0B1929':'#fff')+';color:'+(activeQuestionStage===id?'#fff':'#334155')+';border-radius:8px;cursor:pointer';
+      b.onclick=(()=>{var stage=id;return ()=>selectQuestionStage(stage);})();tabs.appendChild(b);
+    }
+  }
+  var visible=0;
+  rows.forEach(row=>{
+    var shown=!multi||questionRowStage(row)===activeQuestionStage;row.hidden=!shown;row.style.display=shown?'':'none';
+    if(shown){visible++;row.querySelector('.q-num').textContent=visible;row.querySelector('.q-label').textContent='Question '+visible;}
+  });
+  if(heading)heading.textContent=!multi?'Tender Questions':activeQuestionStage==='stage1'?'Stage 1 - Selection questionnaire':activeQuestionStage==='stage2'?'Stage 2 - Quality responses':'Unassigned questions';
+  if(help)help.textContent=multi&&activeQuestionStage==='unassigned'?'Assign these questions to a stage before saving.':'Type each question exactly as written in the buyer document.';
+  if(add){add.disabled=multi&&activeQuestionStage==='unassigned';add.style.opacity=add.disabled?'.5':'1';document.getElementById('add-cana-question-label').textContent=multi?(activeQuestionStage==='stage2'?' Add Stage 2 question':activeQuestionStage==='stage1'?' Add Stage 1 question':' Add question'):' Add question';}
+  if(empty){
+    empty.style.display=visible?'none':'block';
+    empty.textContent=multi?(activeQuestionStage==='unassigned'?'No unassigned questions.':'No questions entered for this stage yet.'):'No questions added yet, click "Add question" to start';
+  }
+}
+
 function buildCanaQuestionRows(questions) {
   var builder = document.getElementById('canaQuestionsBuilder');
   var empty = document.getElementById('canaQuestionsEmpty');
   if (!builder) return;
+  var currentId=document.getElementById('canaTenderSelect')?.value;
+  if(questionTenderId!==currentId){activeQuestionStage='stage1';questionTenderId=currentId;}
   builder.innerHTML = '';
   if (empty) empty.style.display = (questions && questions.length) ? 'none' : 'block';
   (questions || []).forEach(function(q) {
-    addCanaQuestion(q.question, q.wordLimit, q.scoring,q);
+    addCanaQuestion(q.question, q.wordLimit, q.scoring,q,true);
   });
+  refreshQuestionStageView();
 }
 
-function addCanaQuestion(q, wordLimit, scoring, item) {
+function addCanaQuestion(q, wordLimit, scoring, item, loading) {
+  if(!item&&stageMode()){
+    if(activeQuestionStage==='unassigned')return;
+    item={stage:activeQuestionStage,lotRefs:[],answerType:activeQuestionStage==='stage2'?'narrative':'manual'};
+  }
   q = q || ''; wordLimit = wordLimit || ''; scoring = scoring || '';
   var builder = document.getElementById('canaQuestionsBuilder');
   var empty = document.getElementById('canaQuestionsEmpty');
@@ -35,13 +87,7 @@ function addCanaQuestion(q, wordLimit, scoring, item) {
   rmBtn.innerHTML = '<i class="ti ti-trash"></i>';
   rmBtn.onclick = function() {
     d.remove();
-    Array.from(builder.children).forEach(function(item, idx) {
-      var numEl = item.querySelector('.q-num');
-      var labelEl = item.querySelector('.q-label');
-      if (numEl) numEl.textContent = idx + 1;
-      if (labelEl) labelEl.textContent = 'Question ' + (idx + 1);
-    });
-    if (empty) empty.style.display = builder.children.length ? 'none' : 'block';
+    refreshQuestionStageView();
   };
   header.appendChild(num);
   header.appendChild(label);
@@ -67,8 +113,15 @@ function addCanaQuestion(q, wordLimit, scoring, item) {
   d.appendChild(header);
   d.appendChild(ta);
   d.appendChild(meta);
-  d.appendChild(stageTag(item,true));
+  var tag=stageTag(item,true);
+  tag.querySelector('.stage-value').addEventListener('change',()=>{
+    if(stageMode())activeQuestionStage=questionRowStage(d);
+    refreshQuestionStageView();
+  });
+  ta.addEventListener('input',refreshQuestionStageView);
+  d.appendChild(tag);
   builder.appendChild(d);
+  if(!loading){refreshQuestionStageView();ta.focus();}
 }
 
 function getCanaQuestions() {
