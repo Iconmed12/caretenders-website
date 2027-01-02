@@ -2,7 +2,8 @@ const { Document, Packer, Paragraph, TextRun, BorderStyle, AlignmentType, Headin
 const { authoredAttachments, submissionHtml, draftPsqRows, escapeHtml } = require('./_draft-delivery');
 const {stageContent,singleStageContent,isMulti,LABELS}=require('./_tender-stages');
 const { companyProfileByUser, enterpriseSeatOwner } = require('./_membership');
-const {WRITING_RULES,placeholderParts,finalReview,requiredAttachments}=require('./_bid-quality');
+const {WRITING_RULES,finalReview,requiredAttachments}=require('./_bid-quality');
+const {buildBidDocument}=require('./_bid-document');
 
 exports.handler = async (event) => {
   const sbKey  = (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY);
@@ -583,77 +584,7 @@ exports.handler = async (event) => {
     await setStatus(jobId, 'building_documents');
     var docBase64 = null;
     try {
-      if (!responses.length) throw new Error('No quality questions available');
-      var children = [];
-      children.push(new Paragraph({
-        children: [new TextRun({ text: 'CANA', bold: true, size: 20, color: '00C9E0', font: 'Arial' })],
-        alignment: AlignmentType.CENTER, spacing: { after: 100 }
-      }));
-      children.push(new Paragraph({
-        border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: '00C9E0' } }, spacing: { after: 300 }
-      }));
-      children.push(new Paragraph({
-        children: [new TextRun({ text: (tender.title || 'Tender Response') + (lotName ? ' - ' + lotName : ''), bold: true, size: 32, font: 'Arial' })],
-        alignment: AlignmentType.CENTER, spacing: { after: 200 }
-      }));
-      children.push(new Paragraph({
-        children: [new TextRun({ text: 'This is a draft: review and edit every section to fit your organisation. Anything shown in red, like [INSERT: ...] or [CONFIRM: ...], must be completed or verified by you before you submit.', size: 20, font: 'Arial', bold: true, color: 'C00000' })],
-        spacing: { after: 160 }
-      }));
-      children.push(new Paragraph({
-        children: [new TextRun({ text: 'Organisation: ' + clientName, size: 22, font: 'Arial' })],
-        alignment: AlignmentType.CENTER, spacing: { after: 600 }
-      }));
-
-      responses.forEach(function(r, i) {
-        children.push(new Paragraph({
-          children: [new TextRun({ text: 'Question ' + (i+1), bold: true, size: 22, color: 'FFFFFF', font: 'Arial' })],
-          spacing: { before: 400, after: 80 }, shading: { fill: '0B1929', type: 'clear', color: '0B1929' }
-        }));
-        children.push(new Paragraph({
-          children: [new TextRun({ text: r.question || '', bold: true, size: 22, font: 'Arial', color: '0B1929' })],
-          spacing: { after: 80 }, border: { bottom: { style: BorderStyle.SINGLE, size: 2, color: '00C9E0' } }
-        }));
-        // Word count line: green within limit, red if over the tender's limit
-        if (typeof r.wordCount === 'number' && r.wordLimit) {
-          var over = r.wordCount > r.wordLimit;
-          var countText = over
-            ? 'Word count: ' + r.wordCount + ' of ' + r.wordLimit + ' allowed. OVER LIMIT, please shorten before submitting.'
-            : 'Word count: ' + r.wordCount + ' of ' + r.wordLimit + ' allowed. Within limit.';
-          children.push(new Paragraph({
-            children: [new TextRun({ text: countText, size: 18, font: 'Arial', italics: true, bold: over, color: over ? 'C00000' : '15803D' })],
-            spacing: { after: 160 }
-          }));
-        }
-        (r.answer || '').split('\n').forEach(function(line) {
-          if (!line.trim()) return;
-          var runs = placeholderParts(line).map(function(part) {
-            return new TextRun({text:part.text,size:22,font:'Arial',...(part.flag?{bold:true,color:'C00000'}:{})});
-          });
-          children.push(new Paragraph({ children: runs, spacing: { after: 120 } }));
-        });
-      });
-
-      if(attachmentNotes.length){
-        children.push(new Paragraph({text:'Required supporting documents',heading:HeadingLevel.HEADING_2,spacing:{before:300,after:100}}));
-        children.push(new Paragraph({text:'Prepare the following buyer-requested files from your own records. Check the official portal for exact filenames, format and all other requirements.'}));
-        for(const note of attachmentNotes)children.push(new Paragraph({text:note,bullet:{level:0}}));
-      }
-      if(audit.notes.length){
-        children.push(new Paragraph({text:'Checks before submission',heading:HeadingLevel.HEADING_2,spacing:{before:300,after:100}}));
-        children.push(new Paragraph({text:'These checks are not part of your bid answers. Resolve them before submitting.'}));
-        for(const note of [...new Set(audit.notes)])children.push(new Paragraph({children:[new TextRun({text:note,color:'C00000',font:'Arial'})],spacing:{after:80}}));
-      }
-      children.push(new Paragraph({
-        border: { top: { style: BorderStyle.SINGLE, size: 2, color: 'CCCCCC' } }, spacing: { before: 600, after: 100 }
-      }));
-      children.push(new Paragraph({
-        children: [new TextRun({ text: 'Generated by Cana  |  hello@getcana.co.uk', size: 18, color: '999999', font: 'Arial' })],
-        alignment: AlignmentType.CENTER
-      }));
-
-      var doc = new Document({ sections: [{ properties: { page: { margin: { top:1440, right:1440, bottom:1440, left:1440 } } }, children }] });
-      docBase64 = (await Packer.toBuffer(doc)).toString('base64');
+      docBase64=(await buildBidDocument({tender,clientName,lotName,responses,questions,attachmentNotes,auditNotes:audit.notes})).toString('base64');
     } catch(e) { console.log('Word doc build failed:', e.message); }
 
     // ── 6. Send emails ──

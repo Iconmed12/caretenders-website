@@ -93,7 +93,7 @@ test('mocked PSQ-only generation sends a Cana draft, never the buyer attachment'
     throw Error('Unexpected mock request: '+url);
   };
   const mod={exports:{}};
-  const requireHere=(name)=>name==='./_membership'?{enterpriseSeatOwner:async()=>null,companyProfileByUser:async()=>({company_name:'Example'})}:name==='./_draft-delivery'?d:name==='./_tender-stages'?require('../netlify/functions/_tender-stages'):name==='./_bid-quality'?require('../netlify/functions/_bid-quality'):require(name);
+  const requireHere=(name)=>name==='./_membership'?{enterpriseSeatOwner:async()=>null,companyProfileByUser:async()=>({company_name:'Example'})}:name==='./_draft-delivery'?d:name==='./_tender-stages'?require('../netlify/functions/_tender-stages'):name==='./_bid-quality'?require('../netlify/functions/_bid-quality'):name==='./_bid-document'?require('../netlify/functions/_bid-document'):require(name);
   vm.runInNewContext(source,{require:requireHere,exports:mod.exports,module:mod,fetch,process:{env:{SUPABASE_SERVICE_KEY:'test',RESEND_API_KEY:'test',ANTHROPIC_API_KEY:'test'}},console:{log(){},error(){}},Buffer,URL,Intl,Date,AbortSignal});
   await mod.exports.handler({body:JSON.stringify({jobId:'job1'})});
   assert.equal(emails.length,2);

@@ -120,7 +120,7 @@ test('mocked standalone and staged delivery respect selected lot and stage, with
       throw Error('Unexpected request '+url);
     };
     const mod={exports:{}};
-    const rq=name=>name==='./_membership'?{enterpriseSeatOwner:async()=>null,companyProfileByUser:async()=>({company_name:'Test company'})}:name==='./_draft-delivery'?d:name==='./_tender-stages'?s:name==='./_bid-quality'?require('../netlify/functions/_bid-quality'):require(name);
+    const rq=name=>name==='./_membership'?{enterpriseSeatOwner:async()=>null,companyProfileByUser:async()=>({company_name:'Test company'})}:name==='./_draft-delivery'?d:name==='./_tender-stages'?s:name==='./_bid-quality'?require('../netlify/functions/_bid-quality'):name==='./_bid-document'?require('../netlify/functions/_bid-document'):require(name);
     vm.runInNewContext(source,{require:rq,exports:mod.exports,module:mod,fetch,process:{env:{SUPABASE_SERVICE_KEY:'test',RESEND_API_KEY:'test',ANTHROPIC_API_KEY:'test'}},console:{log(){},error(){}},Buffer,URL,Intl,Date,AbortSignal});
     await mod.exports.handler({body:JSON.stringify({jobId:'job1'})});
     assert.equal(statuses.at(-1),'complete');assert.equal(emails.length,2);
