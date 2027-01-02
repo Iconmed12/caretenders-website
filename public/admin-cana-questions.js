@@ -62,7 +62,7 @@ function buildCanaQuestionRows(questions) {
 function addCanaQuestion(q, wordLimit, scoring, item, loading) {
   if(!item&&stageMode()){
     if(activeQuestionStage==='unassigned')return;
-    item={stage:activeQuestionStage,lotRefs:[],answerType:activeQuestionStage==='stage2'?'narrative':'manual'};
+    item={stage:activeQuestionStage,lotRefs:[],answerType:'narrative'};
   }
   q = q || ''; wordLimit = wordLimit || ''; scoring = scoring || '';
   var builder = document.getElementById('canaQuestionsBuilder');

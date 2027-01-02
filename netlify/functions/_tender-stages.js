@@ -56,9 +56,9 @@ function stageContent(t,id,ref) {
   const rows=(Array.isArray(t.cana_questions)?t.cana_questions:[]).filter(q=>q?.stage===id&&lotApplies(q,ref)&&typeof q.question==='string'&&q.question.trim());
   const docs={};
   for(const key of ['spec','quality','scoring']) docs[key]=(Array.isArray(t.cana_docs?.[key])?t.cana_docs[key]:[]).filter(d=>d&&(d.stage===id||d.stage==='both')&&lotApplies(d,ref)&&typeof d.text==='string'&&d.text.trim()&&!/^PK/.test(d.text)&&(d.extractionVersion===2||d.text.length!==20000));
-  const questions=id==='stage2'?rows.filter(q=>q.answerType==='narrative'&&!/^(?:\s*(?:please\s+)?)?(?:confirm|certify|declare|sign|complete|enter|provide)\b.{0,90}\b(?:declaration|exclusion grounds|signatory|pricing schedule|price|rates|signature)\b/i.test(q.question)):rows;
-  const psq=id==='stage1'?{sections:[{title:LABELS[id],fields:rows.map((q,i)=>({id:q.ref||String(i+1),question:q.question,wordLimit:q.wordLimit,field_type:q.answerType==='narrative'?'ai_draft':q.answerType==='profile'?'auto_fill':'client_confirm',profile_key:q.profileKey||''}))}]}:null;
-  return {questions:id==='stage2'?questions:[],docs,psq,ready:id==='stage1'?rows.length>0:questions.length>0&&docs.spec.length>0&&docs.scoring.length>0};
+  const questions=rows.filter(q=>(!q.answerType||q.answerType==='narrative')&&!/^(?:\s*(?:please\s+)?)?(?:confirm|certify|declare|sign|complete|enter|provide)\b.{0,90}\b(?:declaration|exclusion grounds|signatory|pricing schedule|price|rates|signature)\b/i.test(q.question));
+  const psq=id==='stage1'?{sections:[{title:LABELS[id],fields:questions.map((q,i)=>({id:q.ref||String(i+1),question:q.question,wordLimit:q.wordLimit,field_type:'ai_draft'}))}]}:null;
+  return {questions:id==='stage2'?questions:[],docs,psq,ready:id==='stage1'?questions.length>0:questions.length>0&&docs.spec.length>0&&docs.scoring.length>0};
 }
 function admit(t,id,lot,now=Date.now()) {
   if(!isMulti(t)) {if(id) throw Error('This is a single-stage tender.');return null;}

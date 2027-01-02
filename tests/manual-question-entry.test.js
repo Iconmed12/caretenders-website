@@ -38,13 +38,14 @@ test('manual stage tabs retain both stages and save every row',()=>{
  ctx.buildCanaQuestionRows([]);
  ctx.addCanaQuestion();
  let row=builder.children[0];row.querySelector('textarea').value='Describe your experience';
- row.querySelector('.stage-answer').value='narrative';row.querySelector('.stage-ref').value='S1 Q1';
+ assert.equal(row.querySelector('.stage-answer'),null);assert.equal(row.querySelector('.stage-profile'),null);row.querySelector('.stage-ref').value='S1 Q1';
  row.querySelector('.stage-lots').querySelector('input').checked=true;
  ctx.selectQuestionStage('stage2');
  assert.equal(row.hidden,true);
  ctx.addCanaQuestion();
  const second=builder.children[1];second.querySelector('textarea').value='Explain proposed service delivery';
  second.querySelector('.stage-ref').value='S2 Q1';assert.equal(second.hidden,false);
+ assert.equal(second.querySelector('.stage-answer'),null);
  const data=JSON.parse(JSON.stringify(ctx.getCanaQuestions()));
  assert.deepEqual(data.map(q=>[q.stage,q.question,q.answerType]),[['stage1','Describe your experience','narrative'],['stage2','Explain proposed service delivery','narrative']]);
  assert.deepEqual(data[0].lotRefs,['1']);

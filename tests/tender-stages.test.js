@@ -25,11 +25,11 @@ test('independent stages, no qualification or previous job required',()=>{
   assert.equal(s.finished(t,ms('2027-02-25T12:00')),true);
   assert.equal(s.finished(t,ms('2027-01-22T12:00')),false);
 });
-test('stage 1 uses draft PSQ only; profile facts allowed, legal declarations manual',()=>{
+test('stage 1 writes narrative only; old profile fields excluded and legal declarations remain manual',()=>{
   const c=s.stageContent(t,'stage1','1');
   assert.equal(c.questions.length,0);assert.equal(c.ready,true);
-  assert.deepEqual(d.psqRows(c.psq,{company_name:'Test company'}).map(r=>r.kind),['profile','narrative','manual']);
-  assert.equal(c.psq.sections[0].fields[1].wordLimit,'500');
+  assert.deepEqual(d.psqRows(c.psq,{company_name:'Test company'}).map(r=>r.kind),['narrative','manual']);
+  assert.equal(c.psq.sections[0].fields[0].wordLimit,'500');
 });
 test('stage 2 uses only its applicable questions and documents',()=>{
   const c=s.stageContent(t,'stage2','1');
@@ -82,7 +82,7 @@ test('mocked stage 1 and stage 2 delivery use only the selected stage, with actu
       if(url.includes('/vault_documents?'))return response([]);
       if(url.includes('anthropic.com')){
         const b=JSON.parse(opts.body);prompts.push(JSON.stringify(b));
-        const output=b.model.includes('haiku')?'[{"index":1,"answer":"We have verified experience."}]':'Draft service proposal. '.repeat(220);
+        const output=b.model.includes('haiku')?'[{"index":0,"answer":"We have verified experience."}]':'Draft service proposal. '.repeat(220);
         return response({content:[{type:'text',text:output}],usage:{}});
       }
       if(url.includes('resend.com')){emails.push(JSON.parse(opts.body));return response({id:'email'});}
@@ -98,7 +98,7 @@ test('mocked stage 1 and stage 2 delivery use only the selected stage, with actu
     const zip=await JSZip.loadAsync(Buffer.from(a[0].content,'base64'));
     const xml=await zip.file('word/document.xml').async('string');
     if(stageId==='stage1'){
-      assert.match(xml,/Describe your experience/);assert.doesNotMatch(xml,/Lot A quality/);
+      assert.match(xml,/Describe your experience/);assert.match(xml,/We have verified experience/);assert.doesNotMatch(xml,/Lot A quality|Company name/);
       assert.doesNotMatch(prompts.join(' '),/Confirm exclusions|Lot A quality|Lot B quality/);
     } else {
       assert.match(xml,/Lot A quality/);assert.match(xml,/Common quality/);assert.doesNotMatch(xml,/Lot B quality|Describe your experience/);

@@ -49,22 +49,18 @@ function stageTag(item,isQuestion){
   wrapper.appendChild(lotBox);
   if(isQuestion){
     var ref=document.createElement('input');ref.placeholder='Question reference';ref.className='stage-ref';ref.value=item.ref||'';
-    var type=document.createElement('select');type.className='stage-answer';
-    [['manual','Customer completes'],['narrative','Cana writes narrative'],['profile','Draft from verified profile']].forEach(([v,t])=>{var o=document.createElement('option');o.value=v;o.textContent=t;type.appendChild(o);});
-    type.value=item.answerType||'manual';
-    var profile=document.createElement('select');profile.className='stage-profile';
-    [['','Select profile field'],['company_name','Company name'],['company_number','Company number'],['registered_address','Registered address'],['vat_number','VAT number'],['company_type','Company type'],['founded_year','Year founded'],['cqc_status','CQC status'],['cqc_provider_id','CQC provider ID'],['ico_number','ICO number'],['services','Services'],['experience','Experience'],['accreditations','Accreditations'],['total_staff','Staff size']].forEach(([v,t])=>{var o=document.createElement('option');o.value=v;o.textContent=t;profile.appendChild(o);});
-    profile.value=item.profileKey||'';
-    var meta=document.createElement('div');meta.style.cssText='display:flex;gap:8px;flex-wrap:wrap';meta.append(ref,type,profile);wrapper.appendChild(meta);
-    function sync(){profile.style.display=type.value==='profile'?'':'none';}
-    stage.onchange=()=>{type.value=stage.value==='stage2'?'narrative':'manual';sync();};type.onchange=sync;sync();
+    // Preserve historical non-writing classifications, but never silently turn them
+    // into narrative instructions. All new questions are written responses.
+    wrapper.dataset.answerType=['manual','profile'].includes(item.answerType)?item.answerType:'narrative';
+    wrapper.dataset.profileKey=item.profileKey||'';
+    wrapper.appendChild(ref);
   }
   return wrapper;
 }
 function readStageTag(el){
   if(!el)return {};
   var ret={stage:el.querySelector('.stage-value').value,lotRefs:Array.from(el.querySelectorAll('.stage-lots input:checked')).map(x=>x.value)};
-  if(el.querySelector('.stage-ref'))Object.assign(ret,{ref:el.querySelector('.stage-ref').value.trim(),answerType:el.querySelector('.stage-answer').value,profileKey:el.querySelector('.stage-profile').value});
+  if(el.querySelector('.stage-ref'))Object.assign(ret,{ref:el.querySelector('.stage-ref').value.trim(),answerType:el.dataset.answerType||'narrative',profileKey:el.dataset.profileKey||''});
   return ret;
 }
 function syncDocTag(el,file){var tag=stageTag(file,false);tag.addEventListener('change',()=>Object.assign(file,readStageTag(tag)));el.appendChild(tag);}
