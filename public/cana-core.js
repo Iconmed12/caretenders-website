@@ -665,6 +665,14 @@
     } catch(e) { alert(e.message); if(btn)btn.disabled=false; window._canaStarting=false; }
   };
 
+  function formatStageDate(value){
+    if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value))return 'Not confirmed';
+    // The stored value is UK wall-clock time: format it without timezone conversion.
+    var date=new Date(value+':00Z');
+    if(Number.isNaN(date.getTime())||date.toISOString().slice(0,16)!==value)return 'Not confirmed';
+    return date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})+', '+value.slice(11);
+  }
+
   function renderMemberStages(){
     var stages=tenderData?.tender_stages;
     if(stages==null)return;
@@ -672,12 +680,11 @@
     if(!panel)return;
     legacy.style.display='none';panel.style.display='block';panel.innerHTML='';
     if(tenderLots().length&&reviews)reviews.style.display='none';
-    var local=v=>v?v.replace('T',' ')+' UK time':'Not confirmed';
     for(var stage of stages){
       var card=document.createElement('div');card.style.cssText='border:1px solid #dbe2e8;border-radius:10px;padding:14px;margin-bottom:10px';
       var name=document.createElement('strong');name.textContent=stage.label;
       var dates=document.createElement('p');dates.style.cssText='font-size:.8rem;color:#64748b;margin:8px 0';
-      dates.textContent='Opens: '+local(stage.opens)+' | Closes: '+local(stage.closes);
+      dates.textContent='Opens: '+formatStageDate(stage.opens)+' | Closes: '+formatStageDate(stage.closes)+' (UK time)';
       var btn=document.createElement('button');btn.className='generate-btn';btn.style.cssText='margin-top:8px;width:100%;';btn.disabled=stage.state!=='open';
       btn.textContent=stage.state==='open'?(stage.id==='stage1'?'Generate Stage 1':'Generate Stage 2'):(stage.state==='upcoming'?'Opens soon':stage.state==='closed'?'Stage closed':'Not available yet');
       btn.onclick=(()=>{var id=stage.id;return async ()=>{if(window._stageStarting)return;window._stageStarting=true;btn.disabled=true;try{if(tenderLots().length)await memberGenerateLots(id);else await window.memberStartGeneration(id);}finally{window._stageStarting=false;btn.disabled=false;}};})();
