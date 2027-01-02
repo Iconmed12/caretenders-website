@@ -25,6 +25,17 @@ test('independent stages, no qualification or previous job required',()=>{
   assert.equal(s.finished(t,ms('2027-02-25T12:00')),true);
   assert.equal(s.finished(t,ms('2027-01-22T12:00')),false);
 });
+test('independent stage schedules allow both stages to be open simultaneously',()=>{
+  const overlap=s.validateStages([{...config[0]},{...config[1],opens:'2027-01-02T09:00'}]);
+  const now=ms('2027-01-02T10:00');
+  const both={...t,tender_stages:overlap};
+  assert.deepEqual(s.publicStages(both,now).map(stage=>stage.state),['open','open']);
+  assert.equal(s.admit(both,'stage1',both.lots[0],now).id,'stage1');
+  assert.equal(s.admit(both,'stage2',both.lots[0],now).id,'stage2');
+  assert.throws(()=>s.validateStages([{...config[0],closes:'2027-01-01T08:00'},config[1]]),/close after/);
+  const earlyEnd={...both,tender_stages:s.validateStages([overlap[0],{...overlap[1],closes:'2027-01-03T12:00'}])};
+  assert.equal(s.finished(earlyEnd,ms('2027-01-04T10:00')),false);
+});
 test('stage 1 writes narrative only; old profile fields excluded and legal declarations remain manual',()=>{
   const c=s.stageContent(t,'stage1','1');
   assert.equal(c.questions.length,0);assert.equal(c.ready,true);

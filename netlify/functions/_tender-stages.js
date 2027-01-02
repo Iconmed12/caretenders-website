@@ -24,7 +24,7 @@ function validateStages(raw) {
     if (r.enabled===true && (!opens||!closes)) throw Error('Both dates are required before enabling a stage.');
     return {id,opens,closes,enabled:r.enabled===true};
   });
-  if (stages[0].closes && stages[1].opens && ukInstant(stages[1].opens)<ukInstant(stages[0].closes)) throw Error('Stage 2 must not open before Stage 1 closes.');
+  // Stages run independently. Overlap is allowed, including during testing.
   return stages;
 }
 function stageState(s, now=Date.now()) {
@@ -46,7 +46,7 @@ function stageDeadline(t,now=Date.now()) {
 function finished(t,now=Date.now()) {
   if(!isMulti(t)) return false;
   const s=publicStages(t,now)||[];
-  return s.length===2&&s.find(x=>x.id==='stage2')?.state==='closed';
+  return s.length===2&&s.find(x=>x.id==='stage2')?.state==='closed'&&!s.some(x=>x.state==='open'||x.state==='upcoming');
 }
 function lotApplies(q,ref) {
   if(!Array.isArray(q.lotRefs)) return false; // explicit metadata required for staged material
