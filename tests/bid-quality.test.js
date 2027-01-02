@@ -51,3 +51,46 @@ test('all placeholder variants flagged and specific attachments only, no generic
  const attachments=q.requiredAttachments([{ref:'MS1',question:'Explain training.\nSupporting documents to upload\nUpload the following as separate files.\n● Workforce structure and staffing model\n● Training matrix\n● Workforce contingency plan\nBuyer guidance: all bidders\n● Upload supporting documents only where they are asked for.'},{ref:'MS7',question:'Supporting documents to upload\n● Detailed mobilisation plan including a mobilisation timetable and risk register\nBuyer guidance: all bidders'},{ref:'MS2',question:'Buyer guidance:\n● Upload supporting documents only where they are asked for.'}]);
  assert.deepEqual(attachments,['MS1: Workforce structure and staffing model','MS1: Training matrix','MS1: Workforce contingency plan','MS7: Detailed mobilisation plan including a mobilisation timetable and risk register']);
 });
+
+test('V3 source index calculates an elapsed date interval, keeps original numerical requirements and rejects ambiguous dates',()=>{
+ const source={spec:'Hospital discharge starts within 24 hours.\nComplaints: 90% within 10 working days.\nDefined neighbourhood footprint.',quality:'Award decision: 7 July 2027\nContract commencement: 1 September 2027',scoring:'Score 4 requires robust evidence.'};
+ const index=q.sourceFactIndex(source);
+ assert.equal(index.interval.days,56);assert.equal(index.interval.weeks,8);
+ assert.ok(index.facts.some(f=>f.quote.includes('90% within 10 working days')));
+ assert.equal(q.sourceFactIndex({...source,quality:source.quality+'\nAward decision: 14 July 2027'}).interval,null);
+ assert.equal(q.sourceFactIndex({...source,quality:'Award decision: 31 February 2027\nContract commencement: 1 September 2027'}).interval,null);
+});
+test('V3 never releases cut-off or over-limit text, and validates a corrected answer independently',async()=>{
+ const row={ref:'MS7',question:'Explain mobilisation',answer:'We mobilise in ten weeks and',wordLimit:18};
+ let calls=0;
+ const result=await q.auditQuestion(row,async(prompt)=>{
+  calls++;
+  assert.match(prompt,/Explain mobilisation/);
+  if(calls===1)return JSON.stringify({score:'2/5',coverage:[{criterion:'Mobilisation',status:'missing'}],issues:['Incomplete and inaccurate timeline'],replacement:'We plan mobilisation over eight weeks, with readiness checked before the start date.',checks:[]});
+  assert.match(prompt,/eight weeks/);
+  return JSON.stringify({score:'4/5',coverage:[{criterion:'Mobilisation',status:'covered'}],issues:[],replacement:null,checks:[]});
+ },()=>120000);
+ assert.equal(calls,2);assert.equal(result.score,'4/5');assert.equal(q.answerIntegrity(row.answer,row.wordLimit),'');
+ assert.equal(q.answerIntegrity('The plan includes',10),'Answer does not end in complete sentence punctuation');
+ assert.equal(q.answerIntegrity('One two three.',2),'Word limit exceeded');
+});
+test('V3 retries invalid model JSON; rejects fabricated pass with missing subpoints and reports genuine client evidence checks',async()=>{
+ const row={ref:'MS1',question:'How will you recruit?',answer:'We recruit locally. [CONFIRM: vacancy rate].',wordLimit:20};let calls=0;
+ const result=await q.auditQuestion(row,async()=>{
+  if(++calls===1)return '{bad';
+  return JSON.stringify({score:'3/5',coverage:[{criterion:'Recruitment evidence',status:'confirmation'}],issues:[],replacement:null,checks:['Confirm vacancy rate']});
+ },()=>120000);
+ assert.equal(calls,2);assert.deepEqual(result.notes,['Confirm vacancy rate']);
+ await assert.rejects(q.auditQuestion(row,async()=>JSON.stringify({score:'5/5',coverage:[{criterion:'Vacancy',status:'missing'}],issues:[],replacement:null,checks:[]}),()=>120000),/no correction/);
+ await assert.rejects(q.auditQuestion(row,async()=>{throw Error('should not call')},()=>0),/budget/);
+});
+test('V3 compact cross review requires explicit coverage of every answer and retains indexed findings',async()=>{
+ let calls=0;const rows=sample();
+ const r=await q.crossAudit(rows,async(prompt)=>{
+  assert.match(prompt,/2019/);assert.match(prompt,/4 hours/);
+  if(++calls===1)return JSON.stringify({reviewed:[1],issues:[],checks:[]});
+  return JSON.stringify({reviewed:[1,2],issues:[{index:2,detail:'Check urgent package SLA'}],checks:[]});
+ },()=>100000);
+ assert.equal(calls,2);assert.equal(r.issues[0].index,2);
+ await assert.rejects(q.crossAudit(rows,async()=>'{bad',()=>100000),/unavailable/);
+});
