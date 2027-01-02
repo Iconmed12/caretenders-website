@@ -11,7 +11,7 @@
     var queue=[],drainTimer=null,composing=false,nativeMode=false;
     var nativeForm=el('portal-native-form'),nativeUser=el('portal-native-user'),nativePass=el('portal-native-pass'),nativeSubmit=el('portal-native-submit'),surface=el('portal-browser-surface');
     var sentinel='\u200b';
-    var ready=false,workerVerified=false,pending=false,busy=false,sessionId=null,frameId=null,connected=false,verifying=false,timer=null;
+    var ready=false,workerVerified=false,pending=false,busy=false,sessionId=null,frameId=null,connected=false,verifying=false,saved=false,persistent=false,persistentSupported=false,timer=null;
     function display(label,copy,action){
       status.textContent=label;detail.textContent=copy;button.textContent=action;
       status.classList.toggle('portal-connected',connected);
@@ -19,14 +19,15 @@
       button.classList.toggle('portal-secondary',!!sessionId||pending);
     }
     function render(){
-      if(connected)display('Signed in','Signed in to the temporary browser session. Tender automation is not enabled yet.','Disconnect');
+      if(connected)display('Signed in',persistent?'Connection verified. Cana can restore this saved session until ProContract expires it.':'Signed in to the temporary browser session. Tender automation is not enabled yet.','Disconnect');
+      else if(saved)display('Connection saved','Your connection is retained securely. ProContract may require you to sign in again when Cana uses it.','Disconnect');
       else if(verifying)display('Verifying sign-in','ProContract opened its supplier dashboard. Cana is checking the connection; please do not enter your password again.','Cancel sign-in');
       else if(sessionId)display('Signing in','Complete sign-in in the secure browser below.','Cancel sign-in');
       else if(ready)display('Not connected','Sign in to your ProContract supplier account.','Connect ProContract');
       else if(pending)display(workerVerified?'Worker ready':'Setup pending',workerVerified?'Secure worker verified. External portal access is not enabled.':'Direct portal access is not available yet.','Cancel request');
       else display(workerVerified?'Worker ready':'Unavailable',workerVerified?'Secure worker verified. External portal access is not enabled.':'Direct portal access is not available yet.','Connect ProContract');
       button.disabled=busy||(!ready&&!pending&&!sessionId);
-      login.hidden=!sessionId||connected||verifying;
+      login.hidden=!sessionId||connected||verifying||saved;
       if(login.hidden){image.hidden=true;image.removeAttribute('src');input.blur();input.value='';frameId=null;queue=[];feedback.textContent='';}
       input.disabled=login.hidden||nativeMode;
       nativeForm.hidden=login.hidden||!nativeMode;
@@ -53,9 +54,9 @@
       return api('portal-assist-browser',{action,portal:'procontract',...more});
     }
     function accept(data){
-      if(!data||data.sessionId!==sessionId||!['awaiting_login','connected','verification_pending'].includes(data.status))throw Error('Unexpected browser response.');
-      connected=data.status==='connected';verifying=data.status==='verification_pending';
-      if(connected||verifying){frameId=null;image.removeAttribute('src');input.value='';nativeUser.value='';nativePass.value='';queue=[];nativeMode=false;}
+      if(!data||data.sessionId!==sessionId||!['awaiting_login','connected','verification_pending','saved'].includes(data.status))throw Error('Unexpected browser response.');
+      connected=data.status==='connected';verifying=data.status==='verification_pending';saved=data.status==='saved';persistent=data.persistent===true;
+      if(connected||verifying||saved){frameId=null;image.removeAttribute('src');input.value='';nativeUser.value='';nativePass.value='';queue=[];nativeMode=false;}
       if(data.status==='awaiting_login'&&UUID.test(data.frameId||'')&&typeof data.image==='string'&&data.image.length<=3400000&&/^[A-Za-z0-9+/]+={0,2}$/.test(data.image)){
         frameId=data.frameId;image.src='data:image/jpeg;base64,'+data.image;image.hidden=false;
         configureNative(data.loginForm);
@@ -74,24 +75,24 @@
       input.blur();input.value='';
     }
     async function refresh(){
-      if(!sessionId)return;
+      if(!sessionId||saved)return;
       accept(await browser(connected||verifying?'status':'frame',{sessionId}));
       if(!connected&&!verifying&&!frameId)accept(await browser('frame',{sessionId}));
     }
     function clear(){
-      sessionId=null;frameId=null;connected=false;verifying=false;queue=[];input.value='';input.blur();image.removeAttribute('src');image.hidden=true;
+      sessionId=null;frameId=null;connected=false;verifying=false;saved=false;persistent=false;queue=[];input.value='';input.blur();image.removeAttribute('src');image.hidden=true;
       if(drainTimer){clearTimeout(drainTimer);drainTimer=null;}
       if(timer){clearTimeout(timer);timer=null;}
     }
     function schedule(){
       if(timer)clearTimeout(timer);
-      if(sessionId)timer=setTimeout(()=>{if(connected||verifying)run(refresh);else schedule();},verifying?5000:15000);
+      if(sessionId&&!saved)timer=setTimeout(()=>{if(connected||verifying)run(refresh);else schedule();},verifying?5000:15000);
     }
     async function run(fn){
       if(busy)return;
       busy=true;message.textContent='';render();
       try{await fn();}
-      catch(e){if(e.status===404||e.status===401||e.status===403)clear();message.textContent=e.message||'Unable to connect.';}
+      catch(e){if(e.status===404){clear();await restoreReady(false).catch(()=>{});}else if(e.status===401||e.status===403)clear();message.textContent=saved?'Connection saved. It will be checked before use.':e.message||'Unable to connect.';}
       finally{busy=false;render();schedule();scheduleDrain();}
     }
     function scheduleDrain(delay=0){
@@ -160,25 +161,33 @@
       var text=value.startsWith(sentinel)?value.slice(1):value;
       if(text)enqueue({type:'text',text});
     }
+    async function restoreReady(resume){
+      var availability=await browser('ready');ready=availability.available===true;workerVerified=availability.workerVerified===true;persistentSupported=availability.persistentSupported===true;
+      if(ready&&UUID.test(availability.session?.sessionId||'')){
+        sessionId=availability.session.sessionId;
+        accept(availability.session);
+        if(saved&&resume){
+          try{accept(await browser('resume',{sessionId}));}
+          catch(e){if(e.status===404){clear();message.textContent='ProContract has expired your saved session. Please sign in again.';}else{message.textContent='Connection saved, but ProContract could not be verified just now.';}}
+        }
+        if(!saved)await refresh();schedule();
+      }
+    }
     try{
       var data=await api('portal-assist-connections');
       if(data?.eligible!==true)return;
       pending=data.status==='setup_requested';wrap.hidden=false;
       try{
-        var availability=await browser('ready');ready=availability.available===true;workerVerified=availability.workerVerified===true;
-        if(ready&&UUID.test(availability.session?.sessionId||'')){
-          sessionId=availability.session.sessionId;
-          accept(availability.session);await refresh();schedule();
-        }
+        await restoreReady(true);
       }catch(e){clear();if(!ready)ready=false;message.textContent=e.message||'Could not restore the previous session.';}
       render();
     }catch{return;}
     button.addEventListener('click',()=>run(async()=>{
-      if(sessionId){queue=[];await browser('disconnect',{sessionId});clear();return;}
+      if(sessionId){queue=[];try{await browser('disconnect',{sessionId});}catch(e){if(e.status!==404)throw e;}clear();return;}
       if(!ready&&pending){await api('portal-assist-connections',{action:'cancel',portal:'procontract'});pending=false;return;}
       if(!ready)return;
-      if(!window.confirm('Only sign in to a ProContract account you own or are specifically authorised to operate. Use this only if permitted by your portal agreement. Cana will relay your login input to the remote browser; no automated tender actions will be taken. Continue?'))return;
-      var data=await browser('sessions',{confirmOwnAccount:true});
+      if(!window.confirm('Only sign in to a ProContract account you own or are specifically authorised to operate. Use this only if permitted by your portal agreement. Cana will relay your login input to the remote browser and, where available, retain encrypted session cookies for up to seven days. Your password will not be stored. ProContract may expire your session sooner. You can disconnect at any time. No automated tender actions will be taken. Continue?'))return;
+      var data=await browser('sessions',{confirmOwnAccount:true,...(persistentSupported?{rememberSession:true}:{})});
       if(!UUID.test(data?.sessionId||'')||data.status!=='awaiting_login')throw Error('Invalid browser session.');
       sessionId=data.sessionId;await refresh();
     }));
