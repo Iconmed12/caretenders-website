@@ -206,7 +206,7 @@
     // Facts: submission deadline (UK format), region, contract duration
     var p = t.submission_portal || {};
     var local = function(v){ return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v||'') ? v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)+' at '+v.slice(11)+' UK time' : ''; };
-    setFact('modal-fact-deadline', 'modal-deadline-v', local(p.submission_deadline) || ukDate(t.deadline));
+    setFact('modal-fact-deadline', 'modal-deadline-v', local(p.submission_deadline) || (t.deadline ? ukDate(t.deadline) + ' (check exact time on portal)' : 'Check buyer portal'));
     setFact('modal-fact-interest', 'modal-interest-v', local(p.interest_deadline) || 'Check buyer portal');
     var portalLink = document.getElementById('modal-portal-link');
     if (portalLink) { portalLink.hidden = !p.url; if (p.url) portalLink.href=p.url; else portalLink.removeAttribute('href'); }

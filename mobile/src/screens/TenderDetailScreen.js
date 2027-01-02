@@ -303,7 +303,7 @@ export default function TenderDetailScreen({ route, navigation }) {
               })}
             </ScrollView>
 
-            <Text style={[s.revBody, {marginTop: 12}]}>By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. Your information is handled in accordance with our <Text style={{textDecorationLine:'underline'}} onPress={() => Linking.openURL('https://getcana.co.uk/privacy.html')}>Privacy Policy</Text>. You remain responsible for review, declarations, pricing and submission.</Text>
+            <Text style={[s.revBody, {marginTop: 12}]}>By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. We treat your information confidentially in accordance with our <Text style={{textDecorationLine:'underline'}} onPress={() => Linking.openURL('https://getcana.co.uk/privacy.html')}>Privacy Policy</Text>. You remain responsible for review, declarations, pricing and submission.</Text>
             <TouchableOpacity style={[s.cta, { marginTop: 14 }]} activeOpacity={0.85} onPress={confirmGenerate}>
               <Text style={s.ctaText}>Generate my draft</Text>
             </TouchableOpacity>
