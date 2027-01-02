@@ -52,6 +52,18 @@ function lotApplies(q,ref) {
   if(!Array.isArray(q.lotRefs)) return false; // explicit metadata required for staged material
   return q.lotRefs.length===0 || (!!ref && q.lotRefs.includes(String(ref)));
 }
+// Standalone tenders have no stage restrictions. Older untagged records and
+// records with no lot selection are shared across all applicable lots.
+function singleStageContent(t,ref) {
+  const applies=item=>!ref||!Array.isArray(item?.lotRefs)||!item.lotRefs.length||item.lotRefs.map(String).includes(String(ref));
+  const questions=(Array.isArray(t.cana_questions)?t.cana_questions:[]).filter(applies);
+  const docs={...t.cana_docs};
+  for(const key of ['spec','quality','scoring']){
+    const files=docs[key];
+    if(Array.isArray(files))docs[key]=files.filter(applies);
+  }
+  return {questions,docs};
+}
 function stageContent(t,id,ref) {
   const rows=(Array.isArray(t.cana_questions)?t.cana_questions:[]).filter(q=>q?.stage===id&&lotApplies(q,ref)&&typeof q.question==='string'&&q.question.trim());
   const docs={};
@@ -61,7 +73,11 @@ function stageContent(t,id,ref) {
   return {questions:id==='stage2'?questions:[],docs,psq,ready:id==='stage1'?questions.length>0:questions.length>0&&docs.spec.length>0&&docs.scoring.length>0};
 }
 function admit(t,id,lot,now=Date.now()) {
-  if(!isMulti(t)) {if(id) throw Error('This is a single-stage tender.');return null;}
+  if(!isMulti(t)) {
+    if(id) throw Error('This is a single-stage tender.');
+    if(lot?.ref&&Array.isArray(t.cana_questions)&&t.cana_questions.length&&!singleStageContent(t,lot.ref).questions.length)throw Error('Questions for this lot are not ready.');
+    return null;
+  }
   const list=publicStages(t,now);
   const stage=list.find(s=>s.id===id);
   if(!stage) throw Error('Select a tender stage before generating.');
@@ -71,4 +87,4 @@ function admit(t,id,lot,now=Date.now()) {
   if(!content.ready) throw Error('Questions or reference documents for this stage and lot are not ready.');
   return stage;
 }
-module.exports={LABELS,validateStages,stageState,publicStages,isMulti,stageDeadline,finished,stageContent,admit,ukInstant};
+module.exports={LABELS,validateStages,stageState,publicStages,isMulti,stageDeadline,finished,stageContent,singleStageContent,admit,ukInstant};

@@ -1,6 +1,6 @@
 const { Document, Packer, Paragraph, TextRun, BorderStyle, AlignmentType, HeadingLevel } = require('docx');
 const { authoredAttachments, submissionHtml, draftPsqRows, escapeHtml } = require('./_draft-delivery');
-const {stageContent,isMulti,LABELS}=require('./_tender-stages');
+const {stageContent,singleStageContent,isMulti,LABELS}=require('./_tender-stages');
 const { companyProfileByUser, enterpriseSeatOwner } = require('./_membership');
 
 exports.handler = async (event) => {
@@ -148,6 +148,11 @@ exports.handler = async (event) => {
       stageLabel=LABELS[stageId];
       tender={...tender,title:tender.title+' | '+stageLabel,cana_questions:stageWork.questions,cana_docs:stageWork.docs,sq_data:stageWork.psq,submission_portal:{...tender.submission_portal,submission_deadline:tender.tender_stages.find(s=>s.id===stageId).closes}};
     } else if (stageId) {await setStatus(jobId,'error');return;}
+    else if (lotRef) {
+      var singleWork=singleStageContent(tender,lotRef);
+      if(!singleWork.questions.length){await setStatus(jobId,'error');return;}
+      tender={...tender,cana_questions:singleWork.questions,cana_docs:singleWork.docs};
+    }
 
     // Pick knowledge base by tender sector: commercial tenders use the commercial
     // KB row; everything else (care, non-CQC) uses the care row 'global'.

@@ -75,12 +75,25 @@ test('real XLSX archive decode using JSZip, preserves row values',async()=>{
   const contents=await require('../netlify/functions/_xlsx-text').xlsxText(bin);
   assert.match(contents,/A1: Question & reference \| B1: Technical experience/);
 });
-test('mocked stage 1 and stage 2 delivery use only the selected stage, with actual Word files',async()=>{
+test('single-stage material ignores stage tags and respects explicit lot selection',()=>{
+ const standalone={...t,tender_stages:null};
+ const {questions,docs}=s.singleStageContent(standalone,'2');
+ assert.deepEqual(questions.map(x=>x.question),['Company name','Confirm exclusions','Lot B quality','Common quality','Price schedule','Legacy unassigned']);
+ assert.deepEqual(docs.spec.map(x=>x.text),['Spec B','Not assigned']);
+ assert.equal(s.singleStageContent(standalone,null).questions.length,t.cana_questions.length);
+ assert.equal(s.admit(standalone,null,t.lots[1]),null);
+ assert.throws(()=>s.admit({...standalone,cana_questions:[{question:'Only lot A',lotRefs:['1']}]},null,t.lots[1]),/not ready/);
+});
+test('mocked standalone and staged delivery respect selected lot and stage, with actual Word files',async()=>{
   const vm=require('node:vm'), fs=require('node:fs'), JSZip=require('jszip');
   const source=fs.readFileSync(require.resolve('../netlify/functions/generate-cana-background'),'utf8');
-  for(const stageId of ['stage1','stage2']){
+  for(const stageId of ['stage1','stage2',null]){
     const emails=[],statuses=[],prompts=[];
     const tender={...t,id:'T-demo',category:'Domiciliary care',title:'Staged example',deadline:'2027-02-25'};
+    if(!stageId){
+      tender.tender_stages=null;
+      tender.cana_questions=[{question:'Lot A quality',lotRefs:['1']},{question:'Lot B quality',lotRefs:['2']},{question:'Common quality'}];
+    }
     const job={id:'job1',request_user_id:'user1',client_email:'example@example.com',request_payload:{tenderId:tender.id,stageId,lotName:'Lot A',lotRef:'1',companyDetails:{name:'Test company',email:'example@example.com'}}};
     const response=data=>({ok:true,status:200,json:async()=>data,text:async()=>JSON.stringify(data)});
     const fetch=async(url,opts={})=>{
@@ -113,6 +126,7 @@ test('mocked stage 1 and stage 2 delivery use only the selected stage, with actu
       assert.doesNotMatch(prompts.join(' '),/Confirm exclusions|Lot A quality|Lot B quality/);
     } else {
       assert.match(xml,/Lot A quality/);assert.match(xml,/Common quality/);assert.doesNotMatch(xml,/Lot B quality|Describe your experience/);
+      if(!stageId){assert.match(prompts.join(' '),/Specification for A/);assert.doesNotMatch(prompts.join(' '),/Spec B|Lot B quality/);}
     }
   }
 });

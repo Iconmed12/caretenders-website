@@ -22,7 +22,7 @@ function renderStageSettings(t){
   dates.hidden=!stageMode();
   document.getElementById('stage-mode').onchange=()=>{
     dates.hidden=!stageMode();
-    document.querySelectorAll('.stage-tag').forEach(el=>el.hidden=!stageMode());
+    document.querySelectorAll('.stage-tag').forEach(updateStageTagVisibility);
     if(typeof refreshQuestionStageView==='function')refreshQuestionStageView();
   };
 }
@@ -30,16 +30,24 @@ function readStageSettings(){
   if(!stageMode())return null;
   return ['stage1','stage2'].map(id=>({id,opens:document.getElementById(id+'-opens').value,closes:document.getElementById(id+'-closes').value,enabled:document.getElementById(id+'-enabled').checked}));
 }
+// Stage selection is independent of lot allocation and question references.
+function updateStageTagVisibility(wrapper){
+  var multi=stageMode(), label=wrapper.querySelector('.stage-label');
+  if(label){label.hidden=!multi;label.style.display=multi?'':'none';}
+  var lots=wrapper.querySelector('.stage-lots');
+  wrapper.hidden=!multi&&!wrapper.querySelector('.stage-ref')&&!(lots&&lots.children.length);
+  wrapper.style.display=wrapper.hidden?'none':'';
+}
 function stageTag(item,isQuestion){
   item=item||{};
   var wrapper=document.createElement('div');wrapper.className='stage-tag';
-  wrapper.hidden=!stageMode();wrapper.style.cssText='margin-top:8px;flex-basis:100%;font-size:.78rem';
+  wrapper.style.cssText='margin-top:8px;flex-basis:100%;font-size:.78rem';
   var stage=document.createElement('select');stage.className='stage-value';
   var options=[['','Unassigned (not used)'],['stage1','Stage 1'],['stage2','Stage 2']];
   if(!isQuestion)options.push(['both','Both stages']);
   options.forEach(([value,label])=>{var o=document.createElement('option');o.value=value;o.textContent=label;stage.appendChild(o);});
   stage.value=item.stage||'';
-  var sl=document.createElement('label');sl.textContent='Stage ';sl.appendChild(stage);wrapper.appendChild(sl);
+  var sl=document.createElement('label');sl.className='stage-label';sl.textContent='Stage ';sl.appendChild(stage);wrapper.appendChild(sl);
   var lots=stageTender()?.lots||[];
   var lotBox=document.createElement('div');lotBox.className='stage-lots';lotBox.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px 10px;margin:10px 0';
   if(lots.length){
@@ -55,12 +63,25 @@ function stageTag(item,isQuestion){
     wrapper.dataset.profileKey=item.profileKey||'';
     wrapper.appendChild(ref);
   }
+  updateStageTagVisibility(wrapper);
   return wrapper;
 }
 function readStageTag(el){
   if(!el)return {};
-  var ret={stage:el.querySelector('.stage-value').value,lotRefs:Array.from(el.querySelectorAll('.stage-lots input:checked')).map(x=>x.value)};
+  var ret={stage:stageMode()?el.querySelector('.stage-value').value:'',lotRefs:Array.from(el.querySelectorAll('.stage-lots input:checked')).map(x=>x.value)};
   if(el.querySelector('.stage-ref'))Object.assign(ret,{ref:el.querySelector('.stage-ref').value.trim(),answerType:el.dataset.answerType||'narrative',profileKey:el.dataset.profileKey||''});
   return ret;
 }
-function syncDocTag(el,file){var tag=stageTag(file,false);tag.addEventListener('change',()=>Object.assign(file,readStageTag(tag)));el.appendChild(tag);}
+function syncDocTag(el,file){var tag=stageTag(file,false);tag.addEventListener('change',()=>{
+  var values=readStageTag(tag);
+  if(!stageMode())delete values.stage;
+  Object.assign(file,values);
+});el.appendChild(tag);}
+// Clear hidden stage tags only when saving a single-stage tender. Keep lot
+// references, extracted text and all other file metadata, including legacy keys.
+function docsForStageSave(docs){
+  if(stageMode())return docs;
+  return Object.fromEntries(Object.entries(docs).map(([key,value])=>[
+    key,Array.isArray(value)?value.map(file=>file&&typeof file==='object'?{...file,stage:''}:file):value
+  ]));
+}

@@ -284,7 +284,7 @@ async function saveCanaDocs() {
   if (!id) { showToast('Please select a tender first', 'error'); return; }
   var t = allTenders.find(function(x) { return x.id === id; });
   if (!t || !t._fullLoaded) { showToast('Tender details could not be loaded. Reload before saving.', 'error'); return; }
-  var questions=getCanaQuestions();
+  var questions=getCanaQuestions(), docsToSave=docsForStageSave(canaDocData);
   if(stageMode()&&questions.some(q=>!['stage1','stage2'].includes(q.stage))){
     canaTab('questions');selectQuestionStage('unassigned');showToast('Assign every question to Stage 1 or Stage 2 before saving.','error');return;
   }
@@ -296,12 +296,13 @@ async function saveCanaDocs() {
       headers: adminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         tenderId: id,
-        fields: { cana_docs: canaDocData, cana_questions: questions, tender_stages:readStageSettings() }
+        fields: { cana_docs: docsToSave, cana_questions: questions, tender_stages:readStageSettings() }
       })
     });
     var d = await res.json();
     if (!res.ok || d.error) throw new Error(d.error);
-    t.cana_docs = canaDocData;
+    canaDocData=docsToSave;
+    t.cana_docs = docsToSave;
     t.cana_questions = questions;
     t.tender_stages=readStageSettings();
     showToast('Cana saved successfully', 'success');
