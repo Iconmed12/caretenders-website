@@ -24,3 +24,6 @@ All tender questions must be entered individually from the official buyer source
 
 Admin documents and submission details (2027-01-02)
 Only three document cards: ITT (uses the existing cana_docs.quality key for compatibility), Service Specifications and Scoring Criteria. Prior question source files appear within ITT; no question extraction. Submission details replaces Completion pack and saves portal, link and buyer-confirmed deadlines only. Historical completion documents and SQ data remain unchanged.
+
+Bid quality (2027-01-02)
+Keep the existing Sonnet narrative writer and per-question revision. Check actual buyer scoring, lot scope, deadlines and KPIs; use genuine company examples, distinguish staff and business history, anonymise where requested, and never invent claims or extra contractual obligations. A bounded final model review compares all narrative responses against the available company and buyer references and applies exact, unambiguous in-limit edits. Unresolved checks or incomplete audits are disclosed separately in the Word draft. All placeholder formats are highlighted, and requested attachments are listed separately from the numbered questions. No change to PSQ routing, review charges, or portal submission.

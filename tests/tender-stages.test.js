@@ -106,6 +106,13 @@ test('mocked standalone and staged delivery respect selected lot and stage, with
       if(url.includes('/vault_documents?'))return response([]);
       if(url.includes('anthropic.com')){
         const b=JSON.parse(opts.body);prompts.push(JSON.stringify(b));
+        if(b.messages[0].content.startsWith('FINAL BID QUALITY AUDIT')){
+          const answers=JSON.parse(b.messages[0].content.split('ANSWERS TO REVIEW:\n')[1]);
+          const reviews=answers.map(a=>({index:a.index,edits:a.index===1?[{find:'Draft service proposal. Draft service proposal. ',replace:'Updated service proposal. ',reason:'Refine wording'}]:[],checks:a.index===1?['Confirm mobilisation evidence']:[]}));
+          // A repeated string would be unsafe; select a unique full answer instead.
+          reviews[0].edits=[{find:answers[0].answer,replace:answers[0].answer.replace('Draft service proposal.','Updated service proposal [INSERT COUNCIL NAME].'),reason:'Refine wording'}];
+          return response({content:[{type:'text',text:JSON.stringify({reviews})}],usage:{}});
+        }
         const output=b.model.includes('haiku')?'[{"index":0,"answer":"We have verified experience."}]':'Draft service proposal. '.repeat(220);
         return response({content:[{type:'text',text:output}],usage:{}});
       }
@@ -113,8 +120,8 @@ test('mocked standalone and staged delivery respect selected lot and stage, with
       throw Error('Unexpected request '+url);
     };
     const mod={exports:{}};
-    const rq=name=>name==='./_membership'?{enterpriseSeatOwner:async()=>null,companyProfileByUser:async()=>({company_name:'Test company'})}:name==='./_draft-delivery'?d:name==='./_tender-stages'?s:require(name);
-    vm.runInNewContext(source,{require:rq,exports:mod.exports,module:mod,fetch,process:{env:{SUPABASE_SERVICE_KEY:'test',RESEND_API_KEY:'test',ANTHROPIC_API_KEY:'test'}},console:{log(){},error(){}},Buffer,URL,Intl,Date});
+    const rq=name=>name==='./_membership'?{enterpriseSeatOwner:async()=>null,companyProfileByUser:async()=>({company_name:'Test company'})}:name==='./_draft-delivery'?d:name==='./_tender-stages'?s:name==='./_bid-quality'?require('../netlify/functions/_bid-quality'):require(name);
+    vm.runInNewContext(source,{require:rq,exports:mod.exports,module:mod,fetch,process:{env:{SUPABASE_SERVICE_KEY:'test',RESEND_API_KEY:'test',ANTHROPIC_API_KEY:'test'}},console:{log(){},error(){}},Buffer,URL,Intl,Date,AbortSignal});
     await mod.exports.handler({body:JSON.stringify({jobId:'job1'})});
     assert.equal(statuses.at(-1),'complete');assert.equal(emails.length,2);
     const a=emails[0].attachments;
@@ -125,7 +132,7 @@ test('mocked standalone and staged delivery respect selected lot and stage, with
       assert.match(xml,/Describe your experience/);assert.match(xml,/We have verified experience/);assert.doesNotMatch(xml,/Lot A quality|Company name/);
       assert.doesNotMatch(prompts.join(' '),/Confirm exclusions|Lot A quality|Lot B quality/);
     } else {
-      assert.match(xml,/Lot A quality/);assert.match(xml,/Common quality/);assert.doesNotMatch(xml,/Lot B quality|Describe your experience/);
+      assert.match(xml,/Lot A quality/);assert.match(xml,/Common quality/);assert.match(xml,/Updated service proposal/);assert.match(xml,/Checks before submission/);assert.match(xml,/Confirm mobilisation evidence/);assert.match(xml,/C00000[^>]*[^]*?INSERT COUNCIL NAME/);assert.doesNotMatch(xml,/Lot B quality|Describe your experience/);
       if(!stageId){assert.match(prompts.join(' '),/Specification for A/);assert.doesNotMatch(prompts.join(' '),/Spec B|Lot B quality/);}
     }
   }
