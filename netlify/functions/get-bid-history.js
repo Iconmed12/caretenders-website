@@ -20,7 +20,7 @@ exports.handler = async (event) => {
 
     var res = await fetch(
       SB_URL + '/rest/v1/cana_jobs?client_email=ilike.' + encodeURIComponent(email) +
-      '&select=id,tender_id,client_name,status,created_at,completed_at&order=created_at.desc&limit=20',
+      '&select=id,tender_id,client_name,status,created_at,completed_at,request_payload&order=created_at.desc&limit=20',
       { headers: { apikey:sbKey, Authorization:'Bearer '+sbKey } }
     );
     var jobs = await res.json();
@@ -55,7 +55,9 @@ exports.handler = async (event) => {
       return {
         id: j.id,
         tender_id: j.tender_id,
-        tender_title: t.title || 'Tender',
+        tender_title: (t.title || 'Tender')+(j.request_payload?.stageLabel?' | '+j.request_payload.stageLabel:'')+(j.request_payload?.lotName?' | '+j.request_payload.lotName:''),
+        stage_id:j.request_payload?.stageId||null,
+        lot_ref:j.request_payload?.lotRef||null,
         org: t.org || '',
         deadline: t.deadline || '',
         client_name: j.client_name,
@@ -71,3 +73,4 @@ exports.handler = async (event) => {
     return { statusCode:500, headers:cors, body: JSON.stringify({ error:e.message }) };
   }
 };
+

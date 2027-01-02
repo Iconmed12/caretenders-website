@@ -44,6 +44,10 @@ export default function TenderDetailScreen({ route, navigation }) {
   const [review, setReview] = useState(null); // 'response' | 'full' | null
   const [showGen, setShowGen] = useState(false);
   const [checked, setChecked] = useState(false);
+  const [stageId,setStageId]=useState(null);
+  const [lot,setLot]=useState(null);
+  const stages=Array.isArray(tender.tender_stages)?tender.tender_stages:null;
+  const lots=Array.isArray(tender.lots)?tender.lots:[];
   const [tab, setTab] = useState('Overview');
 
   useFocusEffect(useCallback(() => {
@@ -64,12 +68,13 @@ export default function TenderDetailScreen({ route, navigation }) {
 
   function seeProgress() { navigation.getParent()?.navigate('Ongoing'); }
   function viewBid() { navigation.navigate('BidReady', { tender }); }
-  function openGenerate() { setShowGen(true); }
+  function openGenerate(stage = null) { setStageId(typeof stage==='string'?stage:null);setLot(null);setReview(null);setShowGen(true); }
   function reviewCovered(type) {
     const box = type && allowance && allowance[type];
     return !!(box && box.limit > 0 && box.remaining > 0);
   }
   function confirmGenerate() {
+    if(stages&&lots.length&&!lot)return;
     setShowGen(false);
     // Only included (free) reviews are available in the app. A review type with
     // none left this month cannot be selected, so a chosen type is always
@@ -77,19 +82,19 @@ export default function TenderDetailScreen({ route, navigation }) {
     const type = review;
     const covered = reviewCovered(type);
     navigation.navigate('Generating', {
-      tender,
+      tender, stageId, lot,
       includedReview: covered ? type : null,
       requestedReview: null,
     });
   }
 
   const days = daysUntil(tender.deadline);
-  const open = days != null && days >= 0;
+  const open = stages ? stages.some(s=>s.state==='open') : days != null && days >= 0;
   const urgent = open && days <= 7;
   const value = valueCompact(tender) || 'Not available';
   const portal = tender.submission_portal || {};
   const fmtLocal = (v) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v || '') ? v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)+' at '+v.slice(11)+' UK time' : '';
-  const deadline = fmtLocal(portal.submission_deadline) || fmtDeadline(tender.deadline);
+  const deadline = stages ? (stages.find(s=>s.state==='open')||stages.find(s=>s.state==='upcoming'))?.closes : fmtLocal(portal.submission_deadline) || fmtDeadline(tender.deadline);
   const authority = tender.org || tender.organisation || '';
   const region = tender.region || tender.location || '';
   const sector = sectorMeta(sectorKeyOf(tender));
@@ -142,13 +147,13 @@ export default function TenderDetailScreen({ route, navigation }) {
             <View style={s.panelDivide} />
             <View style={s.panelCell}>
               <Text style={s.panelLabel}>Submission deadline</Text>
-              <Text style={s.panelValue}>{deadline || 'Not available'}</Text>
+              <Text style={s.panelValue}>{(stages?fmtLocal(deadline):deadline) || 'Not available'}</Text>
             </View>
           </View>
           <View style={s.statusRow}>
             <View style={[s.dot, { backgroundColor: open ? c.good : c.muted2 }]} />
             <Text style={[s.statusText, urgent && { color: c.err }]}>
-              {!open ? 'Closed' : days === 0 ? 'Closes today' : days + (days === 1 ? ' day remaining' : ' days remaining')}
+              {stages ? (open?'Stage open':'No stage currently open') : !open ? 'Closed' : days === 0 ? 'Closes today' : days + (days === 1 ? ' day remaining' : ' days remaining')}
             </Text>
           </View>
         </View>
@@ -222,7 +227,14 @@ export default function TenderDetailScreen({ route, navigation }) {
       </ScrollView>
 
       <View style={s.footer}>
-        {!checked ? (
+        {stages ? (
+          <View>
+            {stages.map(stage=><View key={stage.id} style={{marginBottom:8}}>
+              <Text style={s.ctaNote}>{stage.label} · {fmtLocal(stage.closes)||'Deadline not confirmed'}</Text>
+              <TouchableOpacity disabled={stage.state!=='open'} style={[s.cta,stage.state!=='open'&&s.ctaQuiet]} onPress={()=>openGenerate(stage.id)}><Text style={[s.ctaText,stage.state!=='open'&&s.ctaQuietText]}>{stage.state==='open'?(stage.id==='stage1'?'Generate Stage 1':'Generate Stage 2'):stage.state==='closed'?'Stage closed':stage.state==='upcoming'?'Opens soon':'Not available yet'}</Text></TouchableOpacity>
+            </View>)}
+          </View>
+        ) : !checked ? (
           <View style={[s.cta, s.ctaQuiet]}><ActivityIndicator color={c.teal} /></View>
         ) : runningJob ? (
           <>
@@ -257,7 +269,8 @@ export default function TenderDetailScreen({ route, navigation }) {
           <TouchableOpacity style={s.sheetBackdrop} activeOpacity={1} onPress={() => setShowGen(false)} />
           <View style={s.sheet}>
             <View style={s.sheetHandle} />
-            <Text style={s.sheetTitle}>Generate bid</Text>
+            <Text style={s.sheetTitle}>{stageId==='stage1'?'Generate Stage 1':stageId==='stage2'?'Generate Stage 2':'Generate bid'}</Text>
+            {stages&&lots.length>0&&<View style={{marginBottom:12}}><Text style={s.sheetSub}>Select a lot</Text>{lots.map((l,i)=><TouchableOpacity key={i} onPress={()=>setLot(l)} style={[s.revRow,lot===l&&s.revRowOn]}><Text style={s.revTitle}>{l.name}</Text></TouchableOpacity>)}</View>}
             <Text style={s.sheetSub}>Add an expert review if you want one, then confirm.</Text>
 
             <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
@@ -303,8 +316,8 @@ export default function TenderDetailScreen({ route, navigation }) {
               })}
             </ScrollView>
 
-            <Text style={[s.revBody, {marginTop: 12}]}>By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. We treat your information confidentially in accordance with our <Text style={{textDecorationLine:'underline'}} onPress={() => Linking.openURL('https://getcana.co.uk/privacy.html')}>Privacy Policy</Text>. You remain responsible for review, declarations, pricing and submission.</Text>
-            <TouchableOpacity style={[s.cta, { marginTop: 14 }]} activeOpacity={0.85} onPress={confirmGenerate}>
+            <Text style={[s.revBody, {marginTop: 12}]}>By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. Your information is handled in accordance with our <Text style={{textDecorationLine:'underline'}} onPress={() => Linking.openURL('https://getcana.co.uk/privacy.html')}>Privacy Policy</Text>. You remain responsible for review, declarations, pricing and submission.</Text>
+            <TouchableOpacity style={[s.cta, { marginTop: 14 }]} activeOpacity={0.85} disabled={!!(stages&&lots.length&&!lot)} onPress={confirmGenerate}>
               <Text style={s.ctaText}>Generate my draft</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.sheetCancel} activeOpacity={0.7} onPress={() => setShowGen(false)}>

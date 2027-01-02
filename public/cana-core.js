@@ -398,7 +398,7 @@
       var p = tenderData.submission_portal || {};
       var local = function(v){ return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v||'') ? v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)+' at '+v.slice(11)+' UK time' : ''; };
       deadlineBox.textContent = 'Register and express interest using your own portal account before any applicable deadline. ' +
-        'Expression of interest: ' + (local(p.interest_deadline)||'check buyer portal') + '. Submission: ' + (local(p.submission_deadline)||tenderData.deadline||'check buyer portal') + '. Check the latest clarifications before submission.';
+        'Expression of interest: ' + (local(p.interest_deadline)||'check buyer portal') + '. Submission: ' + (tenderData.tender_stages!=null?'see the stage dates below':local(p.submission_deadline)||tenderData.deadline||'check buyer portal') + '. Check the latest clarifications before submission.';
       if (p.url) { var a = document.createElement('a'); a.href=p.url; a.target='_blank'; a.rel='noopener'; a.textContent=' Open procurement portal or notice'; deadlineBox.appendChild(a); }
     }
     // Membership status card. Shows the plan: Access / Pro / Gold.
@@ -445,6 +445,7 @@
     window._memberEmail = email;
 
     renderMemberLots();
+    renderMemberStages();
     showState('member');
     // Show how many included reviews are left this year, and set the free/paid
     // behaviour of the review options.
@@ -575,7 +576,7 @@
 
   // A member generating for a multi-lot tender: one tailored response per lot,
   // each emailed as it is ready. Base bids are included, so no payment.
-  async function memberGenerateLots() {
+  async function memberGenerateLots(stageId) {
     var selected = getSelectedLots();
     if (!selected.length) { alert('Please pick at least one lot to bid for.'); return; }
     var companyDetails = memberCompanyDetails();
@@ -584,27 +585,29 @@
     var h = document.querySelector('.loading-state h3'); if (h) h.textContent = 'Cana is writing your ' + selected.length + ' lot response' + (selected.length > 1 ? 's' : '');
     var p = document.querySelector('.loading-state p');  if (p) p.textContent  = 'Each lot is written separately, they will email through as they finish.';
     var sp = document.querySelector('.loading-state .loading-spinner'); if (sp) sp.style.display = '';
-    var ok = 0;
+    var ok = 0; var errors=[];
     for (var i = 0; i < selected.length; i++) {
       var lot = selected[i];
       try {
         var res = await fetch('/.netlify/functions/member-start', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ tenderId: tenderId, includeSq: false, companyDetails: companyDetails, accessToken: window._authToken || '', wantsReview: false, lotName:lot.name, lotRef:lot.ref, requestId:crypto.randomUUID(), engagementVersion:"draft-engagement-2027-01-01" })
+          body: JSON.stringify({ tenderId: tenderId, stageId:stageId||null, includeSq: false, companyDetails: companyDetails, accessToken: window._authToken || '', wantsReview: false, lotName:lot.name, lotRef:lot.ref, requestId:crypto.randomUUID(), engagementVersion:"draft-engagement-2027-01-01" })
         });
         var data = await res.json();
         if (!res.ok || !data.member) throw new Error(data.error || 'Membership could not be verified');
         ok++;
-      } catch (e) { console.error('Lot start failed (' + lot.name + '):', e.message); }
+      } catch (e) { errors.push(lot.name+': '+e.message); console.error('Lot start failed:', e.message); }
     }
     if (h) h.textContent = ok ? 'You are all set' : 'Something went wrong';
     if (p) p.textContent = ok
       ? ('Cana is writing ' + ok + ' lot response' + (ok > 1 ? 's' : '') + '. Each will be emailed to ' + (companyDetails.email || 'you') + ' as it is ready.')
       : 'We could not start the lot responses. Please try again or contact hello@getcana.co.uk';
+    if(errors.length&&p)p.textContent+=' '+errors.join(' | ');
     if (sp) sp.style.display = 'none';
   }
 
   window.memberGenerate = function() {
+    if(tenderData?.tender_stages!=null){renderMemberStages();return;}
     // Multi-lot tender: use the lot picker flow instead of the single SQ flow.
     if (tenderLots().length) { return memberGenerateLots(); }
     // Store company details + CH data from the saved profile so the SQ
@@ -630,7 +633,7 @@
     pollJobStatus(data.jobId);
   }
 
-  window.memberStartGeneration = async function() {
+  window.memberStartGeneration = async function(stageId) {
     var btn = document.getElementById('sq-confirm-btn');
     if (window._canaStarting) return;
     window._canaStarting=true;
@@ -639,10 +642,10 @@
       var companyDetails = window._companyDetails || memberCompanyDetails();
       var tier = window._canaTier || 'none';
       var type = tier === 'review' ? 'response' : (tier === 'review_docs' ? 'full' : null);
-      var storageKey='cana-review-request:'+tenderId+':'+(type||'none');
+      var storageKey='cana-review-request:'+tenderId+':'+(stageId?stageId+':':'')+(type||'none');
       var requestRef=sessionStorage.getItem(storageKey)||crypto.randomUUID();
       sessionStorage.setItem(storageKey,requestRef);
-      var request = {tenderId,companyDetails,includedReview:type,requestId:requestRef,engagementVersion:"draft-engagement-2027-01-01"};
+      var request = {tenderId,stageId:stageId||null,companyDetails,includedReview:type,requestId:requestRef,engagementVersion:"draft-engagement-2027-01-01"};
       async function submit() {
         var r=await fetch('/.netlify/functions/member-start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(window._authToken||'')},body:JSON.stringify(request)});
         return {status:r.status,ok:r.ok,data:await r.json()};
@@ -661,6 +664,27 @@
       await startMemberGeneration(r.data);
     } catch(e) { alert(e.message); if(btn)btn.disabled=false; window._canaStarting=false; }
   };
+
+  function renderMemberStages(){
+    var stages=tenderData?.tender_stages;
+    if(stages==null)return;
+    var panel=document.getElementById('member-stages'), legacy=document.getElementById('member-generate-btn'), reviews=document.getElementById('member-review-options');
+    if(!panel)return;
+    legacy.style.display='none';panel.style.display='block';panel.innerHTML='';
+    if(tenderLots().length&&reviews)reviews.style.display='none';
+    var local=v=>v?v.replace('T',' ')+' UK time':'Not confirmed';
+    for(var stage of stages){
+      var card=document.createElement('div');card.style.cssText='border:1px solid #dbe2e8;border-radius:10px;padding:14px;margin-bottom:10px';
+      var name=document.createElement('strong');name.textContent=stage.label;
+      var dates=document.createElement('p');dates.style.cssText='font-size:.8rem;color:#64748b;margin:8px 0';
+      dates.textContent='Opens: '+local(stage.opens)+' | Closes: '+local(stage.closes);
+      var btn=document.createElement('button');btn.className='generate-btn';btn.style.cssText='margin-top:8px;width:100%;';btn.disabled=stage.state!=='open';
+      btn.textContent=stage.state==='open'?(stage.id==='stage1'?'Generate Stage 1':'Generate Stage 2'):(stage.state==='upcoming'?'Opens soon':stage.state==='closed'?'Stage closed':'Not available yet');
+      btn.onclick=(()=>{var id=stage.id;return async ()=>{if(window._stageStarting)return;window._stageStarting=true;btn.disabled=true;try{if(tenderLots().length)await memberGenerateLots(id);else await window.memberStartGeneration(id);}finally{window._stageStarting=false;btn.disabled=false;}};})();
+      card.append(name,dates,btn);panel.appendChild(card);
+    }
+    var note=document.createElement('p');note.style.cssText='font-size:.8rem;color:#64748b';note.textContent='Generate the stage you are eligible to enter. Check your invitation and deadlines with the buyer. Cana does not track qualification.';panel.appendChild(note);
+  }
 
   // Opens Stripe's on-page checkout in an overlay (customer stays on
   // getcana.co.uk). Returns true if it opened. Needs window.STRIPE_PK + Stripe.js.

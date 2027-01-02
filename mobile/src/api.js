@@ -277,7 +277,7 @@ export function memberCompanyDetails(profile, email) {
  * Start a real generation for a member. Returns the job id to poll. Throws with
  * the server's message on failure (e.g. no active membership).
  */
-export async function startGeneration(tender, user, token, includedReview) {
+export async function startGeneration(tender, user, token, includedReview, stageId, lot) {
   const profile = await fetchCompanyProfile(user.id);
   const companyDetails = memberCompanyDetails(profile, user.email);
 
@@ -285,7 +285,7 @@ export async function startGeneration(tender, user, token, includedReview) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      tenderId: tender.id, includeSq: false, companyDetails, accessToken: token,
+      tenderId: tender.id, stageId:stageId||null, lotName:lot?.name||null,lotRef:lot?.ref||null,includeSq: false, companyDetails, accessToken: token,
       engagementVersion: 'draft-engagement-2027-01-01',
       wantsReview: false, includedReview: includedReview || null,
     }),

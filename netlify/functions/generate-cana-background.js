@@ -1,5 +1,6 @@
 const { Document, Packer, Paragraph, TextRun, BorderStyle, AlignmentType, HeadingLevel } = require('docx');
 const { authoredAttachments, submissionHtml, draftPsqRows, escapeHtml } = require('./_draft-delivery');
+const {stageContent,isMulti,LABELS}=require('./_tender-stages');
 const { companyProfileByUser, enterpriseSeatOwner } = require('./_membership');
 
 exports.handler = async (event) => {
@@ -96,7 +97,7 @@ exports.handler = async (event) => {
       return;
     }
     if (!claimed.request_payload || !claimed.request_user_id || (claimed.request_payload.reviewSource === 'paid' && !claimed.payment_intent_id)) { await setStatus(jobId, 'error'); return; }
-    const { tenderId, companyDetails, includeSq, wantsReview, tier, lotName, lotRef, reviewScope, reviewSource } = claimed.request_payload;
+    const { tenderId, companyDetails, includeSq, wantsReview, tier, lotName, lotRef, reviewScope, reviewSource, stageId } = claimed.request_payload;
     const sessionId = 'member_' + jobId;
 
     // ── COST PROTECTION / KILL SWITCH ──
@@ -136,6 +137,18 @@ exports.handler = async (event) => {
     var tender = (await tRes.json())[0];
     if (!tender) { await setStatus(jobId, 'error'); return; }
 
+    // Only jobs admitted by member-start carry a stage. Preserve the admitted
+    // stage for delivery even if a deadline passes while the job is queued.
+    var stageLabel = '';
+    if (isMulti(tender)) {
+      if (!LABELS[stageId] || !Array.isArray(tender.tender_stages) || !tender.tender_stages.some(s=>s.id===stageId)) {await setStatus(jobId,'error');return;}
+      if (Array.isArray(tender.lots)&&tender.lots.length&&!tender.lots.some(l=>l.name===lotName&&String(l.ref||'')===String(lotRef||''))) {await setStatus(jobId,'error');return;}
+      var stageWork=stageContent(tender,stageId,lotRef);
+      if(!stageWork.ready){await setStatus(jobId,'error');return;}
+      stageLabel=LABELS[stageId];
+      tender={...tender,title:tender.title+' | '+stageLabel,cana_questions:stageWork.questions,cana_docs:stageWork.docs,sq_data:stageWork.psq,submission_portal:{...tender.submission_portal,submission_deadline:tender.tender_stages.find(s=>s.id===stageId).closes}};
+    } else if (stageId) {await setStatus(jobId,'error');return;}
+
     // Pick knowledge base by tender sector: commercial tenders use the commercial
     // KB row; everything else (care, non-CQC) uses the care row 'global'.
     var kbRowId = (tender.category === 'commercial') ? 'commercial' : 'global';
@@ -159,9 +172,9 @@ exports.handler = async (event) => {
     // ── 2. Build context (full documents, no harsh truncation) ──
     var specFull = '', qualityFull = '', scoringFull = '';
     if (tender.cana_docs) {
-      specFull    = (tender.cana_docs.spec    || []).map(function(d){ return d.text||''; }).join('\n\n').substring(0, 30000);
-      qualityFull = (tender.cana_docs.quality || []).map(function(d){ return d.text||''; }).join('\n\n').substring(0, 12000);
-      scoringFull = (tender.cana_docs.scoring || []).map(function(d){ return d.text||''; }).join('\n\n').substring(0, 8000);
+      specFull    = (tender.cana_docs.spec    || []).map(function(d){ return d.text||''; }).join('\n\n').substring(0, stageId ? 100000 : 30000);
+      qualityFull = (tender.cana_docs.quality || []).map(function(d){ return d.text||''; }).join('\n\n').substring(0, stageId ? 60000 : 12000);
+      scoringFull = (tender.cana_docs.scoring || []).map(function(d){ return d.text||''; }).join('\n\n').substring(0, stageId ? 50000 : 8000);
     }
 
     var kbContext = '';
@@ -348,7 +361,7 @@ exports.handler = async (event) => {
     }
 
     await setStatus(jobId, 'researching_local_area');
-    localResearch = await researchLocalArea();
+    localResearch = questions.length ? await researchLocalArea() : '';
 
     // Shared reference block, built once per job and cached by the AI so it is
     // not re-billed at full price on every question. Byte-identical across all
@@ -388,7 +401,7 @@ exports.handler = async (event) => {
 
     async function generateOne(i) {
       var q = questions[i];
-      var qText = q.question || q.text || String(q);
+      var qText = (stageId&&q.ref?q.ref+' | ':'')+(q.question || q.text || String(q));
       // Use the word limit the admin entered on the question first (that is the
       // authoritative one), then any limit parsed from the quality document,
       // then a limit written in the question text, then a sensible default.
@@ -398,7 +411,7 @@ exports.handler = async (event) => {
       var limMatch  = String(rawLimit).match(/\d[\d,]*/);
       var enteredLimit = limMatch ? parseInt(limMatch[0].replace(/,/g, ''), 10) : 0;
       var target = enteredLimit || qLimits[i+1] || wordTarget(qText);
-      if (!target || target < 300) target = 700;
+      if (!target || (!enteredLimit && target < 300)) target = 700;
       console.log('Q' + (i+1) + ': target ' + target + ' words');
 
       // STAGE A: Draft to the rubric. The shared reference material (rubric,
@@ -483,7 +496,7 @@ exports.handler = async (event) => {
         } catch(e) { console.log('Trim failed:', e.message); break; }
       }
       // Deterministic last resort: truncate at sentence boundary just under the limit
-      if (countWords(final) > target * 1.1) {
+      if (countWords(final) > (enteredLimit?target:target * 1.1)) {
         console.log('Q' + (i+1) + ' still over after trims, hard truncation');
         var words = final.trim().split(/\s+/);
         var cut = words.slice(0, Math.round(target * 1.0)).join(' ');
@@ -548,7 +561,7 @@ exports.handler = async (event) => {
         if (vr.ok) vaultContext = '\nVault document metadata only (verify contents and validity; do not infer facts from a file label): ' + JSON.stringify(await vr.json()).slice(0,6000);
       } catch(e) {}
       var psqEvidence = Object.fromEntries(Object.entries(profile).filter(([k]) => ['company_name','company_number','registered_address','services','regions','total_staff','founded_year','experience','achievements','policies','accreditations','key_people','contract_examples','kpis','social_value','cqc_status'].includes(k)));
-      var psqRows = await draftPsqRows(tender.sq_data, profile, JSON.stringify(psqEvidence) + vaultContext, callAI);
+      var psqRows = await draftPsqRows(tender.sq_data, profile, JSON.stringify(psqEvidence) + vaultContext + (stageId==='stage1'?'\nTender reference only (not company evidence): '+specFull.slice(0,8000):''), callAI);
       if (psqRows.length) {
         var psqChildren = [
           new Paragraph({text:'Cana | PSQ / SQ draft answers', heading:HeadingLevel.TITLE}),
@@ -640,7 +653,7 @@ exports.handler = async (event) => {
     await setStatus(jobId, 'sending_email');
 
     // Fail visibly rather than email an empty response document as completed work.
-    if (!docBase64 && !sqDocBase64) { await setStatus(jobId, 'error'); return; }
+    if (stageId==='stage1'&&!sqDocBase64 || stageId==='stage2'&&!docBase64 || !docBase64 && !sqDocBase64) { await setStatus(jobId, 'error'); return; }
     var attachments = authoredAttachments(docBase64, sqDocBase64);
     var packChecklistHtml = submissionHtml(tender, !!sqDocBase64);
 

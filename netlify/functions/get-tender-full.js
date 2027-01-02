@@ -1,4 +1,5 @@
 const { requireMember } = require('./_require-member');
+const {publicStages,stageDeadline,finished}=require('./_tender-stages');
 const { portalInfo } = require('./_draft-delivery');
 const { checkAdmin } = require('./_admin-auth');
 // Returns ONE complete tender row, heavy fields included.
@@ -22,13 +23,14 @@ exports.handler = async (event) => {
     if (!id) return { statusCode: 400, headers: cors, body: JSON.stringify({ error: 'Missing id' }) };
 
     const supabase = createClient('https://igpjfpncfuawikoyzfcd.supabase.co', (process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_ANON_KEY));
-    const cols=privileged?'*':'id,status,title,org,category,region,value,duration,deadline,description,eligibility,pricing,lots,submission_portal,link,source_url';
+    const cols=privileged?'*':'id,status,title,org,category,region,value,duration,deadline,description,eligibility,pricing,lots,submission_portal,link,source_url,tender_stages';
     let query=supabase.from('tenders').select(cols).eq('id',id);
     if(!privileged)query=query.in('status',['live','open','closing','urgent']);
     const {data,error}=await query.single();
     if (error) return { statusCode: 500, headers: cors, body: JSON.stringify({ error: error.message }) };
 
-    return { statusCode: 200, headers: cors, body: JSON.stringify(privileged ? data : {...data, submission_portal: portalInfo(data)}) };
+    if (!privileged&&(finished(data)||data.tender_stages!=null&&data.status!=='live')) return {statusCode:404,headers:cors,body:JSON.stringify({error:'Tender is closed'})};
+    return { statusCode: 200, headers: cors, body: JSON.stringify(privileged ? data : {...data, deadline:stageDeadline(data),tender_stages:publicStages(data),submission_portal: portalInfo(data)}) };
   } catch (err) {
     return { statusCode: 500, headers: cors, body: JSON.stringify({ error: err.message }) };
   }

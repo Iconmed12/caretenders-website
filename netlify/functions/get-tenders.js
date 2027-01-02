@@ -1,4 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
+const {publicStages,stageDeadline,finished}=require('./_tender-stages');
 const { portalInfo } = require('./_draft-delivery');
 const { requireAdmin } = require('./_admin-auth');
 
@@ -39,7 +40,7 @@ exports.handler = async (event) => {
     // so the DATABASE never reads or sends them for list views.
     // Light columns only -- heavy fields (cana_docs, sq_data, completion_docs)
     // are never selected in list views. docFlags come from get-tender-full.
-    const LIST_COLS = 'id,status,title,org,category,region,value,duration,deadline,days_left,link,description,pricing,eligibility,is_non_cqc,why_cqc,created_at,stripe_link,source,source_id,source_url,buyer,published_date,is_cqc,submission_portal';
+    const LIST_COLS = 'id,status,title,org,category,region,value,duration,deadline,days_left,link,description,pricing,eligibility,is_non_cqc,why_cqc,created_at,stripe_link,source,source_id,source_url,buyer,published_date,is_cqc,submission_portal,lots,tender_stages';
     let query = supabase.from('tenders').select(LIST_COLS).order('created_at', { ascending: false });
     if (scope !== 'all') query = query.in('status', ['live', 'open', 'closing', 'urgent']);
     const { data, error } = await query;
@@ -53,7 +54,7 @@ exports.handler = async (event) => {
     }
 
     let rows = data || [];
-    if (scope !== 'all') rows = rows.map(t => ({...t, submission_portal: portalInfo(t)}));
+    if (scope !== 'all') rows = rows.filter(t=>!finished(t)&&(t.tender_stages==null||t.status==='live')).map(t => ({...t, deadline:stageDeadline(t), tender_stages:publicStages(t), submission_portal: portalInfo(t),is_non_cqc:t.is_non_cqc===true&&!!t.why_cqc&&!/cqc\s+(?:registration|rating|inspection)|registered\s+with\s+(?:the\s+)?cqc|cqc[- ]registered|good or outstanding/.test((t.eligibility||[]).join(' ').toLowerCase())}));
 
     // Admin view (scope=all): the Cana rail needs to know which documents each
     // tender has, so the "Missing" chips are accurate. The list stays light; we

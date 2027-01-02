@@ -171,6 +171,7 @@
         <main class="cana-work">
           <div id="canaDocStatus" style="display:none;border-radius:8px;padding:8px 14px;font-size:0.82rem;font-weight:500;white-space:nowrap;margin-bottom:1rem;"></div>
       <div id="canaDocArea" style="display:none;">
+        <div class="table-card" id="stage-settings" style="padding:16px;margin-bottom:16px"></div>
         <div class="cana-tabs">
           <button type="button" class="cana-tab on" data-ct="docs" onclick="canaTab('docs')">Documents</button>
           <button type="button" class="cana-tab" data-ct="questions" onclick="canaTab('questions')">Questions</button>
@@ -217,7 +218,7 @@
             <div class="cana-drop-zone" id="specDrop" ondragover="canaDragOver(event,'specDrop')" ondragleave="canaDragLeave('specDrop')" ondrop="canaOnDrop(event,'spec')">
               <i class="ti ti-cloud-upload" style="font-size:1.5rem;color:var(--text-light);"></i>
               <div style="font-size:0.82rem;color:var(--text-light);margin-top:4px;">Drag files here or</div>
-              <label class="cana-upload-btn"><i class="ti ti-upload" style="font-size:13px;"></i> Browse files<input type="file" id="specInput" accept=".pdf,.doc,.docx,.txt" multiple style="display:none;" onchange="handleCanaDoc('spec',this.files)"></label>
+              <label class="cana-upload-btn"><i class="ti ti-upload" style="font-size:13px;"></i> Browse files<input type="file" id="specInput" accept=".pdf,.docx,.xlsx,.csv,.txt" multiple style="display:none;" onchange="handleCanaDoc('spec',this.files)"></label>
             </div>
             <div id="specFiles" class="cana-files-list"></div>
           </div>
@@ -229,9 +230,16 @@
             <div class="cana-drop-zone" id="scoringDrop" ondragover="canaDragOver(event,'scoringDrop')" ondragleave="canaDragLeave('scoringDrop')" ondrop="canaOnDrop(event,'scoring')">
               <i class="ti ti-cloud-upload" style="font-size:1.5rem;color:var(--text-light);"></i>
               <div style="font-size:0.82rem;color:var(--text-light);margin-top:4px;">Drag files here or</div>
-              <label class="cana-upload-btn"><i class="ti ti-upload" style="font-size:13px;"></i> Browse files<input type="file" id="scoringInput" accept=".pdf,.doc,.docx,.txt" multiple style="display:none;" onchange="handleCanaDoc('scoring',this.files)"></label>
+              <label class="cana-upload-btn"><i class="ti ti-upload" style="font-size:13px;"></i> Browse files<input type="file" id="scoringInput" accept=".pdf,.docx,.xlsx,.csv,.txt" multiple style="display:none;" onchange="handleCanaDoc('scoring',this.files)"></label>
             </div>
             <div id="scoringFiles" class="cana-files-list"></div>
+          </div>
+          <div class="table-card" style="padding:1.25rem;">
+            <div style="font-weight:600;margin-bottom:12px">Question source documents (PSQ or quality)</div>
+            <div class="cana-drop-zone" id="qualityDrop" ondragover="canaDragOver(event,'qualityDrop')" ondragleave="canaDragLeave('qualityDrop')" ondrop="canaOnDrop(event,'quality')">
+              <label class="cana-upload-btn">Browse files<input type="file" accept=".pdf,.docx,.xlsx,.csv,.txt" multiple style="display:none" onchange="handleCanaDoc('quality',this.files)"></label>
+            </div>
+            <div id="qualityFiles" class="cana-files-list"></div>
           </div>
 
         </div>
@@ -871,6 +879,7 @@
   })();
 </script>
 <script src="/admin-core.js"></script>
+<script src="/admin-tender-stages.js"></script>
 <script src="/admin-cana-docs.js"></script>
 <script src="/admin-cana-kb.js"></script>
 <script src="/admin-cana-questions.js"></script>

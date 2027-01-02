@@ -7,11 +7,11 @@ function buildCanaQuestionRows(questions) {
   builder.innerHTML = '';
   if (empty) empty.style.display = (questions && questions.length) ? 'none' : 'block';
   (questions || []).forEach(function(q) {
-    addCanaQuestion(q.question, q.wordLimit, q.scoring);
+    addCanaQuestion(q.question, q.wordLimit, q.scoring,q);
   });
 }
 
-function addCanaQuestion(q, wordLimit, scoring) {
+function addCanaQuestion(q, wordLimit, scoring, item) {
   q = q || ''; wordLimit = wordLimit || ''; scoring = scoring || '';
   var builder = document.getElementById('canaQuestionsBuilder');
   var empty = document.getElementById('canaQuestionsEmpty');
@@ -67,6 +67,7 @@ function addCanaQuestion(q, wordLimit, scoring) {
   d.appendChild(header);
   d.appendChild(ta);
   d.appendChild(meta);
+  d.appendChild(stageTag(item,true));
   builder.appendChild(d);
 }
 
@@ -79,7 +80,8 @@ function getCanaQuestions() {
     return {
       question: ta ? ta.value.trim() : '',
       wordLimit: inputs[0] ? inputs[0].value.trim() : '',
-      scoring: inputs[1] ? inputs[1].value.trim() : ''
+      scoring: inputs[1] ? inputs[1].value.trim() : '',
+      ...readStageTag(d.querySelector('.stage-tag'))
     };
   }).filter(function(q) { return q.question; });
 }
@@ -255,4 +257,5 @@ async function setTenderStatus(id, newStatus) {
     showToast(newStatus === 'live' ? 'Tender is now LIVE on the site' : 'Tender taken offline', 'success');
   } catch(e) { showToast('Status update failed: ' + e.message, 'error'); }
 }
+
 

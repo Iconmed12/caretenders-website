@@ -79,13 +79,13 @@ function renderCanaPanels() {
 }
 
 async function removeTenderFromLive(tenderId, tenderTitle) {
-  if (!confirm('Move "' + tenderTitle + '" back to Needs Attention?\n\nThe SQ will be cleared so it needs re-uploading. All other documents and questions are kept.')) return;
+  if (!confirm('Move "' + tenderTitle + '" back to Needs Attention?\n\nDocuments and questions are kept.')) return;
   try {
-    var res = await adminPatchTender(tenderId, { sq_data: null });
+    var res = await adminPatchTender(tenderId, { status:'needs_docs' });
     if (!res.ok) throw new Error('Could not update tender');
     // Update local allTenders
     var t = allTenders.find(function(x){ return x.id === tenderId; });
-    if (t) t.sq_data = null;
+    if (t) t.status='needs_docs';
     renderCanaPanels();
     populateCanaTenderSelect();
     showToast('"' + tenderTitle + '" moved back to Needs Attention', 'success');
@@ -159,12 +159,16 @@ async function loadCanaDocs(){
           t.sq_data = full.sq_data;
           t.completion_docs = full.completion_docs;
           t.submission_portal = full.submission_portal;
+          t.tender_stages=full.tender_stages;
+          t.lots=full.lots;
           t._fullLoaded = true;
         }
       }
     } catch(e) { showToast('Could not load full tender data: ' + e.message, 'error'); }
   }
 
+  if(document.getElementById('canaTenderSelect').value!==id)return;
+  renderStageSettings(t);
   var docs=(t&&t.cana_docs)||{};
   if (typeof loadDeliveryPack === 'function') loadDeliveryPack(t);
   ['quality','spec','scoring'].forEach(function(type){
@@ -254,6 +258,8 @@ function renderCanaFiles(type){
     var btn=document.createElement('button');btn.className='cana-file-remove';btn.title='Remove';btn.setAttribute('aria-label','Remove file');btn.innerHTML='<i class="ti ti-x" style="font-size:15px;"></i>';
     var t2=type,i2=i;btn.onclick=function(){removeCanaFile(t2,i2);};
     div.appendChild(icon);div.appendChild(span);div.appendChild(btn);
+    div.style.flexWrap='wrap';syncDocTag(div,f);
+    if(type==='quality'||type==='scoring'){var extract=document.createElement('button');extract.type='button';extract.textContent='Extract questions';extract.style.cssText='font-size:.75rem;padding:6px;border:1px solid #d9e0e6;border-radius:6px;background:white';extract.onclick=()=>extractSavedQuestions(f);div.appendChild(extract);}
     container.appendChild(div);
   });
   updateCanaDocProgress();
@@ -286,9 +292,9 @@ async function handleCanaDoc(type,files){
       });
       var result=await resp.json();
       if(!resp.ok||result.error){showToast('Error: '+(result.error||'Could not read'),'error');continue;}
-      canaDocData[type].push({name:file.name,text:result.text});
+      canaDocData[type].push({name:file.name,text:result.text,extractionVersion:2});
       showToast(file.name+' extracted successfully','success');
-      if(type==='quality'){
+      if(type==='quality'&&!stageMode()&&result.text.length<=12000){
         showToast('Detecting questions automatically...','ai');
         try{
           var qResp=await fetch('/.netlify/functions/extract-questions',{
@@ -298,7 +304,7 @@ async function handleCanaDoc(type,files){
           });
           var qResult=await qResp.json();
           if(qResp.ok&&qResult.questions&&qResult.questions.length){
-            buildCanaQuestionRows(qResult.questions);
+            buildCanaQuestionRows(getCanaQuestions().concat(qResult.questions));
             showToast(qResult.questions.length+' questions detected and populated below','success');
           }else{
             showToast('Could not auto-detect questions, please add manually','error');
@@ -314,7 +320,7 @@ async function saveCanaDocs() {
   var id = document.getElementById('canaTenderSelect') ? document.getElementById('canaTenderSelect').value : '';
   if (!id) { showToast('Please select a tender first', 'error'); return; }
   var t = allTenders.find(function(x) { return x.id === id; });
-  if (!t) { showToast('Tender not found', 'error'); return; }
+  if (!t || !t._fullLoaded) { showToast('Tender details could not be loaded. Reload before saving.', 'error'); return; }
   try {
     // Send only the changed fields. Whole-tender saves exceed request limits
     // once a tender carries extracted document text.
@@ -323,13 +329,14 @@ async function saveCanaDocs() {
       headers: adminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         tenderId: id,
-        fields: { cana_docs: canaDocData, cana_questions: getCanaQuestions() }
+        fields: { cana_docs: canaDocData, cana_questions: getCanaQuestions(), tender_stages:readStageSettings() }
       })
     });
     var d = await res.json();
     if (!res.ok || d.error) throw new Error(d.error);
     t.cana_docs = canaDocData;
     t.cana_questions = getCanaQuestions();
+    t.tender_stages=readStageSettings();
     showToast('Cana saved successfully', 'success');
     var savedEl = document.getElementById('canaDocSaved');
     if (savedEl) savedEl.style.display = 'inline';
@@ -374,3 +381,43 @@ async function loadTenders(){
 
 // ── GLOBAL VARS ───────────────────────────────────────────
 
+
+
+async function extractSavedQuestions(file){
+  var stage=file.stage||'';
+  if(stageMode()&&!['stage1','stage2'].includes(stage)){
+    showToast('Assign the question source to Stage 1 or Stage 2 first.','error');return;
+  }
+  if(!file.text||/^PK/.test(file.text)||(file.extractionVersion!==2&&file.text.length===20000)){
+    showToast('Re-upload this source: the previous extraction is incomplete.','error');return;
+  }
+  var tenderId=document.getElementById('canaTenderSelect').value;
+  try{
+    showToast('Extracting questions. Check them against the original before enabling generation.','ai');
+    // The extraction endpoint handles bounded passages. Use paragraph/row
+    // boundaries with overlap and deduplicate; the admin must review completeness.
+    var text=file.text, chunks=[],start=0;
+    while(start<text.length){
+      var end=Math.min(text.length,start+12000);
+      if(end<text.length){var cut=text.lastIndexOf('\n',end);if(cut>start+8000)end=cut;}
+      chunks.push(text.slice(start,end));
+      if(end===text.length)break;
+      start=Math.max(start+1,end-700);
+    }
+    if(chunks.length>20)throw Error('This source is too long; split it by question section first.');
+    var existing=getCanaQuestions(), seen=new Set(existing.map(q=>(q.stage||'')+'|'+q.question.trim().toLowerCase()));
+    var extracted=[];
+    for(var chunk of chunks){
+      var res=await fetch(API+'/extract-questions',{method:'POST',headers:adminHeaders({'Content-Type':'application/json'}),body:JSON.stringify({text:chunk,stage:stage})});
+      var result=await res.json();
+      if(!res.ok)throw Error(result.error||'Extraction failed');
+      for(var q of result.questions||[]){
+        var key=stage+'|'+q.question.trim().toLowerCase();if(seen.has(key))continue;seen.add(key);
+        extracted.push({...q,stage,lotRefs:Array.isArray(file.lotRefs)?file.lotRefs:[],answerType:stage==='stage2'?'narrative':'manual'});
+      }
+    }
+    if(document.getElementById('canaTenderSelect').value!==tenderId)return;
+    buildCanaQuestionRows(getCanaQuestions().concat(extracted));
+    canaTab('questions');showToast(extracted.length+' questions added for review. Verify references, lot coverage and answer types before saving.','success');
+  }catch(e){showToast('Extraction not complete: '+e.message,'error');}
+}

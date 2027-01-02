@@ -176,7 +176,7 @@
       </div>
 
       <!-- Expert help options (members) -->
-      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1rem;">
+      <div id="member-review-options" style="display:flex;flex-direction:column;gap:8px;margin-bottom:1rem;">
         <label style="display:flex;align-items:flex-start;gap:10px;background:#fff;border:1.5px solid var(--border);border-radius:10px;padding:0.9rem 1rem;cursor:pointer;">
           <input type="radio" name="member-tier" value="none" checked onchange="setCanaTier('none')" style="margin-top:3px;width:15px;height:15px;flex-shrink:0;accent-color:#0B1929;">
           <span style="flex:1;font-size:0.82rem;color:#0B1929;line-height:1.5;"><strong>Tender Generation</strong> <span style="float:right;color:var(--muted);">Included</span><br>Custom draft quality responses and PSQ answers where available. Review, approve and submit through your own procurement portal.</span>
@@ -195,7 +195,8 @@
       <div id="member-lots" style="display:none;margin-bottom:1rem;"></div>
 
       <div id="member-portal-deadlines" style="font-size:.82rem;line-height:1.6;margin:1rem 0;color:#334155"></div>
-      <p style="font-size:.78rem;line-height:1.6;color:var(--muted);margin:0 0 .75rem;">By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. We treat your information confidentially in accordance with our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. You remain responsible for reviewing, approving and submitting your bid.</p>
+      <p style="font-size:.78rem;line-height:1.6;color:var(--muted);margin:0 0 .75rem;">By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. We handle your information in accordance with our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. You remain responsible for reviewing, approving and submitting your bid.</p>
+      <div id="member-stages" style="display:none;margin:12px 0"></div>
       <!-- Generate button -->
       <button class="generate-btn" onclick="memberGenerate()" id="member-generate-btn">
         Generate my tender
@@ -289,7 +290,7 @@
 
       <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:16px;margin-bottom:1.25rem;font-size:.85rem;line-height:1.6;">
         <strong>Your instruction to Cana Bids</strong>
-        <p>By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. We treat your information confidentially in accordance with our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+        <p>By selecting Generate, you engage Cana Bids to prepare draft tender responses for your organisation. We handle your information in accordance with our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
         <p>Review and approve all drafts yourself. Register and express interest using your own procurement portal account before any applicable deadline. Complete declarations, pricing and submission yourself, and check the buyer's latest clarifications.</p>
       </div>
       <button id="sq-confirm-btn" onclick="sqContinue()" style="width:100%;background:#0B1929;color:#fff;border:none;border-radius:10px;padding:14px;font-size:0.95rem;font-weight:700;font-family:'Inter',sans-serif;cursor:pointer;margin-bottom:0.75rem;">

@@ -1,5 +1,6 @@
 // Reserve a member generation job and, when necessary, a one-off review checkout.
 const crypto = require('crypto');
+const {admit}=require('./_tender-stages');
 const { TERMS_VERSION } = require('./_draft-delivery');
 const { checkRate, tooMany } = require('./_rate-limit');
 const { requireMember } = require('./_require-member');
@@ -34,9 +35,9 @@ exports.handler=async function(event){
     const tenderId=String(b.tenderId||'');
     if(!tenderId || tenderId.length>160 || !b.companyDetails || typeof b.companyDetails!=='object' || Array.isArray(b.companyDetails))return response(400,{error:'Missing tender or company profile'});
     if(JSON.stringify(b.companyDetails).length>120000)return response(400,{error:'Company details too large'});
-    const rows=await pay.db('/rest/v1/tenders?id=eq.'+encodeURIComponent(tenderId)+'&status=in.(live,open,closing,urgent)&select=id,title,lots&limit=1');
+    const rows=await pay.db('/rest/v1/tenders?id=eq.'+encodeURIComponent(tenderId)+'&status=in.(live,open,closing,urgent)&select=id,title,status,lots,tender_stages,cana_questions,cana_docs&limit=1');
     const tender=rows[0];
-    if(!tender)return response(404,{error:'Tender is no longer available'});
+    if(!tender || tender.tender_stages!=null&&tender.status!=='live')return response(404,{error:'Tender is no longer available'});
     const review=['response','full'].includes(b.includedReview)?b.includedReview:null;
     if(b.wantsReview && !review)return response(400,{error:'Choose a review from the member page'});
     const co={...b.companyDetails,email:user.email};
@@ -47,6 +48,8 @@ exports.handler=async function(event){
       lot=(Array.isArray(tender.lots)?tender.lots:[]).find(x=>String(x.name||'')===String(b.lotName||'')&&String(x.ref||'')===String(b.lotRef||''));
       if(!lot)return response(400,{error:'Invalid tender lot'});
     }
+    let stage;
+    try {stage=admit(tender,b.stageId,lot);} catch(e){return response(400,{error:e.message});}
     const scope=await enterpriseScope(user.email, user.id);
     const account=scope?.owner_email||user.email;
     const emails=[...new Set([user.email,account,...(scope?.emails||[])])];
@@ -56,10 +59,11 @@ exports.handler=async function(event){
     const quote=await pay.db('/rest/v1/rpc/reserve_cana_job',{method:'POST',body:JSON.stringify({
       p_id:requestId,p_user:user.id,p_email:user.email,p_account:account,p_scope:emails,p_review:review,p_limit:review?(limitsFor(gate.mem.sub?.plan)[review]||0):0,
       p_confirm:b.confirmPaid===true&&amount!==null,p_amount:amount,
-      p_payload:{tenderId,tenderTitle:tender.title,companyDetails:co,includeSq:false,engagementVersion:b.engagementVersion===TERMS_VERSION?TERMS_VERSION:null,engagementConfirmedAt:b.engagementVersion===TERMS_VERSION?new Date().toISOString():null,lotName:lot?.name||null,lotRef:lot?.ref||null}
+      p_payload:{tenderId,tenderTitle:tender.title,stageId:stage?.id||null,stageLabel:stage?.label||null,companyDetails:co,includeSq:false,engagementVersion:b.engagementVersion===TERMS_VERSION?TERMS_VERSION:null,engagementConfirmedAt:b.engagementVersion===TERMS_VERSION?new Date().toISOString():null,lotName:lot?.name||null,lotRef:lot?.ref||null}
     })});
     if(quote.payment_required)return response(402,{paymentRequired:true,paymentAvailable:amount!==null,amount:priceFor(review),checkoutAmount:amount,error:amount===null?'Additional review checkout is not enabled yet. Contact Cana for payment arrangements.':'Your included reviews are used. Pay for this additional review before it is ordered.'});
     const job=await pay.loadJob(quote.job_id);
+    if(!job||String(job.request_payload?.stageId||'')!==String(stage?.id||'')||String(job.request_payload?.lotRef||'')!==String(lot?.ref||''))return response(409,{error:'Request already used for a different stage or lot. Start a new generation.'});
     if(job.status==='awaiting_payment'){
       const session=await pay.checkout(job);
       if(session.paid){await pay.confirm((await pay.loadJob(job.id)).stripe_session_id,job.id);await pay.trigger(job.id);return response(200,result(await pay.loadJob(job.id)));}

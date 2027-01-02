@@ -36,6 +36,8 @@ function activeStepFor(phase, status) {
 
 export default function GeneratingScreen({ route, navigation }) {
   const tender = (route.params && route.params.tender) || {};
+  const stageId=route.params?.stageId||null;
+  const lot=route.params?.lot||null;
   const includedReview = (route.params && route.params.includedReview) || null;
   const requestedReview = (route.params && route.params.requestedReview) || null;
   const { session } = useAuth();
@@ -60,7 +62,7 @@ export default function GeneratingScreen({ route, navigation }) {
         let mine = [];
         try {
           mine = (await fetchOngoing(token)).filter(
-            (j) => j.tender_id === tender.id && ['running', 'queued'].includes(jobState(j))
+            (j) => j.tender_id === tender.id && (j.stage_id||null)===stageId && (j.lot_ref||null)===(lot?.ref||null) && ['running', 'queued'].includes(jobState(j))
           );
         } catch (lookupErr) {
           mine = [];
@@ -74,7 +76,7 @@ export default function GeneratingScreen({ route, navigation }) {
           return;
         }
 
-        const { jobId } = await startGeneration(tender, user, token, includedReview);
+        const { jobId } = await startGeneration(tender, user, token, includedReview, stageId, lot);
         if (!alive) return;
         jobRef.current = jobId;
         setRef(orderRef(jobId));

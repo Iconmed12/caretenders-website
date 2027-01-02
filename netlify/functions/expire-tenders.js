@@ -2,6 +2,7 @@
 // Expired tenders disappear from the public portal but remain visible in the
 // admin under a new Expired tab so nothing is permanently lost.
 
+const {finished}=require('./_tender-stages');
 exports.handler = async (event) => {
   const cors = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
   if (event.httpMethod === 'OPTIONS') return { statusCode: 200, headers: cors, body: '' };
@@ -16,14 +17,14 @@ exports.handler = async (event) => {
     // can never go live (nobody approved it in time), so it must drop out of the
     // pending pile instead of sitting there dead. It moves to 'expired' like the rest.
     const res = await fetch(
-      `${sbUrl}/rest/v1/tenders?select=id,title,deadline,status` +
+      `${sbUrl}/rest/v1/tenders?select=id,title,deadline,status,tender_stages` +
       `&status=in.(live,open,needs_docs,closing,urgent,pending_review)` +
       `&deadline=lt.${today}`,
       { headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey } }
     );
 
     if (!res.ok) throw new Error('Fetch failed: ' + res.status);
-    const tenders = await res.json();
+    const tenders = (await res.json()).filter(t=>t.tender_stages==null||finished(t));
 
     if (!tenders.length) {
       console.log('No expired tenders found for', today);
@@ -86,3 +87,4 @@ exports.handler = async (event) => {
     return { statusCode: 500, headers: cors, body: JSON.stringify({ error: err.message }) };
   }
 };
+

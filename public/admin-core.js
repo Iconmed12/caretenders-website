@@ -332,10 +332,10 @@ function isCare(t) {
 
 function requiresCqcRating(t) {
   const reqs = (t.eligibility||[]).join(' ').toLowerCase();
-  return reqs.includes('cqc rating') || reqs.includes('good or outstanding') || reqs.includes('cqc rated') || reqs.includes('cqc inspection') || reqs.includes('rated by cqc');
+  return /cqc\s+registration|registered\s+with\s+(?:the\s+)?cqc|cqc[- ]registered/.test(reqs) || reqs.includes('cqc rating') || reqs.includes('good or outstanding') || reqs.includes('cqc rated') || reqs.includes('cqc inspection') || reqs.includes('rated by cqc');
 }
 
-function isNonCqcEligible(t) { return isCare(t) && !requiresCqcRating(t); }
+function isNonCqcEligible(t) { return isCare(t) && t.is_non_cqc===true && !!t.why_cqc && !requiresCqcRating(t); }
 
 // Imported tenders awaiting approval (or rejected) belong only on the Tender Import
 // page. Expired tenders belong only on the Expired tab. The main tabs (Care,
@@ -413,7 +413,7 @@ function updateCounts() {
   if (sbExp) sbExp.textContent = expired.length;
   var care=approved.filter(isCare);
   var commercial=approved.filter(function(t){return !isCare(t);});
-  var nc=approved.filter(function(t){return isNonCqcEligible(t)||(t.is_non_cqc&&isCare(t));});
+  var nc=approved.filter(function(t){return isNonCqcEligible(t);});
   var CANA_PIPELINE=['live','needs_docs','open'];
   var canaPipeline=allTenders.filter(function(t){return isApproved(t)&&CANA_PIPELINE.indexOf(t.status)!==-1;});
   document.getElementById('sbCare').textContent=care.length;
@@ -468,7 +468,7 @@ function renderCommercialTable() {
 
 function renderNonCqcTable() {
   var q=(document.getElementById('nonCqcSearch').value||'').toLowerCase();
-  var rows=allTenders.filter(function(t){return isApproved(t)&&(isNonCqcEligible(t)||(t.is_non_cqc&&isCare(t)))&&(!q||(t.title||'').toLowerCase().includes(q)||(t.org||'').toLowerCase().includes(q));});
+  var rows=allTenders.filter(function(t){return isApproved(t)&&(isNonCqcEligible(t))&&(!q||(t.title||'').toLowerCase().includes(q)||(t.org||'').toLowerCase().includes(q));});
   document.getElementById('nonCqcCountLabel').textContent='('+rows.length+')';
   var tb=document.getElementById('nonCqcTable');
   if(!rows.length){tb.innerHTML='<tr><td colspan="7"><div class="empty-state"><i class="ti ti-certificate"></i>No non-CQC listings yet</div></td></tr>';return;}
@@ -682,7 +682,7 @@ function openDrawer(tOrId,sectionType,aiData){
     document.getElementById('fStatus').value=t.status||'open';
     document.getElementById('fDesc').value=t.description||'';
     document.getElementById('fLink').value=t.link||t.submission_link||'';
-    if(!isNc) document.getElementById('fCategory').value=t.category||(isCommercial?'Construction':'Domiciliary care');
+    document.getElementById('fCategory').value=t.category||(isCommercial?'Construction':'Domiciliary care');
     if(isNc) document.getElementById('fWhyCqc').value=t.why_cqc||'';
     buildEligRows(Array.isArray(t.eligibility)?t.eligibility:[]);
     setLots(t.lots);
@@ -827,12 +827,7 @@ function addEligRow(val){
 }
 function getEligItems(){return Array.from(document.querySelectorAll('#eligList input')).map(function(i){return i.value;}).filter(function(v){return v.trim();});}
 
-function tryAutoCategory(){
-  var title=document.getElementById('fTitle').value;
-  var desc=document.getElementById('fDesc').value;
-  var detected=autoDetectCategory(title+' '+desc);
-  if(detected){var sel=document.getElementById('fCategory');if(sel)sel.value=detected;}
-}
+function tryAutoCategory(){ /* Preserve the administrator's selected category. */ }
 
 async function saveTender(draft){
   draft=draft||false;
@@ -840,6 +835,8 @@ async function saveTender(draft){
   var id=document.getElementById('editId').value;
   var deadline=document.getElementById('fDeadline').value;
   var cat=document.getElementById('fCategory').value||null;
+  var previous=allTenders.find(t=>t.id===id);
+  var nonCqcReason=isNonCqc?document.getElementById('fWhyCqc').value.trim():(previous?.is_non_cqc?previous.why_cqc||'':'');
   var commercialCats=['Construction','Facilities','Cleaning','Consultancy','IT & Digital','Logistics','Other'];
   var tender={
     id:id||(isNonCqc?'NC':'T')+'-2026-'+String(nextId++).padStart(3,'0'),
@@ -852,18 +849,18 @@ async function saveTender(draft){
     region:document.getElementById('fRegion').value,
     value:document.getElementById('fValue').value,
     duration:document.getElementById('fDuration').value,
-    deadline:deadline||null,
+    deadline:previous?.tender_stages!=null?previous.deadline:(deadline||null),
     days_left:deadline?Math.max(0,Math.round((new Date(deadline)-new Date())/(1000*60*60*24))):0,
     link:document.getElementById('fLink').value,
     description:document.getElementById('fDesc').value,
     eligibility:getEligItems(),
-    is_non_cqc:commercialCats.includes(cat)?false:(isNonCqc||isNonCqcEligible({category:cat,eligibility:getEligItems()})),
-    why_cqc:isNonCqc?document.getElementById('fWhyCqc').value:null,
+    is_non_cqc:!commercialCats.includes(cat) && !!nonCqcReason && !requiresCqcRating({eligibility:getEligItems()}),
+    why_cqc:nonCqcReason||null,
     category:cat,
   };
   // Only include lots when multi-lot is enabled, so normal tenders never send
   // the field (and never need the column). Requires the `lots` jsonb column.
-  var _hasLots=document.getElementById('fHasLots'); if(_hasLots&&_hasLots.checked){ tender.lots=getLots(); }
+  var _hasLots=document.getElementById('fHasLots'); tender.lots=_hasLots&&_hasLots.checked?getLots():[];
   document.getElementById('savingSpinner').style.display='block';
   document.getElementById('saveIcon').style.display='none';
   document.getElementById('publishBtn').disabled=true;
@@ -872,7 +869,7 @@ async function saveTender(draft){
     var data=await res.json();
     if(data.error) throw new Error(data.error);
     var idx=allTenders.findIndex(function(x){return x.id===tender.id;});
-    if(idx>-1) allTenders[idx]=tender; else allTenders.unshift(tender);
+    if(idx>-1) allTenders[idx]=Object.assign({},allTenders[idx],tender); else allTenders.unshift(tender);
     clearLocalDraft();
     closeDrawer();renderAll();
     showToast(draft?'Draft saved':(id?'Tender updated':'Tender added, upload its documents in the dashboard before it goes live'),'success');
