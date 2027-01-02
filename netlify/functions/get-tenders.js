@@ -80,6 +80,7 @@ exports.handler = async (event) => {
           r.docFlags = {
             sq: !!cd.sq || (Array.isArray(cd.sq) && cd.sq.length > 0),
             quality: (Array.isArray(cd.quality) && cd.quality.length > 0) || qCount > 0,
+            questions: qCount > 0,
             spec: Array.isArray(cd.spec) && cd.spec.length > 0,
             scoring: Array.isArray(cd.scoring) && cd.scoring.length > 0
           };

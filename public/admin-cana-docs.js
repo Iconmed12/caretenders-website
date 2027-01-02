@@ -11,8 +11,7 @@ function renderCanaPanels() {
   var CANA_STATUSES = ['live', 'needs_docs', 'open'];
   allTenders.filter(function(t){ return isApproved(t) && CANA_STATUSES.indexOf(t.status) !== -1; }).forEach(function(t) {
     var f = t.docFlags || {};
-    var hasSq      = !!f.sq;
-    var hasQuality = !!f.quality;
+    var hasQuestions = f.questions === true;
     var hasSpec    = !!f.spec;
     var hasScoring = !!f.scoring;
     // Live = status explicitly set to 'live' by admin (Set LIVE on site button)
@@ -22,7 +21,7 @@ function renderCanaPanels() {
       live.push(t);
     } else {
       var missing = [];
-      if (!hasQuality) missing.push('Questions');
+      if (!hasQuestions) missing.push('Questions');
       if (!hasSpec)    missing.push('Spec');
       if (!hasScoring) missing.push('Scoring');
       pending.push({ tender: t, missing: missing });
@@ -106,7 +105,7 @@ function selectCanaFromPanel(tenderId) {
   }
 }
 
-// Redesign: switch the workspace between Documents / Questions / Completion pack.
+// Redesign: switch the workspace between Documents / Questions / Submission details.
 function canaTab(key) {
   document.querySelectorAll('#page-cana .cana-tab').forEach(function(t){
     t.classList.toggle('on', t.getAttribute('data-ct') === key);
@@ -125,10 +124,8 @@ function populateCanaTenderSelect(){
   allTenders.filter(function(t){ return isApproved(t) && CANA_STATUSES.indexOf(t.status) !== -1; }).forEach(function(t){
     var opt=document.createElement('option');
     opt.value=t.id;
-    var hasAllDocs = !!(t.sq_data) && t.cana_docs &&
-      t.cana_docs.quality && t.cana_docs.quality.length &&
-      t.cana_docs.spec && t.cana_docs.spec.length &&
-      t.cana_docs.scoring && t.cana_docs.scoring.length;
+    var flags=t.docFlags||{};
+    var hasAllDocs=flags.questions===true&&flags.spec&&flags.scoring;
     opt.textContent = (hasAllDocs ? '✓ ' : '') + t.title + (t.org ? ' - ' + t.org : '');
     sel.appendChild(opt);
   });
@@ -146,8 +143,7 @@ async function loadCanaDocs(){
   var t=allTenders.find(function(x){return x.id===id;});
   renderTenderStatusBar(t);
 
-  // List rows are light. Fetch the full record (extracted text, SQ internals,
-  // completion pack) once per tender, then cache it so switching back is instant.
+  // Fetch the full record once per tender and cache it so switching back is instant.
   if (t && !t._fullLoaded) {
     try {
       var fullRes = await fetch(API + '/get-tender-full?id=' + encodeURIComponent(id),{headers:adminHeaders()});
@@ -157,7 +153,6 @@ async function loadCanaDocs(){
           t.cana_docs = full.cana_docs;
           t.cana_questions = full.cana_questions;
           t.sq_data = full.sq_data;
-          t.completion_docs = full.completion_docs;
           t.submission_portal = full.submission_portal;
           t.tender_stages=full.tender_stages;
           t.lots=full.lots;
@@ -170,7 +165,9 @@ async function loadCanaDocs(){
   if(document.getElementById('canaTenderSelect').value!==id)return;
   renderStageSettings(t);
   var docs=(t&&t.cana_docs)||{};
-  if (typeof loadDeliveryPack === 'function') loadDeliveryPack(t);
+  if (typeof loadSubmissionDetails === 'function') loadSubmissionDetails(t);
+  // Keep any historical document keys not represented by the current cards.
+  canaDocData=Object.assign({},docs);
   ['quality','spec','scoring'].forEach(function(type){
     canaDocData[type]=Array.isArray(docs[type])?docs[type]:(docs[type]?[docs[type]]:[]);
     renderCanaFiles(type);
@@ -179,7 +176,7 @@ async function loadCanaDocs(){
   var hasQuestions = !!(t && Array.isArray(t.cana_questions) && t.cana_questions.length > 0);
   var hasSpec = canaDocData.spec.length > 0;
   var hasScoring = canaDocData.scoring.length > 0;
-  var hasAny = hasSq || hasQuestions || hasSpec || hasScoring;
+  var hasAny = hasSq || canaDocData.quality.length > 0 || hasQuestions || hasSpec || hasScoring;
   var hasAll = hasQuestions && hasSpec && hasScoring;
 
   var badge = document.getElementById('canaDocStatus');
@@ -190,7 +187,7 @@ async function loadCanaDocs(){
     badge.style.background = '#e8f7ee';
     badge.style.border = '1px solid #9FE1CB';
     badge.style.color = '#1a7a3f';
-    badge.textContent = '✓ All documents uploaded';
+    badge.textContent = '✓ Questions, specification and scoring saved';
   } else {
     var missing = [];
     if (!hasQuestions) missing.push('Questions');
@@ -204,28 +201,11 @@ async function loadCanaDocs(){
   }
   document.getElementById('canaDocSaved').style.display='none';
 
-  // Show already-uploaded SQ file if it exists in sq_data
-  var sqFilesEl = document.getElementById('sqDocFiles');
-  var sqStatusEl = document.getElementById('sqExtractStatus');
-  if (sqFilesEl) {
-    if (t && t.sq_data && t.sq_data.fileName) {
-      var fn = t.sq_data.fileName;
-      var fields = t.sq_data.totalFields || 0;
-      var uploaded = t.sq_data.extractedAt ? new Date(t.sq_data.extractedAt).toLocaleDateString('en-GB') : '';
-      sqFilesEl.innerHTML =
-        '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:#f0fdf4;border:1.5px solid #9FE1CB;border-radius:8px;">' +
-        '<span style="font-size:1.1rem;">✅</span>' +
-        '<div style="flex:1;min-width:0;">' +
-        '<div style="font-size:0.82rem;font-weight:700;color:#166534;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + fn + '</div>' +
-        '<div style="font-size:0.75rem;color:#4a7c59;">' + (fields ? fields + ' fields extracted' : 'Uploaded') + (uploaded ? ' · ' + uploaded : '') + '</div>' +
-        '</div>' +
-        '<button onclick="clearSqFile();loadCanaDocs();" style="background:none;border:none;cursor:pointer;color:#6b7280;font-size:1rem;padding:2px 6px;">↺</button>' +
-        '</div>';
-      if (sqStatusEl) sqStatusEl.style.display = 'none';
-    } else {
-      sqFilesEl.innerHTML = '';
-      if (sqStatusEl) sqStatusEl.style.display = 'none';
-    }
+  // Legacy SQ data remains stored; new uploads are reference material only.
+  var legacySqNotice=document.getElementById('legacySqNotice');
+  if(legacySqNotice){
+    legacySqNotice.hidden=!(t&&t.sq_data&&t.sq_data.fileName);
+    legacySqNotice.textContent=legacySqNotice.hidden?'':'Previously saved SQ: '+t.sq_data.fileName;
   }
 
   // Load questions
@@ -233,15 +213,15 @@ async function loadCanaDocs(){
 }
 
 function updateCanaDocProgress(){
-  var sections=['spec','scoring'];
+  var sections=['quality','spec','scoring'];
   var filled=0;
   sections.forEach(function(s){
     if(window.canaDocData&&canaDocData[s]&&canaDocData[s].length) filled++;
   });
   var label=document.getElementById('canaDocProgressLabel');
   var fill=document.getElementById('canaDocProgressFill');
-  if(label) label.textContent=filled+' of 2';
-  if(fill) fill.style.width=Math.round((filled/2)*100)+'%';
+  if(label) label.textContent=filled+' of 3 document types';
+  if(fill) fill.style.width=Math.round((filled/3)*100)+'%';
 }
 
 function renderCanaFiles(type){
@@ -273,10 +253,10 @@ function canaDragLeave(zoneId){document.getElementById(zoneId).classList.remove(
 function canaOnDrop(e,type){e.preventDefault();document.getElementById(type+'Drop').classList.remove('drag-over');handleCanaDoc(type,e.dataTransfer.files);}
 
 async function handleCanaDoc(type,files){
-  if(!files||!files.length) return;
+  if(!['quality','spec','scoring'].includes(type)||!files||!files.length) return;
   for(var i=0;i<files.length;i++){
     var file=files[i];
-    showToast('Extracting '+file.name+'...','ai');
+    showToast('Reading '+file.name+'...','ai');
     try{
       var b64=await new Promise(function(res,rej){
         var reader=new FileReader();

@@ -21,3 +21,6 @@ Known open items (for closer to launch)
 Admin security build (founder login, staff logins, lock knowledge base to owner only, enable Supabase RLS properly). Stripe go-live flip (the three amounts above) on the founder's say-so. Keep Anthropic credit topped up before real generation testing.
 Manual question entry (mandatory, 2027-01-02)
 All tender questions must be entered individually from the official buyer source into the Questions tab. Never rely on AI question extraction; the endpoint is retired. Preserve exact question wording, references, word limits, scoring and lot allocation. For two-stage tenders use the Stage 1 and Stage 2 tabs, and assign answer types. The customer decides eligibility for Stage 2; no qualification tracking. Upload documents as reference material only, not as a substitute for manually entered questions.
+
+Admin documents and submission details (2027-01-02)
+Only three document cards: ITT (uses the existing cana_docs.quality key for compatibility), Service Specifications and Scoring Criteria. Prior question source files appear within ITT; no question extraction. Submission details replaces Completion pack and saves portal, link and buyer-confirmed deadlines only. Historical completion documents and SQ data remain unchanged.

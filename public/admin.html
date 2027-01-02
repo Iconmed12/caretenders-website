@@ -175,20 +175,21 @@
         <div class="cana-tabs">
           <button type="button" class="cana-tab on" data-ct="docs" onclick="canaTab('docs')">Documents</button>
           <button type="button" class="cana-tab" data-ct="questions" onclick="canaTab('questions')">Questions</button>
-          <button type="button" class="cana-tab" data-ct="pack" onclick="canaTab('pack')">Completion pack</button>
+          <button type="button" class="cana-tab" data-ct="pack" onclick="canaTab('pack')">Submission details</button>
         </div>
 
         <div class="cana-panel" data-cp="docs">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-          <div style="font-weight:600;font-size:0.9rem;">Tender documents</div>
-          <div id="canaDocProgressLabel" style="font-size:0.8rem;color:var(--text-light);">0 of 3</div>
+          <div style="font-weight:600;font-size:0.9rem;">Tender reference documents</div>
+          <div id="canaDocProgressLabel" style="font-size:0.8rem;color:var(--text-light);">0 of 3 document types</div>
         </div>
         <div class="cana-doc-progress-track" style="margin-bottom:1.25rem;">
           <div class="cana-doc-progress-fill" id="canaDocProgressFill" style="width:0%;"></div>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0.85rem;margin-bottom:1.25rem;">
+        <p style="font-size:.8rem;color:var(--text-light);margin:0 0 12px;">Upload reference documents only. Enter all questions manually in the Questions tab.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0.85rem;margin-bottom:1.25rem;">
 
-          <!-- SELECTION QUESTIONNAIRE CARD - first -->
+          <!-- ITT reference documents (legacy storage key: quality) -->
           <div class="table-card" style="padding:1.25rem;border:1.5px solid rgba(124,58,237,0.2);">
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;">
               <div style="width:36px;height:36px;background:rgba(124,58,237,0.1);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;">📋</div>
@@ -196,18 +197,13 @@
                 <div style="font-weight:600;font-size:0.9rem;">ITT</div>
               </div>
             </div>
-            <div class="cana-drop-zone" id="sqDrop"
-              ondragover="canaDragOver(event,'sqDrop')"
-              ondragleave="canaDragLeave('sqDrop')"
-              ondrop="handleSqDrop(event)">
+            <div class="cana-drop-zone" id="qualityDrop" ondragover="canaDragOver(event,'qualityDrop')" ondragleave="canaDragLeave('qualityDrop')" ondrop="canaOnDrop(event,'quality')">
               <i class="ti ti-cloud-upload" style="font-size:1.5rem;color:var(--text-light);"></i>
-              <div style="font-size:0.82rem;color:var(--text-light);margin-top:4px;">Drag the SQ here or</div>
-              <label class="cana-upload-btn"><i class="ti ti-upload" style="font-size:13px;"></i> Browse files
-                <input type="file" id="sqDocInput" accept=".docx" style="display:none;" onchange="handleSqFileSelect(event)">
-              </label>
+              <div style="font-size:0.82rem;color:var(--text-light);margin-top:4px;">Drag files here or</div>
+              <label class="cana-upload-btn"><i class="ti ti-upload" style="font-size:13px;"></i> Browse files<input type="file" id="qualityInput" accept=".pdf,.docx,.xlsx,.csv,.txt" multiple style="display:none;" onchange="handleCanaDoc('quality',this.files)"></label>
             </div>
-            <div id="sqDocFiles" class="cana-files-list"></div>
-            <div id="sqExtractStatus" style="display:none;margin-top:0.75rem;padding:8px 12px;border-radius:8px;font-size:0.8rem;font-weight:600;"></div>
+            <div id="qualityFiles" class="cana-files-list"></div>
+            <div id="legacySqNotice" style="font-size:.78rem;color:var(--text-light);margin-top:8px;" hidden></div>
           </div>
 
           <div class="table-card" style="padding:1.25rem;">
@@ -234,13 +230,7 @@
             </div>
             <div id="scoringFiles" class="cana-files-list"></div>
           </div>
-          <div class="table-card" style="padding:1.25rem;">
-            <div style="font-weight:600;margin-bottom:12px">Question source documents (PSQ or quality)</div>
-            <div class="cana-drop-zone" id="qualityDrop" ondragover="canaDragOver(event,'qualityDrop')" ondragleave="canaDragLeave('qualityDrop')" ondrop="canaOnDrop(event,'quality')">
-              <label class="cana-upload-btn">Browse files<input type="file" accept=".pdf,.docx,.xlsx,.csv,.txt" multiple style="display:none" onchange="handleCanaDoc('quality',this.files)"></label>
-            </div>
-            <div id="qualityFiles" class="cana-files-list"></div>
-          </div>
+
 
         </div>
         <div style="display:flex;align-items:center;gap:1rem;">
@@ -279,30 +269,14 @@
 
         <div class="cana-panel" data-cp="pack" hidden>
 
-      <!-- CLIENT COMPLETION PACK -->
+      <!-- SUBMISSION DETAILS -->
       <div class="table-card" style="margin-top:1.25rem;padding:1.5rem;">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+        <div style="font-weight:700;font-size:1rem;color:var(--navy,#0B1929);">Submission details</div>
+        <div style="font-size:0.8rem;color:var(--text-light);margin-top:4px;">Customers obtain official forms and submit their tender through their own procurement portal account.</div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0.75rem;margin-top:1rem;">
           <div>
-            <div style="font-weight:700;font-size:1rem;color:var(--navy,#0B1929);">Internal reference &amp; submission details</div>
-            <div style="font-size:0.8rem;color:var(--text-light);margin-top:2px;">Internal reference documents only. Customers obtain official forms, pricing schedules and appendices through their own procurement portal account.</div>
-          </div>
-          <span id="deliveryTotal" style="font-size:0.75rem;color:var(--text-light);"></span>
-        </div>
-
-        <div id="deliveryDrop" ondragover="deliveryDragOver(event)" ondragleave="deliveryDragLeave(event)" ondrop="deliveryOnDrop(event)"
-             onclick="document.getElementById('deliveryFileInput').click()"
-             style="border:2px dashed var(--border);border-radius:10px;padding:1.25rem;text-align:center;cursor:pointer;margin:0.9rem 0;">
-          <div style="font-size:1.3rem;">📎</div>
-          <div style="font-size:0.85rem;font-weight:600;color:var(--navy,#0B1929);">Drop internal reference documents here or click to upload</div>
-          <div style="font-size:0.73rem;color:var(--text-light);margin-top:2px;">Max 10MB per file. PDFs and Word documents recommended.</div>
-          <input type="file" id="deliveryFileInput" multiple style="display:none;" onchange="handleDeliveryUpload(this.files); this.value='';">
-        </div>
-
-        <div id="deliveryFileList"></div>
-
-        <div style="display:grid;grid-template-columns:1fr 2fr;gap:0.75rem;margin-top:1rem;">
-          <div>
-            <label style="font-size:0.75rem;font-weight:700;color:var(--text-light);display:block;margin-bottom:4px;">SUBMISSION PORTAL</label>
+            <label for="deliveryPortalName" style="font-size:0.75rem;font-weight:700;color:var(--text-light);display:block;margin-bottom:4px;">SUBMISSION PORTAL</label>
             <select id="deliveryPortalName" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:0.84rem;">
               <option value="">Select portal...</option>
               <option>ProContract (Proactis)</option>
@@ -319,18 +293,18 @@
             </select>
           </div>
           <div>
-            <label style="font-size:0.75rem;font-weight:700;color:var(--text-light);display:block;margin-bottom:4px;">SUBMISSION LINK</label>
+            <label for="deliveryPortalUrl" style="font-size:0.75rem;font-weight:700;color:var(--text-light);display:block;margin-bottom:4px;">SUBMISSION LINK</label>
             <input id="deliveryPortalUrl" type="text" placeholder="https://procontract.due-north.com/..." style="width:100%;border:1px solid var(--border);border-radius:8px;padding:9px 10px;font-size:0.84rem;">
           </div>
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.75rem;margin-top:1rem;">
           <div><label for="deliveryInterestDeadline" class="form-label">Expression-of-interest deadline (UK time)</label><input class="form-input" type="datetime-local" id="deliveryInterestDeadline"><div style="font-size:.75rem;color:var(--text-light);margin-top:4px;">Only enter a separate deadline confirmed by the buyer.</div></div>
-          <div><label for="deliverySubmissionDeadline" class="form-label">Exact submission deadline (UK time)</label><input class="form-input" type="datetime-local" id="deliverySubmissionDeadline"><div style="font-size:.75rem;color:var(--text-light);margin-top:4px;">Optional if the exact time is not yet confirmed.</div></div>
+          <div><label for="deliverySubmissionDeadline" class="form-label">Exact submission deadline (UK time)</label><input class="form-input" type="datetime-local" id="deliverySubmissionDeadline"><div style="font-size:.75rem;color:var(--text-light);margin-top:4px;">For single-stage tenders. For two-stage tenders, use the procurement stage dates above.</div></div>
         </div>
         <div style="display:flex;align-items:center;gap:12px;margin-top:1.1rem;">
-          <button onclick="saveDeliveryPack()" style="background:#0B1929;color:white;border:none;border-radius:8px;padding:11px 24px;font-size:0.9rem;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;">Save submission details</button>
-          <span id="deliverySaved" style="display:none;font-size:0.82rem;color:#1a7a3f;">Saved. Only the portal details and Cana draft answers are sent to customers.</span>
+          <button onclick="saveSubmissionDetails()" style="background:#0B1929;color:white;border:none;border-radius:8px;padding:11px 24px;font-size:0.9rem;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;">Save submission details</button>
+          <span id="deliverySaved" style="display:none;font-size:0.82rem;color:#1a7a3f;">Saved.</span>
         </div>
       </div>
         </div><!-- /pack panel -->
@@ -882,10 +856,10 @@
 </script>
 <script src="/admin-core.js"></script>
 <script src="/admin-tender-stages.js"></script>
-<script src="/admin-cana-docs.js"></script>
+<script src="/admin-cana-docs.js?v=20270102-submission"></script>
 <script src="/admin-cana-kb.js"></script>
-<script src="/admin-cana-questions.js"></script>
-<script src="/admin-delivery.js"></script>
+<script src="/admin-cana-questions.js?v=20270102-submission"></script>
+<script src="/admin-delivery.js?v=20270102-submission"></script>
 <script src="/admin-import.js"></script>
 <script src="/admin-requests.js"></script>
 <script src="/admin-orders.js"></script>
